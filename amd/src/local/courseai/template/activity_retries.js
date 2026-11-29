@@ -81,7 +81,27 @@ const buildNote = (entry) => {
 };
 
 /**
- * Show what is known about one activity on its rows of the activities panel.
+ * Show on the card of the activity in the course structure what its badge cannot say anymore ("The AI will generate
+ * it"): that it is being retried or that it was not generated; with nothing to show, the card gets its own badge back.
+ *
+ * @param {string} uid
+ */
+const paintCard = (uid) => {
+    const entry = activities.get(uid);
+    for (const badge of document.querySelectorAll(`li.activity[data-generation-uid="${uid}"] .cg-tpl-instance-badge`)) {
+        if (!badge.dataset.cgOwnText) {
+            badge.dataset.cgOwnText = badge.textContent;
+            badge.dataset.cgOwnTitle = badge.title || '';
+        }
+        badge.classList.toggle('cg-tpl-instance-badge--retrying', entry?.state === 'retrying');
+        badge.classList.toggle('cg-tpl-instance-badge--failed', entry?.state === 'failed');
+        badge.textContent = entry ? entry.label : badge.dataset.cgOwnText;
+        badge.title = entry ? entry.text : badge.dataset.cgOwnTitle;
+    }
+};
+
+/**
+ * Show what is known about one activity on its rows of the activities panel and on its card.
  *
  * @param {string} uid
  */
@@ -94,6 +114,7 @@ const paintRows = (uid) => {
             row.appendChild(buildNote(entry));
         }
     }
+    paintCard(uid);
 };
 
 /**

@@ -27,7 +27,7 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {regions, activityRegions} from 'local_coursegen/selectors';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {bsClass} from 'local_coursegen/local/bootstrap_classes';
-import {errorAlertHtml, escapeHtml, retryNoticeHtml} from 'local_coursegen/local/activityai/run-notices';
+import {errorAlertHtml, escapeHtml, retryNoticeHtml, revealNotice} from 'local_coursegen/local/activityai/run-notices';
 
 export default class extends BaseComponent {
     create() {
@@ -207,6 +207,7 @@ export default class extends BaseComponent {
         }
 
         window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+        revealNotice(wrapper);
     }
 
     _renderReviewActions(output) {

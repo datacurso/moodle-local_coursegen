@@ -21,11 +21,25 @@ const makeRow = (uid) => {
 };
 
 let rows = {};
+let badges = {};
+
+/** The badge of an activity card of the course structure in the centre ("The AI will generate it"). */
+const makeBadge = () => {
+    const badge = makeElement('');
+    badge.textContent = 'La IA la generará';
+    badge.title = 'tip';
+    return badge;
+};
 
 beforeEach(() => {
     globalThis.document = makeDocument();
     rows = {a: makeRow('a'), b: makeRow('b')};
+    badges = {a: makeBadge(), b: makeBadge()};
     document.querySelectorAll = (selector) => {
+        const card = /data-generation-uid="([^"]+)"\] \.cg-tpl-instance-badge/.exec(selector);
+        if (card) {
+            return badges[card[1]] ? [badges[card[1]]] : [];
+        }
         const match = /data-progress-uid="([^"]+)"/.exec(selector);
         return match && rows[match[1]] ? [rows[match[1]]] : [];
     };
@@ -161,4 +175,25 @@ test('a run that ends stops showing activities as retrying, and a new pass start
     await settle();
     assert.equal(document.getElementById(BOX_ID).hidden, true);
     assert.equal(notesOf(document.getElementById(BOX_ID)).length, 0);
+});
+
+test('the card of the activity in the course structure says it is retrying, then not generated or back to its badge', async() => {
+    const progress = {total: 0, done: 0};
+    start(progress, () => undefined);
+    applyEvent(retrying('a', 'Book'), progress, () => undefined);
+    applyEvent(retrying('b', 'Quiz'), progress, () => undefined);
+    await settle();
+    assert.equal(badges.a.textContent, 'local_coursegen:activity_retrying_label');
+    assert.ok(badges.a.classList.contains('cg-tpl-instance-badge--retrying'));
+    assert.equal(badges.a.title, 'local_coursegen:activity_retrying');
+
+    applyEvent({type: 'activity_progress_failed', uid: 'a', name: 'Book'}, progress, () => undefined);
+    applyEvent({type: 'activity_progress_done', uid: 'b', name: 'Quiz'}, progress, () => undefined);
+    await settle();
+    assert.equal(badges.a.textContent, 'local_coursegen:activity_not_generated_label', 'the failed card no longer says the AI will generate it');
+    assert.ok(badges.a.classList.contains('cg-tpl-instance-badge--failed'));
+    assert.ok(!badges.a.classList.contains('cg-tpl-instance-badge--retrying'));
+    assert.equal(badges.b.textContent, 'La IA la generará', 'a card written after its retry gets its own badge back');
+    assert.equal(badges.b.title, 'tip');
+    assert.ok(!badges.b.classList.contains('cg-tpl-instance-badge--retrying'));
 });

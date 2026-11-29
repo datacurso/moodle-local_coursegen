@@ -149,3 +149,16 @@ export const errorAlertHtml = (element, texts) => {
             '</div>' +
         '</div>';
 };
+
+/**
+ * Bring the retry notice, or else the failure box, into view inside the window of the activity: the first notice is
+ * drawn below what the window shows, and the person must see it without scrolling.
+ *
+ * @param {Element} wrapper The output of the run.
+ */
+export const revealNotice = (wrapper) => {
+    const notice = wrapper.querySelector('.cg-activity-retry, [data-region="local_coursegen/activity/retry-alert"]');
+    if (notice) {
+        notice.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+    }
+};

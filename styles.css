@@ -304,3 +304,16 @@ body.cg-generating :is(#prvSections, #tplModeStructure) .cg-course-failed .activ
         animation: none;
     }
 }
+
+/* Template page: the card of an activity being retried or not generated says so instead of "The AI will generate it". */
+.cg-tpl-instance-badge.cg-tpl-instance-badge--retrying {
+    background: var(--bs-info-bg-subtle, #e7f3ff);
+    border-color: var(--bs-info-border-subtle, #9eccf5) !important;
+    color: var(--bs-info-text-emphasis, #0b4f71);
+}
+
+.cg-tpl-instance-badge.cg-tpl-instance-badge--failed {
+    background: var(--bs-warning-bg-subtle, #fff6e0);
+    border-color: var(--bs-warning-border-subtle, #f3d27a) !important;
+    color: var(--bs-warning-text-emphasis, #6b4a00);
+}

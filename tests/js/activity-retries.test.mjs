@@ -29,7 +29,7 @@ register('data:text/javascript,' + encodeURIComponent(HOOKS));
 
 const {default: RelaySource} = await import('./stubs/relay-source.mjs');
 const {connectStream} = await import('../../amd/src/local/activityai/stream-session.js');
-const {retryNoticeHtml, errorAlertHtml} = await import('../../amd/src/local/activityai/run-notices.js');
+const {retryNoticeHtml, errorAlertHtml, revealNotice} = await import('../../amd/src/local/activityai/run-notices.js');
 
 const RUN_ID = 7;
 const UI_TEXTS = {
@@ -310,4 +310,13 @@ test('the image progress events keep setting the step of the run as before', asy
 
     send(stream, {type: 'image_progress_done'});
     assert.equal(run().status, 'Images generated');
+});
+
+test('the retry notice or the failure box is brought into view inside the window', () => {
+    const seen = [];
+    const notice = {scrollIntoView: (options) => seen.push(options)};
+    const wrapper = {querySelector: (selector) => (selector.includes('.cg-activity-retry') ? notice : null)};
+    revealNotice(wrapper);
+    assert.deepEqual(seen, [{block: 'nearest', behavior: 'smooth'}]);
+    assert.doesNotThrow(() => revealNotice({querySelector: () => null}), 'nothing to show is no error');
 });
