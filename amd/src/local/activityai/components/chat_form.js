@@ -37,7 +37,6 @@ export default class extends BaseComponent {
             SEND: "[data-region='local_coursegen/activity/send']",
             UPLOAD: "[data-region='local_coursegen/activity/upload']",
             REMOVE_SELECTED: "[data-region='local_coursegen/activity/selectedfile_remove']",
-            RADIO: "input[name='generate_images']",
             LANG: "[data-region='local_coursegen/activity/lang']",
         };
     }
@@ -52,13 +51,6 @@ export default class extends BaseComponent {
         if (textarea) {
             this.addEventListener(textarea, 'keydown', this._handleEnterSubmit);
             this.addEventListener(textarea, 'input', this._autoResize);
-        }
-
-        const radios = this.getElements(this.selectors.RADIO);
-        if (radios) {
-            radios.forEach((rb) => {
-                this.addEventListener(rb, 'change', this._handleRadioChange);
-            });
         }
 
         const langSelect = this.getElement(this.selectors.LANG);
@@ -89,7 +81,6 @@ export default class extends BaseComponent {
 
         const textarea = this.getElement(this.selectors.PROMPT);
         const send = this.getElement(this.selectors.SEND);
-        const radios = this.getElements(this.selectors.RADIO);
         const uploadBtn = this.getElement(this.selectors.UPLOAD);
         const langSelect = this.getElement(this.selectors.LANG);
 
@@ -101,11 +92,6 @@ export default class extends BaseComponent {
         }
         if (uploadBtn) {
             uploadBtn.disabled = locked;
-        }
-        if (radios) {
-            radios.forEach((rb) => {
-                rb.disabled = locked;
-            });
         }
         if (langSelect) {
             langSelect.disabled = locked;
@@ -143,11 +129,6 @@ export default class extends BaseComponent {
     _autoResize(event) {
         event.target.style.height = 'auto';
         event.target.style.height = event.target.scrollHeight + 'px';
-    }
-
-    _handleRadioChange(event) {
-        const value = Number(event.target.value || 0) || 0;
-        this.reactive.dispatch('setGenerateImages', value);
     }
 
     _handleLangChange(event) {

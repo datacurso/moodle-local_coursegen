@@ -26,6 +26,7 @@ import * as repository from 'local_coursegen/local/activityai/repository';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {closeStream, connectStream} from 'local_coursegen/local/activityai/stream-session';
 import {createActivityFromJob} from 'local_coursegen/local/activityai/activity-creation';
+import {answerActivityQuestions} from 'local_coursegen/local/activityai/questions';
 
 let uiTexts = {};
 
@@ -86,18 +87,6 @@ class Mutations {
         stateManager.setReadOnly(false);
         stateManager.state.session.locked = false;
         stateManager.state.session.phase = 'planning_feedback';
-        stateManager.setReadOnly(true);
-    }
-
-    /**
-     * Update generate images option.
-     *
-     * @param {StateManager} stateManager
-     * @param {number} value
-     */
-    setGenerateImages(stateManager, value) {
-        stateManager.setReadOnly(false);
-        stateManager.state.session.generateimages = Number(value) || 0;
         stateManager.setReadOnly(true);
     }
 
@@ -176,7 +165,8 @@ class Mutations {
                     sectionnum,
                     beforemod,
                     prompt,
-                    generateimages: state.session.generateimages,
+                    // Whether to generate images is one of the service's questions (-1 leaves it open to ask).
+                    generateimages: state.page.canimages ? -1 : 0,
                     lang: String(state.session.lang || state.page.defaultlang || 'en'),
                 });
 
@@ -294,7 +284,27 @@ class Mutations {
         await connectStream(stateManager, runid, {
             uiTexts,
             createActivity: createActivityFromJob,
+            answerQuestions: (manager, questionsRunid, data) => this.answerQuestions(manager, questionsRunid, data),
         });
+    }
+
+    /**
+     * Answer the questions the service asked before planning, then follow the same run's stream again.
+     *
+     * @param {StateManager} stateManager
+     * @param {number} runid
+     * @param {Object} data The questions event: {questions, phase, can_skip}.
+     * @returns {Promise<void>}
+     */
+    async answerQuestions(stateManager, runid, data) {
+        const state = stateManager.state;
+        const courseid = Number(state.page.courseid) || 0;
+        await answerActivityQuestions(data, courseid, String(state.session.jobid || ''));
+        stateManager.setReadOnly(false);
+        state.session.locked = true;
+        state.session.phase = 'planning';
+        stateManager.setReadOnly(true);
+        await this.connectStream(stateManager, {runid});
     }
 
     /**

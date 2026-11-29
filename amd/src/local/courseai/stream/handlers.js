@@ -58,6 +58,8 @@ import {
     handleFailed,
 } from './handlers-lifecycle';
 
+import {handleQuestions} from './handlers-questions';
+
 import {hideWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {renderSubsectionsDecision} from 'local_coursegen/local/courseai/ui/subsections-decision';
 
@@ -99,6 +101,7 @@ const HANDLERS = {
     image_progress_done: handleImageProgressDone,
     review_needed: handleReviewNeeded,
     subsections_decision: handleSubsectionsDecision,
+    questions: handleQuestions,
     completed: handleCompleted,
     failed: handleFailed,
 };

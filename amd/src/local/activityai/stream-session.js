@@ -21,9 +21,71 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {getStrings} from 'core/str';
 import RelaySource from 'local_coursegen/local/courseai/stream/relay-source';
+import {localizeMessage} from 'local_coursegen/local/courseai/i18n';
 
 let eventSource = null;
+
+/**
+ * The ids of the messages the service sends while it works. Loaded before the stream opens, so each message is
+ * translated before the next event arrives and the steps keep their order.
+ */
+const SERVICE_MESSAGE_IDS = [
+    'ai_retrying',
+    'assembling_activity',
+    'generating_images',
+    'planning_activity',
+    'replanning_activity',
+    'writing_activity',
+];
+
+const loadServiceMessages = async() => {
+    try {
+        await getStrings(SERVICE_MESSAGE_IDS.map((key) => ({key, component: 'local_coursegen'})));
+    } catch (e) {
+        // Each message carries its English text, used when its string cannot be loaded.
+    }
+};
+
+/**
+ * The text a message of the service carries before it is translated: a {string_id, string} object or plain text.
+ *
+ * @param {Object|string} message
+ * @returns {string}
+ */
+const messageText = (message) => {
+    if (!message) {
+        return '';
+    }
+    if (typeof message === 'string') {
+        return message;
+    }
+    return String(message.string || '');
+};
+
+/**
+ * Put the translation of a message of the service in a field of the run, once it is ready.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {string} field status or error.
+ * @param {Object|string} message
+ * @param {string} fallback The text to show when the message has none.
+ */
+const showMessage = (stateManager, runid, field, message, fallback = '') => {
+    const translated = (message && typeof message === 'object') ? localizeMessage(message) : Promise.resolve(message);
+    translated.then((text) => {
+        const run = stateManager.state.runs.get(runid);
+        if (!run || (field === 'error' && !run.error)) {
+            return;
+        }
+        stateManager.setReadOnly(false);
+        run[field] = String(text || messageText(message) || fallback);
+        stateManager.setReadOnly(true);
+        return;
+    }).catch(() => null);
+};
 
 const formatTemplate = (template, data = {}) => {
     if (!template) {
@@ -64,12 +126,13 @@ export const closeStream = () => {
  *
  * @param {StateManager} stateManager
  * @param {number} runid Run the events belong to.
- * @param {{uiTexts: Object, createActivity: Function}} deps Texts, and the action that creates the activity from
- *     the state manager and the texts.
+ * @param {{uiTexts: Object, createActivity: Function, answerQuestions: Function}} deps Texts, the action that
+ *     creates the activity from the state manager and the texts, and the one that answers the service's questions
+ *     (state manager, run id, questions event) and opens the stream again.
  * @returns {Promise<void>}
  */
 export const connectStream = async(stateManager, runid, deps) => {
-    const {uiTexts, createActivity} = deps;
+    const {uiTexts, createActivity, answerQuestions} = deps;
     const state = stateManager.state;
     const run = state.runs.get(runid);
     const streamUrl = String(state.session.streamingurl || '').trim();
@@ -79,6 +142,7 @@ export const connectStream = async(stateManager, runid, deps) => {
     }
 
     closeStream();
+    await loadServiceMessages();
 
     await new Promise((resolve) => {
         eventSource = new RelaySource(streamUrl);
@@ -107,7 +171,25 @@ export const connectStream = async(stateManager, runid, deps) => {
                 currentRun.status = uiTexts.activityai_status_generating_content;
                 currentRun.markdown += data.text || '';
             } else if (data && data.type === 'status') {
-                currentRun.status = String(data.text || '');
+                if (data.message) {
+                    showMessage(stateManager, runid, 'status', data.message);
+                } else {
+                    currentRun.status = String(data.text || '');
+                }
+            } else if (data && data.type === 'questions') {
+                // The service asks before it plans: the stream ends, the card takes the answers, and the same run
+                // opens the stream again.
+                currentRun.status = uiTexts.activityai_questions_waiting;
+                state.session.phase = 'questions';
+                stateManager.setReadOnly(true);
+                closeStream();
+                (async() => {
+                    await answerQuestions(stateManager, runid, data);
+                    resolve();
+                })();
+                return;
+            } else if (data && data.type === 'questions_answered') {
+                currentRun.status = uiTexts.activityai_questions_answered;
             } else if (data && data.type === 'image_progress_init') {
                 const totalImages = Number(data.total_images || 0);
                 if (totalImages > 0) {
@@ -185,9 +267,8 @@ export const connectStream = async(stateManager, runid, deps) => {
                 resolve();
                 return;
             } else if (data && data.type === 'failed') {
-                currentRun.error = String(
-                    data.message || uiTexts.activityai_error_unknown
-                );
+                currentRun.error = messageText(data.message) || uiTexts.activityai_error_unknown;
+                showMessage(stateManager, runid, 'error', data.message, uiTexts.activityai_error_unknown);
                 currentRun.errorCode = String(data.code || 'stream_error');
                 currentRun.retriable = Boolean(data.retriable);
                 currentRun.status = '';

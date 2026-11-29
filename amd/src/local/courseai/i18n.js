@@ -321,8 +321,9 @@ export const localizeMessage = async(message) => {
     }
     try {
         const text = await get_string(message.string_id, 'local_coursegen', message.string_args || null);
-        // Moodle renders "[[key]]" for an unknown string id: prefer the server text.
-        if (typeof text === 'string' && text.startsWith('[[')) {
+        // Moodle renders "[[key]]" for an unknown string id, and leaves "{$a->name}" when the lang string expects
+        // arguments the message does not carry (an older string with the same id): prefer the server text.
+        if (typeof text === 'string' && (text.startsWith('[[') || text.includes('{$a'))) {
             return message.string || text;
         }
         return text;

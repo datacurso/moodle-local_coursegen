@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112800
+
+### Added
+- **The activity window and the free course ask before they plan**  
+  With the AI service version 2, the activity window and the free course show the same question card as the template before the plan is written: whether to generate images, when the site allows them and the person has not decided, and the file the request mentions when none was attached. The answers are sent once and never asked again; skipping uses the recommended answer. The images option of the activity window is now this question.
+
+### Fixed
+- **Errors and progress of the activity window are shown in your language**  
+  The activity window showed «[object Object]» when the AI service version 2 failed, for example with invalid provider settings. Its errors and progress messages are now translated from the plugin's strings, with the service's English text when a string is missing.
+
 ## [2.0.16] - 2026112701
 
 ### Added

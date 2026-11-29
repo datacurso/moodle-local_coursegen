@@ -24,6 +24,8 @@
 import {getStrings} from 'core/str';
 
 const STRING_KEYS = [
+    'activityai_questions_answered',
+    'activityai_questions_waiting',
     'activityai_status_plan_accepted_generating',
     'activityai_status_generating_content',
     'activityai_status_generating_images_simple',

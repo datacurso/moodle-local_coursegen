@@ -233,6 +233,42 @@ class ai_course_api_service {
     }
 
     /**
+     * Send the answers to the questions an activity generation asked before planning.
+     *
+     * @param string $threadid External activity generation identifier.
+     * @param bool $skipped Whether the person went on without answering.
+     * @param array $answers List of ['question_id' => string, 'value' => mixed].
+     * @return array Decoded response from the API: thread_id, answered, skipped, settled, settings.
+     */
+    public function answer_activity_questions(string $threadid, bool $skipped, array $answers): array {
+        $payload = [
+            'thread_id' => $threadid,
+            'skipped' => $skipped,
+            'answers' => $answers,
+        ];
+
+        return $this->client->request('POST', '/activity/answers', $payload);
+    }
+
+    /**
+     * Send the answers to the questions a free course generation asked before planning.
+     *
+     * @param string $sessionid External planning session identifier (thread_id).
+     * @param bool $skipped Whether the person went on without answering.
+     * @param array $answers List of ['question_id' => string, 'value' => mixed].
+     * @return array Decoded response from the API: thread_id, answered, skipped, settled, settings.
+     */
+    public function answer_course_questions(string $sessionid, bool $skipped, array $answers): array {
+        $payload = [
+            'thread_id' => $sessionid,
+            'skipped' => $skipped,
+            'answers' => $answers,
+        ];
+
+        return $this->client->request('POST', '/course/answers', $payload);
+    }
+
+    /**
      * Retrieve the final course result for a planning session.
      *
      * @param string $sessionid External planning session identifier.

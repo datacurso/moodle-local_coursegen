@@ -56,7 +56,7 @@ class create_mod_stream extends external_api {
             'prompt' => new external_value(PARAM_RAW, 'Prompt to create module'),
             'generateimages' => new external_value(
                 PARAM_INT,
-                '1 to generate images, 0 to not generate images',
+                '1 to generate images, 0 to not generate images, -1 to let the service ask',
                 VALUE_OPTIONAL
             ),
             'beforemod' => new external_value(PARAM_INT, 'Before module id', VALUE_OPTIONAL),
@@ -70,7 +70,8 @@ class create_mod_stream extends external_api {
      * @param int $courseid Course id where the module will be created.
      * @param int|null $sectionnum Section number where the module will be created.
      * @param string $prompt Prompt to create module.
-     * @param int $generateimages 1 indicates AI could generate images, 0 indicates AI could not generate images.
+     * @param int $generateimages 1 indicates AI could generate images, 0 indicates AI could not generate images,
+     *     -1 leaves it open: the service asks the person when the site allows images.
      * @param int|null $beforemod Before module id where the module will be created.
      * @param string|null $lang Requested language code.
      * @return array
@@ -121,6 +122,11 @@ class create_mod_stream extends external_api {
             if (!\local_coursegen\local\image_generation\activities::images_enabled()) {
                 $generateimages = 0;
             }
+            // Left open, the service asks only a person who may generate images.
+            if ($generateimages == -1 && !has_capability('local/coursegen:generateactivityimages', $context)) {
+                $generateimages = 0;
+            }
+            $askimages = $generateimages == -1;
 
             $coursecontext = course_context_service::get_course_context($courseid);
 
@@ -135,11 +141,14 @@ class create_mod_stream extends external_api {
             $payload = [
                 'instructions' => $prompt,
                 'lang' => $lang,
-                'with_images' => $generateimages == 1,
             ];
+            // Without with_images the service asks whether to generate them (the question replaces the radios).
+            if (!$askimages) {
+                $payload['with_images'] = $generateimages == 1;
+            }
 
-            // Images are only requested when the site mode allows them, so the policy always carries limits.
-            if ($generateimages == 1) {
+            // Images are only requested or asked when the site mode allows them, so the policy always carries limits.
+            if ($generateimages == 1 || $askimages) {
                 $payload['image_policy'] = image_policy_builder::build();
             }
 
@@ -191,7 +200,7 @@ class create_mod_stream extends external_api {
                 $courseid,
                 $USER->id,
                 $jobid,
-                $generateimages,
+                max(0, $generateimages),
                 $contexttype,
                 $systeminstructionname,
                 $sectionnum,
@@ -203,7 +212,7 @@ class create_mod_stream extends external_api {
                 'context' => $context,
                 'other' => [
                     'job_id' => $jobid,
-                    'generate_images' => (int)$generateimages,
+                    'generate_images' => max(0, (int)$generateimages),
                 ],
             ])->trigger();
 
