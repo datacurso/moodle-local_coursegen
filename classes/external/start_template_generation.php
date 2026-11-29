@@ -31,6 +31,8 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_coursegen\local\image_generation\activities;
+use local_coursegen\local\image_generation\image_policy_builder;
 use local_coursegen\local\models\course_session;
 use local_coursegen\local\models\template;
 use local_coursegen\local\service\course_session_service;
@@ -172,7 +174,7 @@ class start_template_generation extends external_api {
             require_capability('local/coursegen:generatecourseimages', $context);
         }
         // With the site image mode disabled no image is generated, whatever the client sent.
-        $withimages = (bool) $params['withimages'] && \local_coursegen\local\image_generation\activities::images_enabled();
+        $withimages = (bool) $params['withimages'] && activities::images_enabled();
         // The activities the teacher adds in the spaces: each one allowed there, none of the required ones missing.
         $spacechoices = teacher_space_choices::validated($params['templateid'], $params['spacechoices']);
         $spaces = self::files_of_choices($spaces, $spacechoices);
@@ -185,6 +187,11 @@ class start_template_generation extends external_api {
             $guidelineid,
             $spacechoices
         );
+
+        $imagepolicy = self::image_policy_for($context);
+        if ($imagepolicy !== null) {
+            $payload['image_policy'] = $imagepolicy;
+        }
 
         // Read first: a reference marker with no usable target is refused before a session exists.
         $referenceuploads = template_reference_uploads::plan($payload);
@@ -315,6 +322,23 @@ class start_template_generation extends external_api {
             return '';
         }
         return system_instruction_service::get_instruction_content($systeminstructionid);
+    }
+
+    /**
+     * The site's image policy for the run, when the site's image mode allows pictures and the person may make them.
+     *
+     * It is sent whether or not the person turned images on, as the activity and course flows do when images can be
+     * made, so the AI service can ask whether to generate them when the template shows a need for pictures. Without
+     * it the service never turns images on, so a site that disables them never gets any.
+     *
+     * @param \context $context The context the capability is checked in.
+     * @return array|null image_policy_builder::build(), or null when no image may be made.
+     */
+    private static function image_policy_for(\context $context): ?array {
+        if (!activities::images_enabled() || !has_capability('local/coursegen:generatecourseimages', $context)) {
+            return null;
+        }
+        return image_policy_builder::build();
     }
 
     /**

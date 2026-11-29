@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112900
+
+### Fixed
+- **A template run can ask whether to generate images again**  
+  With the AI service version 2, a template run started without images never asked whether to generate them, even when the template asked for pictures. The plugin now sends the site's image settings when the site allows images and the person may generate them, so the run asks the question and a yes generates the pictures. A site that disables images, or a person who may not generate them, is never asked and never gets pictures.
+- **The image progress shows how many images are generated**  
+  With the AI service version 2, the progress said only «Generating images...». It now says how many, for example «Generating 3 images...».
+
 ## [2.0.16] - 2026112800
 
 ### Added

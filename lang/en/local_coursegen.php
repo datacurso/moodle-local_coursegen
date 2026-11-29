@@ -718,6 +718,7 @@ $string['generating_detailed_plans'] = 'Generating detailed activity plans…';
 $string['generating_feedback'] = 'Generating Feedback content for: {$a->title}...';
 $string['generating_feedback_question'] = 'Generating question {$a->step}/{$a->total} ({$a->type})...';
 $string['generating_images'] = 'Generating images...';
+$string['generating_images_count'] = 'Generating {$a->total} images...';
 $string['generating_initial_structure'] = 'Generating initial course structure…';
 $string['generating_quiz_question'] = 'Generating Q{$a->step}/{$a->total} ({$a->type}): \'{$a->question}\'...';
 $string['generating_workshop'] = 'Generating Workshop (Taller) content for: {$a->title}...';
