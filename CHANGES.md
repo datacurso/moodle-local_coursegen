@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112902
+
+### Changed
+- **A free course is never created with an activity missing**  
+  With the AI service version 2, an activity that does not come out right is tried again as many times as the service retries a busy AI (up to 10, waiting a little longer each time), and the page says which activity, which attempt and in how many seconds. If it still fails, the course is not created: the page says which activity could not be generated, and «Retry» goes on writing only what is missing, so no section is ever left empty.
+
 ## [2.0.16] - 2026112901
 
 ### Changed

@@ -24,7 +24,6 @@
 import {hideFeedbackThinking} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {finalizeRegen} from 'local_coursegen/local/courseai/ui/regen-block';
 import {clearRunRetryNotice} from 'local_coursegen/local/courseai/stream/retry-notices';
-import {reportNotGenerated} from 'local_coursegen/local/courseai/stream/not-generated';
 
 /**
  * Handle 'completed' event: finalize tracker, set stage, close stream, create course.
@@ -68,9 +67,6 @@ export const handleCompleted = async(data, ctx) => {
             message: (texts && texts.courseai_log_ai_completed) || 'Course generated',
         });
     }
-    // The activities that could not be generated keep their card as not generated and
-    // are listed in one friendly turn; the course is still created with the others.
-    await reportNotGenerated(data, ctx);
     if (streamMode === 'generating') {
         markAllDone();
     }

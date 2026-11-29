@@ -17,7 +17,6 @@ import {
     handleActivityProgressFailed,
     handleActivityRetrying,
 } from '../../amd/src/local/courseai/stream/handlers-progress.js';
-import {reportNotGenerated, notGeneratedMarkdown} from '../../amd/src/local/courseai/stream/not-generated.js';
 import {isRunRetryStatus, showRunRetryNotice, clearRunRetryNotice}
     from '../../amd/src/local/courseai/stream/retry-notices.js';
 
@@ -205,38 +204,6 @@ test('the end of the run keeps a failed card as not generated and finishes the o
     assert.equal(noteOf(rows.a0), null);
 });
 
-test('completed with activities not generated shows one friendly list with the heading and the hint', async() => {
-    await handleActivityProgressFailed(failed(1), ctx);
-    await reportNotGenerated({type: 'completed', not_generated: [
-        {index: 1, title: 'Intro quiz', activity_type: 'quiz'},
-        {index: 2, title: 'Final *task*', activity_type: 'assign'},
-    ]}, ctx);
-    assert.equal(turns.length, 1);
-    const [turn] = turns;
-    assert.equal(turn.markdown, true);
-    assert.notEqual(turn.kind, 'danger', 'friendly, not an alarm');
-    assert.match(turn.message, /activity_not_generated_heading/);
-    assert.match(turn.message, /activity_not_generated_hint/);
-    assert.match(turn.message, /- Intro quiz/);
-    assert.match(turn.message, /- Final \\\*task\\\*/, 'titles are shown as text, never as formatting');
-    assert.ok(rows.a2.classList.contains('cg-course-failed'), 'a card the stream did not mark is marked now');
-    assert.equal(ctx.state.generationTracker.flat[0].status, 'pending', 'the others are untouched');
-});
-
-test('completed with an empty or missing list shows nothing new', async() => {
-    await reportNotGenerated({type: 'completed', not_generated: []}, ctx);
-    await reportNotGenerated({type: 'completed'}, ctx);
-    await reportNotGenerated({type: 'completed', not_generated: 'nope'}, ctx);
-    await reportNotGenerated({type: 'completed', not_generated: [{index: 1}, null]}, ctx);
-    assert.equal(turns.length, 0);
-    assert.equal(rows.a1.classList.contains('cg-course-failed'), false);
-});
-
-test('the list of activities not generated is markdown with one line per title', () => {
-    const text = notGeneratedMarkdown('Heading', ['A [b]', 'C'], 'Hint');
-    assert.equal(text, '**Heading**\n\n- A \\[b\\]\n- C\n\nHint');
-});
-
 test('the service-busy wait stays visible while the course is written and goes away on the next progress', () => {
     ctx.prvHeaderSub.textContent = 'Writing your course';
     assert.equal(isRunRetryStatus({type: 'status', message: {string_id: 'ai_retrying'}}), true);
@@ -258,12 +225,10 @@ test('the service-busy wait stays visible while the course is written and goes a
     assert.equal(ctx.prvHeaderSub.textContent, 'Writing your course');
 });
 
-test('the stream routes the retry event, keeps retry statuses visible and reports what was not generated', () => {
+test('the stream routes the retry event and keeps retry statuses visible', () => {
     const handlers = read('amd/src/local/courseai/stream/handlers.js');
     assert.match(handlers, /activity_retrying: handleActivityRetrying/);
     const status = read('amd/src/local/courseai/stream/handlers-lifecycle.js');
     assert.match(status, /isRunRetryStatus\(data\)/);
     assert.match(status, /showRunRetryNotice\(/);
-    const terminal = read('amd/src/local/courseai/stream/handlers-terminal.js');
-    assert.match(terminal, /await reportNotGenerated\(data, ctx\)/);
 });
