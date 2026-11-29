@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112905
+
+### Fixed
+- **Answering No to a yes or no question that came with No chosen**  
+  A yes or no question that already had No chosen (such as whether to generate images) did nothing when No was clicked again, and the run waited forever. Clicking the chosen option now answers it.
+
 ## [2.0.16] - 2026112904
 
 ### Changed

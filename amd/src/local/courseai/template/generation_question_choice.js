@@ -200,6 +200,11 @@ class ChoiceControl {
         const current = this.sheet.values[this.question.id];
         row.input.checked = this.isChosen(option.value, current);
         row.input.addEventListener('change', () => this.optionChanged(option.value));
+        // A radio already chosen (an answer the question came with) fires no change when clicked again: the click is
+        // still the person's answer, so a card that answers by choosing goes on.
+        if (!this.several) {
+            row.input.addEventListener('click', () => this.optionChanged(option.value));
+        }
         this.rows.push({wrapper: row.wrapper, input: row.input, value: option.value});
         this.group.append(row.wrapper);
     }

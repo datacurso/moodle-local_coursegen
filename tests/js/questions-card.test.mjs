@@ -425,3 +425,11 @@ test('a default option of a single choice starts chosen', async() => {
     assert.equal(spanish.checked, false);
     assert.equal(english.checked, true);
 });
+
+test('a single yes or no that comes with No already chosen answers when No is clicked again', async() => {
+    const {card, result} = await open([toggleQuestion({default: false})]);
+    const no = yesOrNoRadio(card, false);
+    no.checked = true;
+    no.click();
+    assert.deepEqual(await result, {skipped: false, answers: [{question_id: 'images', value: false}]});
+});
