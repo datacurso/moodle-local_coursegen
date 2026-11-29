@@ -36,7 +36,11 @@ const NOTICE_STRINGS = {
     rate_limit_wait: 'courseai_template_notice_rate_limit_wait',
     rate_limit_over: 'courseai_template_notice_rate_limit_over',
     slow_calls: 'courseai_template_notice_slow_calls',
+    planning_activities: 'courseai_template_notice_planning_activities',
 };
+
+/** Notices that stay until the next one replaces them (a wait, or how far the planning has got). */
+const LASTING_NOTICES = ['rate_limit_wait', 'planning_activities'];
 
 let noticeTimer = null;
 
@@ -105,11 +109,12 @@ export const showNotice = async(data) => {
         seconds: data.seconds,
         attempt: data.attempt,
         of: data.of,
+        done: data.done,
     });
     elements.notice.textContent = text;
     elements.notice.hidden = false;
-    // The wait for a provider limit stays until it is over; the others fade if nothing else is said.
-    if (data.code !== 'rate_limit_wait') {
+    // The wait for a provider limit and the planning progress stay until replaced; the others fade if nothing else is said.
+    if (!LASTING_NOTICES.includes(data.code)) {
         noticeTimer = setTimeout(() => {
             elements.notice.hidden = true;
         }, NOTICE_SECONDS * 1000);

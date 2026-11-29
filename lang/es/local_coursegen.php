@@ -1021,6 +1021,7 @@ $string['courseai_template_image_start_ref'] = 'Creando una imagen para "{$a->ac
 $string['courseai_template_notice_rate_limit_over'] = 'Retomando la generación…';
 $string['courseai_template_notice_rate_limit_wait'] = 'El proveedor de IA nos pidió esperar {$a->seconds} segundos antes de continuar. La generación se reanuda sola.';
 $string['courseai_template_notice_retrying'] = 'Una solicitud falló y se está intentando de nuevo (intento {$a->attempt} de {$a->of}).';
+$string['courseai_template_notice_planning_activities'] = 'Planificando las actividades: {$a->done} de {$a->of} grupos listos.';
 $string['courseai_template_notice_slow_calls'] = 'Algunas solicitudes están tardando más de lo normal. Sigue trabajando, espera un momento…';
 $string['courseai_template_retry'] = 'Intentar de nuevo';
 $string['courseai_template_retry_close'] = 'Cerrar';

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112903
+
+### Changed
+- **The template shows how far the planning has got**  
+  With the AI service version 2, a large template plans its activities in groups; while it does, the page says how many groups are ready, for example «Planning the activities: 3 of 10 groups ready», instead of staying on «Reading the template…» with no news.
+
 ## [2.0.16] - 2026112902
 
 ### Changed

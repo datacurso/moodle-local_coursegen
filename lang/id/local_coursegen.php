@@ -860,3 +860,4 @@ $string['activity_not_generated_label'] = 'Tidak dibuat';
 $string['activity_retrying'] = '«{$a->title}» belum berhasil. Akan dicoba lagi dalam {$a->seconds} detik (percobaan {$a->attempt} dari {$a->total}).';
 $string['activity_retrying_label'] = 'Mencoba lagi…';
 $string['activity_retrying_wait'] = 'Layanan AI sedang sibuk. «{$a->title}» akan dicoba lagi dalam {$a->seconds} detik (percobaan {$a->attempt} dari {$a->total}).';
+$string['courseai_template_notice_planning_activities'] = 'Merencanakan aktivitas: {$a->done} dari {$a->of} kelompok siap.';

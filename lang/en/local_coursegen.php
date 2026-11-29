@@ -1066,6 +1066,7 @@ $string['courseai_template_image_start_ref'] = 'Creating an image for "{$a->acti
 $string['courseai_template_notice_rate_limit_over'] = 'Resuming the generation…';
 $string['courseai_template_notice_rate_limit_wait'] = 'The AI provider asked us to wait {$a->seconds} seconds before continuing. The generation resumes by itself.';
 $string['courseai_template_notice_retrying'] = 'A request failed and is being tried again (attempt {$a->attempt} of {$a->of}).';
+$string['courseai_template_notice_planning_activities'] = 'Planning the activities: {$a->done} of {$a->of} groups ready.';
 $string['courseai_template_notice_slow_calls'] = 'Some requests are taking longer than usual. It is still working, please wait…';
 $string['courseai_template_retry'] = 'Try again';
 $string['courseai_template_retry_close'] = 'Close';

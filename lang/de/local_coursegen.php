@@ -860,3 +860,4 @@ $string['activity_not_generated_label'] = 'Nicht erzeugt';
 $string['activity_retrying'] = '«{$a->title}» ist nicht gelungen. Es wird in {$a->seconds} Sekunden erneut versucht (Versuch {$a->attempt} von {$a->total}).';
 $string['activity_retrying_label'] = 'Erneuter Versuch…';
 $string['activity_retrying_wait'] = 'Der KI-Dienst ist ausgelastet. «{$a->title}» wird in {$a->seconds} Sekunden erneut versucht (Versuch {$a->attempt} von {$a->total}).';
+$string['courseai_template_notice_planning_activities'] = 'Die Aktivitäten werden geplant: {$a->done} von {$a->of} Gruppen fertig.';

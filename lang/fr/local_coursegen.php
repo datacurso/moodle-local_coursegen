@@ -860,3 +860,4 @@ $string['activity_not_generated_label'] = 'Non générée';
 $string['activity_retrying'] = '«{$a->title}» n\'a pas abouti. Nouvel essai dans {$a->seconds} secondes (tentative {$a->attempt} sur {$a->total}).';
 $string['activity_retrying_label'] = 'Nouvel essai…';
 $string['activity_retrying_wait'] = 'Le service d\'IA est occupé. «{$a->title}» sera réessayé dans {$a->seconds} secondes (tentative {$a->attempt} sur {$a->total}).';
+$string['courseai_template_notice_planning_activities'] = 'Planification des activités : {$a->done} groupes prêts sur {$a->of}.';

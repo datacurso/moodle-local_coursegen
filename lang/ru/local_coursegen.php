@@ -860,3 +860,4 @@ $string['activity_not_generated_label'] = 'Не создано';
 $string['activity_retrying'] = '«{$a->title}» не получилось. Повторная попытка через {$a->seconds} с (попытка {$a->attempt} из {$a->total}).';
 $string['activity_retrying_label'] = 'Повторная попытка…';
 $string['activity_retrying_wait'] = 'Сервис ИИ занят. «{$a->title}» будет повторено через {$a->seconds} с (попытка {$a->attempt} из {$a->total}).';
+$string['courseai_template_notice_planning_activities'] = 'Планирование заданий: готово групп {$a->done} из {$a->of}.';
