@@ -1394,6 +1394,7 @@ $string['hotspots_not_located'] = 'La imagen de «{$a->name}» no muestra con cl
 $string['interactive_video_not_found'] = 'No se encontró un video adecuado para el video interactivo «{$a->name}». Vuelve a intentarlo o escribe la dirección del video de YouTube que quieres usar.';
 $string['reading_feedback'] = 'Leyendo tu solicitud…';
 $string['rewriting_image'] = 'Reescribiendo la sugerencia de imagen…';
+$string['planning_requested_activity'] = 'Planificando la actividad…';
 $string['invalid_input'] = 'La solicitud no es válida: {$a->detail}.';
 $string['plan_adjustment_invalid'] = 'Ese cambio no se puede aplicar al plan: {$a->detail}.';
 $string['planning_course'] = 'Planificando el curso…';

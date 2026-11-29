@@ -35,7 +35,7 @@ const SERVICE_MESSAGE_IDS = [
     'ai_retrying',
     'assembling_activity',
     'generating_images',
-    'planning_activity',
+    'planning_requested_activity',
     'replanning_activity',
     'writing_activity',
 ];
