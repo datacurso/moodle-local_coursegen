@@ -148,7 +148,8 @@ final class course_review_service_test extends \advanced_testcase {
     }
 
     /**
-     * Every warning code the service can send for a guideline structure is worded, in order.
+     * Every warning code the service can send for a guideline structure is worded, in order; the removed
+     * h5p_degraded_fallback code (the service never stands anything in for a failed activity) is not.
      */
     public function test_warning_messages_word_the_guideline_structure_codes(): void {
         $messages = course_review_service::warning_messages([
@@ -158,12 +159,12 @@ final class course_review_service_test extends \advanced_testcase {
             ['code' => 'h5p_degraded_fallback', 'activity' => 'Libro de repaso', 'kind' => 'h5p'],
         ]);
 
-        $this->assertCount(4, $messages);
+        $this->assertCount(3, $messages);
         $this->assertSame(get_string('courseai_review_warning_guideline_structure_failed', 'local_coursegen'), $messages[0]);
         $this->assertStringContainsString('7', $messages[1]);
         $this->assertStringContainsString('5', $messages[1]);
         $this->assertStringContainsString('4', $messages[2]);
-        $this->assertStringContainsString('Libro de repaso', $messages[3]);
+        $this->assertStringNotContainsString('Libro de repaso', implode(' ', $messages));
     }
 
     /**

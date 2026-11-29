@@ -21,21 +21,88 @@
  * unified. This maps the generation tracker's per-activity status onto the real
  * activity rows (matched by data-activity-id): a status class drives a spinner
  * while an activity is being created in Moodle, then a check when it is done
- * (see the body.cg-generating rules in aicoursecreation.css).
+ * (see the body.cg-generating rules in aicoursecreation.css). An activity that is
+ * being retried keeps the spinner and shows a friendly note; one that could not be
+ * generated shows its own note and no check.
  *
  * @module     local_coursegen/local/courseai/stream/tracker-renderer
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-/** Map a tracker activity status to the row's generation-status class. */
-const STATUS_CLASS = {
-    done: 'cg-gen-done',
-    in_progress: 'cg-gen-active',
-    pending: 'cg-gen-pending',
+/** Map a tracker activity status to the row's generation-status classes. */
+const STATUS_CLASSES = {
+    done: ['cg-gen-done'],
+    in_progress: ['cg-gen-active'],
+    // A retry is still work in progress (spinner), with its own friendly badge.
+    retrying: ['cg-gen-active', 'cg-course-retry'],
+    // Not generated: finished, but no check mark.
+    failed: ['cg-course-failed'],
+    pending: ['cg-gen-pending'],
 };
 
-const ALL_STATUS_CLASSES = ['cg-gen-done', 'cg-gen-active', 'cg-gen-pending'];
+const ALL_STATUS_CLASSES = ['cg-gen-done', 'cg-gen-active', 'cg-gen-pending', 'cg-course-retry', 'cg-course-failed'];
+
+/** The note class of each status that tells the person something on the card. */
+const NOTE_CLASS = {
+    retrying: 'cg-course-retry-note',
+    failed: 'cg-course-failed-note',
+};
+
+/** The note shown on each row: {element, badge, text}. */
+const rowNotes = new WeakMap();
+
+/**
+ * Create the note of a row: a badge with a short label and the full sentence next to it.
+ *
+ * @param {HTMLElement} row
+ * @returns {{element: HTMLElement, badge: HTMLElement, text: HTMLElement}}
+ */
+const createRowNote = (row) => {
+    const element = document.createElement('div');
+    element.setAttribute('role', 'status');
+    element.setAttribute('aria-live', 'polite');
+    const badge = document.createElement('span');
+    badge.className = 'cg-course-activity-note-badge badge';
+    const text = document.createElement('span');
+    text.className = 'cg-course-activity-note-text';
+    element.appendChild(badge);
+    element.appendChild(text);
+    let host = row.querySelector('.activity-name-area');
+    if (!host) {
+        host = row;
+    }
+    host.appendChild(element);
+    const note = {element, badge, text};
+    rowNotes.set(row, note);
+    return note;
+};
+
+/**
+ * Show, update or remove the note of a row so it matches its activity.
+ *
+ * @param {HTMLElement} row
+ * @param {Object} activity
+ * @returns {void}
+ */
+const syncRowNote = (row, activity) => {
+    const existing = rowNotes.get(row);
+    const noteClass = NOTE_CLASS[activity.status];
+    if (!noteClass || !activity.notice) {
+        if (existing) {
+            existing.element.remove();
+            rowNotes.delete(row);
+        }
+        return;
+    }
+    let note = existing;
+    if (!note) {
+        note = createRowNote(row);
+    }
+    note.element.className = 'cg-course-activity-note ' + noteClass;
+    note.badge.textContent = activity.notice.label || '';
+    note.text.textContent = activity.notice.text || '';
+};
 
 /**
  * Reflect the generation tracker's per-activity status onto the live plan cards
@@ -61,7 +128,9 @@ export const renderGenerationTracker = (state) => {
         if (!row) {
             return;
         }
+        const classes = STATUS_CLASSES[activity.status] || STATUS_CLASSES.pending;
         row.classList.remove(...ALL_STATUS_CLASSES);
-        row.classList.add(STATUS_CLASS[activity.status] || 'cg-gen-pending');
+        row.classList.add(...classes);
+        syncRowNote(row, activity);
     });
 };

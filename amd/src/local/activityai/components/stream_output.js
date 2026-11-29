@@ -27,6 +27,7 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {regions, activityRegions} from 'local_coursegen/selectors';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {bsClass} from 'local_coursegen/local/bootstrap_classes';
+import {errorAlertHtml, escapeHtml, retryNoticeHtml} from 'local_coursegen/local/activityai/run-notices';
 
 export default class extends BaseComponent {
     create() {
@@ -117,15 +118,6 @@ export default class extends BaseComponent {
             output.appendChild(wrapper);
         }
 
-        const safeText = (value) => {
-            return String(value || '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#039;');
-        };
-
         const previousHistory = this.statusHistoryByRunId.get(runId) || [];
         const statusText = String(element.status || '');
         if (statusText && previousHistory[previousHistory.length - 1] !== statusText) {
@@ -167,7 +159,7 @@ export default class extends BaseComponent {
                 '<div class="d-flex align-items-center text-muted my-2 small ' + bsClass('fontbold') +
                     ' text-uppercase tracking-wide">' +
                     '<span>' + icon + '</span>' +
-                    '<span>' + safeText(text) + '</span>' +
+                    '<span>' + escapeHtml(text) + '</span>' +
                 '</div>';
 
             // Cuando el run ya está en modo review, el último estado ("Waiting for your review.")
@@ -189,51 +181,19 @@ export default class extends BaseComponent {
                         'style="font-size: 1rem; line-height: 1.4; font-weight: normal; max-width: 100%; ' +
                         'white-space: normal; word-break: break-word; text-align: left; display: inline-block;">' +
                         '<i class="fa fa-user ' + bsClass('iconspacing1') + '"></i> '
-                         + safeText(this.texts.activityai_prompt_prefix) + ' ' + safeText(element.prompt) +
+                         + escapeHtml(this.texts.activityai_prompt_prefix) + ' ' + escapeHtml(element.prompt) +
                     '</span>' +
                 '</div>'
             : '';
 
-        let errorHtml = '';
-        if (element.error) {
-            const retriable = Boolean(element.retriable);
-            // Localized headline by error code; the backend message is shown as detail.
-            const headlineByCode = {
-                'high_demand': this.texts.activityai_error_high_demand,
-                'stream_error': this.texts.activityai_error_disconnected,
-            };
-            const headline = headlineByCode[element.errorCode] || this.texts.activityai_error_generation_failed;
-            const detail = String(element.error || '');
-            const showDetail = detail && detail !== headline;
-            const alertClass = retriable ? 'alert-warning' : 'alert-danger';
-            const retryButtonHtml = retriable
-                ? '<button type="button" class="btn btn-primary btn-sm mt-2" ' +
-                    'data-action="local_coursegen/activity/retry-run" data-run-id="' + safeText(runId) + '">' +
-                    '<i class="fa fa-refresh ' + bsClass('iconspacing1') + '" aria-hidden="true"></i>' +
-                    safeText(this.texts.activityai_retry_action) +
-                  '</button>'
-                : '';
-            errorHtml = '' +
-                '<div class="alert ' + alertClass + ' my-3" role="alert" ' +
-                    'data-region="local_coursegen/activity/retry-alert">' +
-                    '<div class="d-flex align-items-start">' +
-                        '<i class="fa fa-exclamation-triangle ' + bsClass('iconspacing2') + ' mt-1" aria-hidden="true"></i>' +
-                        '<div>' +
-                            '<div class="' + bsClass('fontbold') + '">' + safeText(headline) + '</div>' +
-                            (showDetail
-                                ? '<div class="small mt-1">' + safeText(detail) + '</div>'
-                                : '') +
-                            retryButtonHtml +
-                        '</div>' +
-                    '</div>' +
-                '</div>';
-        }
+        const retryNoticeBlock = retryNoticeHtml(element.retrynotice, this.texts);
+        const errorHtml = errorAlertHtml(element, this.texts);
 
         // Rendered through the central markdown module so the model output is
         // sanitized with the shared DOMPurify allow-list before it reaches innerHTML.
         const markdownHtml = renderMarkdown(element.markdown || '');
 
-        wrapper.innerHTML = promptHtml + statusBeforeHtml + markdownHtml + statusAfterHtml + errorHtml;
+        wrapper.innerHTML = promptHtml + statusBeforeHtml + retryNoticeBlock + markdownHtml + statusAfterHtml + errorHtml;
 
         const retryButton = wrapper.querySelector('[data-action="local_coursegen/activity/retry-run"]');
         if (retryButton) {

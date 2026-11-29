@@ -44,6 +44,8 @@ const STRING_KEYS = [
     'activityai_retry_action',
     'accept_planning_create_activity',
     'adjust_activity_planning',
+    'activity_retrying_label',
+    'activity_not_generated_label',
 ];
 
 let cachedTexts = null;

@@ -21,6 +21,15 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+export {
+    getTrackerImagesProgress,
+    updateTrackerImageProgress,
+    updateGeneratingProgressFromStructuredState,
+} from 'local_coursegen/local/courseai/stream/tracker-progress';
+
+/** Statuses after which nothing more happens to an activity. */
+const FINISHED_STATUSES = ['done', 'failed'];
+
 /**
  * Build the initial tracker data structure from latestInitialSections.
  *
@@ -98,11 +107,63 @@ export const findNextPendingIndex = (state, startFrom = 0) => {
  * @param {string} status - 'pending' | 'in_progress' | 'done'
  */
 export const setTrackerFlatStatus = (state, index, status) => {
-    const tracker = state.generationTracker;
-    if (!tracker || !Array.isArray(tracker.flat) || index < 0 || index >= tracker.flat.length) {
+    const activity = getTrackerFlatActivity(state, index);
+    if (!activity) {
         return;
     }
-    tracker.flat[index].status = status;
+    activity.status = status;
+    activity.notice = null;
+};
+
+/**
+ * The flat activity at index, or null when the index is outside the tracked course.
+ *
+ * @param {Object} state
+ * @param {number} index
+ * @returns {Object|null}
+ */
+export const getTrackerFlatActivity = (state, index) => {
+    const tracker = state.generationTracker;
+    if (!tracker || !Array.isArray(tracker.flat) || !Number.isInteger(index)
+        || index < 0 || index >= tracker.flat.length) {
+        return null;
+    }
+    return tracker.flat[index] || null;
+};
+
+/**
+ * Whether nothing more will happen to the flat activity at index (written or not generated).
+ *
+ * @param {Object} state
+ * @param {number} index
+ * @returns {boolean}
+ */
+export const isTrackerActivityFinished = (state, index) => {
+    const activity = getTrackerFlatActivity(state, index);
+    if (!activity) {
+        return false;
+    }
+    return FINISHED_STATUSES.includes(activity.status);
+};
+
+/**
+ * Put the flat activity at index in a status that carries a note for the person
+ * ('retrying' or 'failed'), with the badge label and the text shown on its card.
+ *
+ * @param {Object} state
+ * @param {number} index
+ * @param {string} status - 'retrying' | 'failed'
+ * @param {{label: string, text: string}} notice
+ * @returns {boolean} Whether the activity exists and was updated.
+ */
+export const setTrackerFlatNotice = (state, index, status, notice) => {
+    const activity = getTrackerFlatActivity(state, index);
+    if (!activity) {
+        return false;
+    }
+    activity.status = status;
+    activity.notice = notice;
+    return true;
 };
 
 /**
@@ -142,7 +203,8 @@ export const updateTrackerActivityStatusByCoordinates = (state, sectionIndex, ac
 };
 
 /**
- * Mark every tracked activity as done and reset the current index.
+ * Mark every tracked activity as done and reset the current index. An activity that
+ * could not be generated stays as it is: it was not written.
  *
  * @param {Object} state
  * @param {Function} renderTracker - callback to re-render after mutation
@@ -153,94 +215,12 @@ export const markAllTrackerActivitiesDone = (state, renderTracker) => {
         return;
     }
     tracker.flat.forEach((activity) => {
+        if (activity.status === 'failed') {
+            return;
+        }
         activity.status = 'done';
+        activity.notice = null;
     });
     tracker.currentIndex = -1;
     renderTracker();
-};
-
-/**
- * Update image progress counts for a specific activity in the tracker.
- *
- * @param {Object} state
- * @param {number} sectionIndex
- * @param {number} activityIndex
- * @param {number} done
- * @param {number} total
- */
-export const updateTrackerImageProgress = (state, sectionIndex, activityIndex, done, total) => {
-    const tracker = state.generationTracker;
-    if (!tracker || !Array.isArray(tracker.sections) || !tracker.sections[sectionIndex]) {
-        return;
-    }
-
-    const section = tracker.sections[sectionIndex];
-    if (!section.activities || !section.activities[activityIndex]) {
-        return;
-    }
-
-    const activity = section.activities[activityIndex];
-    const safeTotal = Math.max(0, Number(total) || 0);
-    const safeDone = Math.max(0, Math.min(Number(done) || 0, safeTotal));
-    activity.imageTotal = safeTotal;
-    activity.imageDone = safeDone;
-};
-
-/**
- * Sum all image progress across all tracked activities.
- *
- * @param {Object} state
- * @returns {{done: number, total: number}}
- */
-export const getTrackerImagesProgress = (state) => {
-    const tracker = state.generationTracker;
-    if (!tracker || !Array.isArray(tracker.flat)) {
-        return {done: 0, total: 0};
-    }
-
-    return tracker.flat.reduce((acc, activity) => {
-        const total = Math.max(0, Number(activity.imageTotal) || 0);
-        const done = Math.max(0, Math.min(Number(activity.imageDone) || 0, total));
-        return {
-            done: acc.done + done,
-            total: acc.total + total,
-        };
-    }, {done: 0, total: 0});
-};
-
-/**
- * Update the progress bar based on structured activity/image progress state.
- *
- * @param {Object} state
- * @param {Object} stepsUi
- */
-export const updateGeneratingProgressFromStructuredState = (state, stepsUi) => {
-    if (state.currentStage !== 'generating') {
-        return;
-    }
-
-    const totalActivities = Math.max(0, Number(state.activityProgressTotal) || 0);
-    const doneActivities = Math.max(0, Math.min(Number(state.activityProgressDone) || 0, totalActivities));
-
-    if (totalActivities <= 0) {
-        return;
-    }
-
-    if (doneActivities < totalActivities) {
-        const activityProgress = Math.round((doneActivities / totalActivities) * 89);
-        stepsUi.setProgress(Math.max(0, Math.min(89, activityProgress)));
-        return;
-    }
-
-    const imageTotals = getTrackerImagesProgress(state);
-    state.imageProgressDone = imageTotals.done;
-    state.imageProgressTotal = imageTotals.total;
-
-    if (imageTotals.total > 0) {
-        const imageProgress = 90 + Math.round((imageTotals.done / imageTotals.total) * 9);
-        stepsUi.setProgress(Math.max(90, Math.min(99, imageProgress)));
-        return;
-    }
-
-    stepsUi.setProgress(90);
 };

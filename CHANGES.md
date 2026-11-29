@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112901
+
+### Changed
+- **Activities that fail are retried in view and never replaced**  
+  With the AI service version 2, an activity whose generation fails is tried again automatically, and the page shows it while it happens: «Retrying…» with the activity's name and the attempt, on each activity that is being retried, even when several retry at the same time. If it still fails, the page says clearly that the activity could not be generated and that nothing was created in its place: the activity window offers to try again, the free course marks the activity as not generated and lists the missing ones when it finishes, and the template marks its row and asks how to go on as before. A failed interactive activity is no longer delivered as a simplified interactive book, so the review warning about it is gone.
+
 ## [2.0.16] - 2026112900
 
 ### Fixed

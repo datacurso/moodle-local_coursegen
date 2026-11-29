@@ -16,6 +16,7 @@
 /**
  * What a generation tells the person while it runs, under the phase it is in: that the AI provider asked to wait,
  * or that a request is being tried again or is slow. The pictures of the run are counted by the images pill.
+ * * Each activity the service is trying again is shown by activity_retries.js.
  *
  * The service sends stable codes and numbers, never sentences; every sentence here is a language string.
  *
@@ -38,6 +39,7 @@ const NOTICE_STRINGS = {
 };
 
 let noticeTimer = null;
+
 
 /**
  * Create the elements under the phase line, once.

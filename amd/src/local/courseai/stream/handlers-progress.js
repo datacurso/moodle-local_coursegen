@@ -15,7 +15,7 @@
 
 /**
  * SSE structured progress event handlers:
- * activity_progress_init/start/done/failed and image_progress_init/tick/done.
+ * activity_progress_init/start/done/failed, activity_retrying and image_progress_init/tick/done.
  *
  * Each handler signature: (data, ctx) => void
  *
@@ -24,7 +24,15 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {setTrackerFlatStatus} from 'local_coursegen/local/courseai/stream/tracker';
+import {
+    setTrackerFlatStatus,
+    setTrackerFlatNotice,
+    getTrackerFlatActivity,
+    isTrackerActivityFinished,
+} from 'local_coursegen/local/courseai/stream/tracker';
+import {countFinishedActivities} from 'local_coursegen/local/courseai/stream/tracker-progress';
+import {resolveActivityNotice} from 'local_coursegen/local/courseai/stream/activity-notice';
+import {clearRunRetryNotice} from 'local_coursegen/local/courseai/stream/retry-notices';
 
 /**
  * When every activity's CONTENT has been generated, the graph still runs the tail
@@ -41,7 +49,8 @@ import {setTrackerFlatStatus} from 'local_coursegen/local/courseai/stream/tracke
  */
 const resolveGenerationHeaderIfDone = (state, ctx) => {
     const total = state.activityProgressTotal || 0;
-    if (total <= 0 || (state.activityProgressDone || 0) < total) {
+    const finished = countFinishedActivities(state);
+    if (total <= 0 || finished < total) {
         return;
     }
     const sub = document.getElementById('prvHeaderSub');
@@ -63,6 +72,8 @@ export const handleActivityProgressInit = (data, ctx) => {
     state.activityProgressTotal = Math.max(0, Number(data.total) || 0);
     state.activityProgressStarted = 0;
     state.activityProgressDone = 0;
+    state.activityProgressFailed = 0;
+    state.runRetryNotice = null;
     if (state.currentStage === 'generating' && state.activityProgressTotal > 0) {
         stepsUi.setProgress(0);
     }
@@ -75,7 +86,13 @@ export const handleActivityProgressInit = (data, ctx) => {
  * @param {Object} ctx
  */
 export const handleActivityProgressStart = (data, ctx) => {
-    setTrackerFlatStatus(ctx.state, Number(data.index), 'in_progress');
+    clearRunRetryNotice(ctx);
+    const index = Number(data.index);
+    const activity = getTrackerFlatActivity(ctx.state, index);
+    // A start while the activity is being retried keeps the retry note visible.
+    if (!activity || activity.status !== 'retrying') {
+        setTrackerFlatStatus(ctx.state, index, 'in_progress');
+    }
     ctx.state.activityProgressStarted = (ctx.state.activityProgressStarted || 0) + 1;
     ctx.updateProgress();
     ctx.renderTracker();
@@ -88,6 +105,7 @@ export const handleActivityProgressStart = (data, ctx) => {
  * @param {Object} ctx
  */
 export const handleActivityProgressDone = (data, ctx) => {
+    clearRunRetryNotice(ctx);
     setTrackerFlatStatus(ctx.state, Number(data.index), 'done');
     ctx.state.activityProgressDone = (ctx.state.activityProgressDone || 0) + 1;
     ctx.updateProgress();
@@ -96,17 +114,56 @@ export const handleActivityProgressDone = (data, ctx) => {
 };
 
 /**
- * Handle 'activity_progress_failed': treat as done for progress purposes.
+ * Handle 'activity_retrying': the activity is being tried again. Several activities may
+ * be retrying at the same time; each card shows its own note until its next event.
  *
  * @param {Object} data
  * @param {Object} ctx
+ * @returns {Promise<void>}
  */
-export const handleActivityProgressFailed = (data, ctx) => {
-    setTrackerFlatStatus(ctx.state, Number(data.index), 'done');
-    ctx.state.activityProgressDone = (ctx.state.activityProgressDone || 0) + 1;
+export const handleActivityRetrying = async(data, ctx) => {
+    clearRunRetryNotice(ctx);
+    const index = Number(data.index);
+    const activity = getTrackerFlatActivity(ctx.state, index);
+    const finished = isTrackerActivityFinished(ctx.state, index);
+    if (!activity || finished) {
+        return;
+    }
+    const notice = await resolveActivityNotice('retrying', data, ctx.localizeMessage);
+    const finishedMeanwhile = isTrackerActivityFinished(ctx.state, index);
+    if (finishedMeanwhile) {
+        return;
+    }
+    setTrackerFlatNotice(ctx.state, index, 'retrying', notice);
+    ctx.renderTracker();
+};
+
+/**
+ * Handle 'activity_progress_failed': after its retries the activity could not be
+ * generated and nothing replaces it. It is finished (the bar moves on) but it is not
+ * counted as written, and its card says it was not generated, with no check mark.
+ *
+ * @param {Object} data
+ * @param {Object} ctx
+ * @returns {Promise<void>}
+ */
+export const handleActivityProgressFailed = async(data, ctx) => {
+    clearRunRetryNotice(ctx);
+    const {state} = ctx;
+    const index = Number(data.index);
+    const finished = isTrackerActivityFinished(state, index);
+    if (finished) {
+        return;
+    }
+    const activity = getTrackerFlatActivity(state, index);
+    if (activity) {
+        const notice = await resolveActivityNotice('failed', data, ctx.localizeMessage);
+        setTrackerFlatNotice(state, index, 'failed', notice);
+    }
+    state.activityProgressFailed = (state.activityProgressFailed || 0) + 1;
     ctx.updateProgress();
     ctx.renderTracker();
-    resolveGenerationHeaderIfDone(ctx.state, ctx);
+    resolveGenerationHeaderIfDone(state, ctx);
 };
 
 /**

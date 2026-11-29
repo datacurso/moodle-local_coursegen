@@ -141,3 +141,166 @@ span.local_coursegen-sparkles-icon.white {
 }
 
 /* Activity AI Modal Styles - Consistent with Course AI Modal */
+
+/* Retries and activities not generated (odd/tasks/no-substitute-fallbacks.md): activity page. */
+.cg-activity-retry {
+    border-left: 4px solid currentColor;
+}
+
+.cg-activity-retry .cg-activity-retry-badge {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+}
+
+.cg-activity-retry .cg-activity-retry-text {
+    overflow-wrap: anywhere;
+}
+
+.cg-activity-retry-failed {
+    vertical-align: middle;
+}
+
+/* Free course page: a card retrying keeps its spinner; one not generated shows an amber mark instead of a check. */
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-active.cg-course-retry .activity-name-area {
+    filter: none;
+    opacity: 1;
+}
+
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-course-retry .activity-icon::after {
+    border-color: hsl(38 92% 50% / .3);
+    border-top-color: hsl(38 92% 45%);
+}
+
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-course-failed .activity-item {
+    opacity: .9;
+    filter: none;
+}
+
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-course-failed .activity-icon::after {
+    content: '!';
+    position: absolute;
+    right: -6px;
+    bottom: -6px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff7e6;
+    border: 1.5px solid hsl(32 90% 45%);
+    box-shadow: 0 0 0 2px #fff;
+    color: hsl(32 90% 35%);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 15px;
+    text-align: center;
+}
+
+.cg-course-activity-note {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .35rem;
+    margin-top: .25rem;
+    font-size: .8125rem;
+    line-height: 1.35;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.cg-course-activity-note .cg-course-activity-note-badge {
+    flex: 0 0 auto;
+    font-weight: 600;
+    border-radius: 999px;
+    padding: .1rem .5rem;
+}
+
+.cg-course-retry-note .cg-course-activity-note-badge {
+    background: #fff4d6;
+    color: #7a5200;
+}
+
+.cg-course-retry-note .cg-course-activity-note-text {
+    color: #6b5a2e;
+}
+
+.cg-course-failed-note .cg-course-activity-note-badge {
+    background: #fde8e4;
+    color: #9a3412;
+}
+
+.cg-course-failed-note .cg-course-activity-note-text {
+    color: #7c2d12;
+}
+
+/* Template page: each activity retrying, on its row and in the box under the thread list. */
+.cg-template-retry-box {
+    display: flex;
+    flex-direction: column;
+    gap: .375rem;
+    margin: .5rem 0 0;
+}
+
+.cg-template-retry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .375rem .5rem;
+    padding: .375rem .625rem;
+    border-radius: .5rem;
+    font-size: .8125rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.cg-template-retry.is-retrying {
+    background: var(--bs-info-bg-subtle, #e7f3ff);
+    color: var(--bs-info-text-emphasis, #0b4f71);
+}
+
+.cg-template-retry.is-failed {
+    background: var(--bs-warning-bg-subtle, #fff6e0);
+    color: var(--bs-warning-text-emphasis, #6b4a00);
+}
+
+.cg-template-retry-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    flex-shrink: 0;
+    padding: .05rem .5rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: .75rem;
+    background: rgba(255, 255, 255, .7);
+}
+
+.cg-template-retry.is-retrying .cg-template-retry-badge::before {
+    content: "";
+    width: .7rem;
+    height: .7rem;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: cg-template-retry-spin .9s linear infinite;
+}
+
+.cg-template-retry-text {
+    flex: 1 1 12rem;
+    min-width: 0;
+}
+
+.courseai-checklist-item .cg-template-retry {
+    margin-top: .25rem;
+}
+
+@keyframes cg-template-retry-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cg-template-retry.is-retrying .cg-template-retry-badge::before {
+        animation: none;
+    }
+}

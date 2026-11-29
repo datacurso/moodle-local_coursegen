@@ -21,8 +21,10 @@
  *
  * Handler modules:
  *   handlers-content.js  — section, activity, detail, token, course_identity
- *   handlers-progress.js — activity_progress_*, image_progress_*
- *   handlers-lifecycle.js — status, error, review_needed, completed, failed
+ *   handlers-progress.js — activity_progress_*, activity_retrying, image_progress_*
+ *   handlers-lifecycle.js — status, error
+ *   handlers-review.js    — review_needed
+ *   handlers-terminal.js  — completed, failed
  *
  * @module     local_coursegen/local/courseai/stream/handlers
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -45,18 +47,15 @@ import {
     handleActivityProgressStart,
     handleActivityProgressDone,
     handleActivityProgressFailed,
+    handleActivityRetrying,
     handleImageProgressInit,
     handleImageProgressTick,
     handleImageProgressDone,
 } from './handlers-progress';
 
-import {
-    handleStatus,
-    handleError,
-    handleReviewNeeded,
-    handleCompleted,
-    handleFailed,
-} from './handlers-lifecycle';
+import {handleStatus, handleError} from './handlers-lifecycle';
+import {handleReviewNeeded} from './handlers-review';
+import {handleCompleted, handleFailed} from './handlers-terminal';
 
 import {handleQuestions} from './handlers-questions';
 
@@ -96,6 +95,7 @@ const HANDLERS = {
     activity_progress_start: handleActivityProgressStart,
     activity_progress_done: handleActivityProgressDone,
     activity_progress_failed: handleActivityProgressFailed,
+    activity_retrying: handleActivityRetrying,
     image_progress_init: handleImageProgressInit,
     image_progress_tick: handleImageProgressTick,
     image_progress_done: handleImageProgressDone,

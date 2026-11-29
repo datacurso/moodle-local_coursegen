@@ -21,82 +21,18 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {getStrings} from 'core/str';
 import RelaySource from 'local_coursegen/local/courseai/stream/relay-source';
-import {localizeMessage} from 'local_coursegen/local/courseai/i18n';
+import {
+    clearRetryNotice,
+    isRetryNotice,
+    loadServiceMessages,
+    messageText,
+    showMessage,
+    showRetryNotice,
+} from 'local_coursegen/local/activityai/service-messages';
+import {applyImageProgress} from 'local_coursegen/local/activityai/image-progress';
 
 let eventSource = null;
-
-/**
- * The ids of the messages the service sends while it works. Loaded before the stream opens, so each message is
- * translated before the next event arrives and the steps keep their order.
- */
-const SERVICE_MESSAGE_IDS = [
-    'ai_retrying',
-    'assembling_activity',
-    'generating_images',
-    'generating_images_count',
-    'planning_requested_activity',
-    'replanning_activity',
-    'writing_activity',
-];
-
-const loadServiceMessages = async() => {
-    try {
-        await getStrings(SERVICE_MESSAGE_IDS.map((key) => ({key, component: 'local_coursegen'})));
-    } catch (e) {
-        // Each message carries its English text, used when its string cannot be loaded.
-    }
-};
-
-/**
- * The text a message of the service carries before it is translated: a {string_id, string} object or plain text.
- *
- * @param {Object|string} message
- * @returns {string}
- */
-const messageText = (message) => {
-    if (!message) {
-        return '';
-    }
-    if (typeof message === 'string') {
-        return message;
-    }
-    return String(message.string || '');
-};
-
-/**
- * Put the translation of a message of the service in a field of the run, once it is ready.
- *
- * @param {StateManager} stateManager
- * @param {number} runid
- * @param {string} field status or error.
- * @param {Object|string} message
- * @param {string} fallback The text to show when the message has none.
- */
-const showMessage = (stateManager, runid, field, message, fallback = '') => {
-    const translated = (message && typeof message === 'object') ? localizeMessage(message) : Promise.resolve(message);
-    translated.then((text) => {
-        const run = stateManager.state.runs.get(runid);
-        if (!run || (field === 'error' && !run.error)) {
-            return;
-        }
-        stateManager.setReadOnly(false);
-        run[field] = String(text || messageText(message) || fallback);
-        stateManager.setReadOnly(true);
-        return;
-    }).catch(() => null);
-};
-
-const formatTemplate = (template, data = {}) => {
-    if (!template) {
-        return '';
-    }
-
-    return String(template).replace(/\{(\w+)\}/g, (match, key) => {
-        return Object.prototype.hasOwnProperty.call(data, key) ? String(data[key]) : match;
-    });
-};
 
 const safeJsonParse = (text) => {
     try {
@@ -168,6 +104,20 @@ export const connectStream = async(stateManager, runid, deps) => {
                 return;
             }
 
+            // A retry is shown as a calm notice next to the current step; any other event means the generation
+            // moved on or ended, so the notice goes away.
+            if (isRetryNotice(data)) {
+                showRetryNotice(stateManager, currentRun, data.message);
+                stateManager.setReadOnly(true);
+                return;
+            }
+            clearRetryNotice(currentRun);
+
+            if (applyImageProgress(currentRun, data, uiTexts)) {
+                stateManager.setReadOnly(true);
+                return;
+            }
+
             if (data && data.type === 'token') {
                 currentRun.status = uiTexts.activityai_status_generating_content;
                 currentRun.markdown += data.text || '';
@@ -191,25 +141,6 @@ export const connectStream = async(stateManager, runid, deps) => {
                 return;
             } else if (data && data.type === 'questions_answered') {
                 currentRun.status = uiTexts.activityai_questions_answered;
-            } else if (data && data.type === 'image_progress_init') {
-                const totalImages = Number(data.total_images || 0);
-                if (totalImages > 0) {
-                    currentRun.status = formatTemplate(uiTexts.activityai_status_generating_images_progress, {
-                        done: 0,
-                        total: totalImages,
-                    });
-                } else {
-                    currentRun.status = uiTexts.activityai_status_generating_images_simple;
-                }
-            } else if (data && data.type === 'image_progress_tick') {
-                const done = Math.max(0, Number(data.done || 0));
-                const total = Math.max(done, Number(data.total || 0));
-                currentRun.status = formatTemplate(uiTexts.activityai_status_generating_images_progress, {
-                    done,
-                    total,
-                });
-            } else if (data && data.type === 'image_progress_done') {
-                currentRun.status = uiTexts.activityai_status_images_generated;
             } else if (data && data.type === 'done') {
                 // Ignore.
             } else if (data && data.type === 'review_needed') {
@@ -298,6 +229,7 @@ export const connectStream = async(stateManager, runid, deps) => {
             stateManager.setReadOnly(false);
             const currentRun = state.runs.get(runid);
             if (currentRun) {
+                clearRetryNotice(currentRun);
                 currentRun.error = uiTexts.activityai_error_disconnected;
                 currentRun.errorCode = 'stream_error';
                 currentRun.retriable = false;

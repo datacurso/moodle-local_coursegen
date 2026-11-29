@@ -38,6 +38,7 @@ import {
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {createRepeatTracker} from 'local_coursegen/local/courseai/template/repeat_progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {trackActivityRetry} from 'local_coursegen/local/courseai/template/activity_retries';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 
 const repeats = createRepeatTracker();
@@ -241,6 +242,7 @@ const EVENT_HANDLERS = {
  * @returns {string} '' to keep listening, otherwise 'review'/'questions'/'completed'/'failed'.
  */
 export const applyEvent = (data, progress, paintStage) => {
+    trackActivityRetry(data);
     const handler = EVENT_HANDLERS[data.type];
     if (!handler) {
         return '';
