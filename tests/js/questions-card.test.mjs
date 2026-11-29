@@ -41,6 +41,16 @@ const open = async(questions, data = {}, options = {}) => {
 const continueButton = (card) => byText(card, T('continue')).find((node) => node.tag === 'button');
 const skipButton = (card) => byText(card, T('skip')).find((node) => node.tag === 'button');
 const inputs = (card, type) => findAll(card, (node) => node.tag === 'input' && node.type === type);
+// A yes or no is a pair of option cards: choosing one is ticking its radio (value true or false).
+const yesOrNoRadio = (card, value) => inputs(card, 'radio').find((input) => input.value === value);
+// The radio buttons of the language question only (a yes or no on the same card has radios too).
+const languageRadios = (card) => inputs(card, 'radio').filter((input) => input.name === 'cgq_lang');
+const choose = (card, value) => {
+    const radio = yesOrNoRadio(card, value);
+    radio.checked = true;
+    radio.dispatch('change');
+    return radio;
+};
 
 test('the card is one more message of the conversation, with a title and the prompts of the questions', async() => {
     const {card} = await open([toggleQuestion(), singleQuestion()]);
@@ -53,26 +63,25 @@ test('the card is one more message of the conversation, with a title and the pro
     assert.ok(byText(card, 'Language?').length);
 });
 
-test('a yes or no among other questions is answered with the two buttons and Continue', async() => {
+test('a yes or no among other questions is answered with its option cards and Continue', async() => {
     const {card, result} = await open([toggleQuestion(), singleQuestion()]);
-    const yes = byText(card, T('yes'))[0];
-    const no = byText(card, T('no'))[0];
-
-    yes.click();
-    assert.equal(yes.attrs['aria-checked'], 'true');
-    assert.equal(no.attrs['aria-checked'], 'false');
-    no.click();
-    assert.equal(no.attrs['aria-checked'], 'true');
+    const yes = choose(card, true);
+    assert.equal(yes.checked, true);
+    const no = choose(card, false);
+    assert.equal(no.checked, true);
+    assert.ok(byText(card, T('yes')).length && byText(card, T('no')).length, 'both options are labelled');
 
     continueButton(card).click();
     assert.deepEqual(await result, {skipped: false, answers: [{question_id: 'images', value: false}]});
 });
 
-test('a single yes or no shows the question and two buttons, and nothing else', async() => {
+test('a yes or no is drawn with the same option cards as any other choice', async() => {
     const {card} = await open([toggleQuestion({hint: ''})]);
     assert.ok(byText(card, 'Make pictures?').length);
-    assert.deepEqual(buttons(card).map((b) => b.textContent), [T('yes'), T('no')]);
-    assert.equal(byText(card, T('title')).length, 0, 'no title');
+    assert.deepEqual(inputs(card, 'radio').map((input) => input.value), [true, false]);
+    const rows = findAll(card, (node) => /cg-question-option/.test(node.className || ''));
+    assert.ok(rows.length >= 2, 'the rows are the option cards of the card design');
+    assert.equal(findAll(card, (node) => /cg-question-toggle/.test(node.className || '')).length, 0, 'no loose buttons');
     assert.equal(continueButton(card), undefined);
     assert.equal(skipButton(card), undefined);
     assert.equal(card.attrs['aria-label'], T('title'), 'the card is still named for assistive technology');
@@ -80,21 +89,21 @@ test('a single yes or no shows the question and two buttons, and nothing else', 
 
 test('a single yes answers at once', async() => {
     const {card, result} = await open([toggleQuestion()]);
-    byText(card, T('yes'))[0].click();
+    choose(card, true);
     assert.deepEqual(await result, {skipped: false, answers: [{question_id: 'images', value: true}]});
     assert.equal(host.children.includes(card), false, 'and the card is gone');
 });
 
 test('a single no answers at once, and it is an answer, not a skip', async() => {
     const {card, result} = await open([toggleQuestion()]);
-    byText(card, T('no'))[0].click();
+    choose(card, false);
     assert.deepEqual(await result, {skipped: false, answers: [{question_id: 'images', value: false}]});
 });
 
-test('a single yes or no that is required has the same two buttons', async() => {
+test('a single yes or no that is required has the same two option cards', async() => {
     const {card, result} = await open([toggleQuestion({required: true})], {can_skip: false});
-    assert.deepEqual(buttons(card).map((b) => b.textContent), [T('yes'), T('no')]);
-    byText(card, T('yes'))[0].click();
+    assert.deepEqual(inputs(card, 'radio').map((input) => input.value), [true, false]);
+    choose(card, true);
     assert.deepEqual((await result).answers, [{question_id: 'images', value: true}]);
 });
 
@@ -232,7 +241,7 @@ test('a picker that gives nothing, or no draft item, leaves the question unanswe
 
 test('a question with a default starts answered', async() => {
     const {card, result} = await open([toggleQuestion({default: true}), singleQuestion()]);
-    assert.equal(byText(card, T('yes'))[0].attrs['aria-checked'], 'true');
+    assert.equal(yesOrNoRadio(card, true).checked, true);
     continueButton(card).click();
     assert.deepEqual((await result).answers, [{question_id: 'images', value: true}]);
 });
@@ -247,7 +256,7 @@ test('a required question keeps Continue off, says why, and offers no way to ski
     assert.equal(note.textContent, T('required'));
 
     next.click();
-    byText(card, T('yes'))[0].click();
+    choose(card, true);
     assert.equal(next.disabled, false);
     assert.equal(note.hidden, true);
     next.click();
@@ -263,7 +272,7 @@ test('Continue on a card with nothing required works with no answers', async() =
 
 test('skipping goes on without answering, even with answers given', async() => {
     const {card, result} = await open([toggleQuestion(), singleQuestion()]);
-    byText(card, T('yes'))[0].click();
+    choose(card, true);
     skipButton(card).click();
     assert.deepEqual(await result, {skipped: true, answers: []});
 });
@@ -278,10 +287,10 @@ test('the card leaves the conversation once it is answered', async() => {
 
 test('the answers come in the order of the questions, not of the clicks', async() => {
     const {card, result} = await open([toggleQuestion(), singleQuestion()]);
-    const [spanish] = inputs(card, 'radio');
+    const [spanish] = languageRadios(card);
     spanish.checked = true;
     spanish.dispatch('change');
-    byText(card, T('no'))[0].click();
+    choose(card, false);
     continueButton(card).click();
     assert.deepEqual((await result).answers.map((a) => a.question_id), ['images', 'lang']);
 });
@@ -303,8 +312,8 @@ test('an answer to every kind at once', async() => {
         {},
         {pickFile: async() => ({filename: 'g.pdf', draftitemid: 5})}
     );
-    byText(card, T('yes'))[0].click();
-    const [spanish] = inputs(card, 'radio');
+    choose(card, true);
+    const [spanish] = languageRadios(card);
     spanish.checked = true;
     spanish.dispatch('change');
     const [, two] = inputs(card, 'checkbox');
@@ -323,7 +332,7 @@ test('an answer to every kind at once', async() => {
         {question_id: 'note', value: 'ok'},
         {question_id: 'syllabus', value: {draftitemid: 5, filename: 'g.pdf'}},
     ]);
-    assert.ok(buttons(card).length >= 5);
+    assert.ok(buttons(card).length >= 3, 'attach, Continue and Skip; the yes or no is a pair of option cards');
 });
 
 const text = {yes: 'Yes', no: 'No', skipped: 'No answers'};

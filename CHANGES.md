@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026112904
+
+### Changed
+- **A yes or no question looks like every other question**  
+  A yes or no question of the AI service (such as whether to generate images) is drawn with the same option cards as the other choice questions, instead of two small loose buttons, so every question card keeps one visual line.
+
 ## [2.0.16] - 2026112903
 
 ### Changed

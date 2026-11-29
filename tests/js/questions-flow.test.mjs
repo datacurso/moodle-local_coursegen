@@ -42,6 +42,12 @@ const QUESTIONS = {
 const card = () => doc.elements.cgLog.children[doc.elements.cgLog.children.length - 1];
 const answerCalls = () => ajax.calls.filter((call) => call.methodname === 'local_coursegen_answer_template_questions');
 const press = (root, text) => byText(root, text).find((node) => node.tag === 'button').click();
+// A yes or no is a pair of option cards: answering it ticks the radio of that value.
+const answerYesOrNo = (root, value) => {
+    const radio = findAll(root, (node) => node.tag === 'input' && node.type === 'radio' && node.value === value)[0];
+    radio.checked = true;
+    radio.dispatch('change');
+};
 const completed = (source) => source.emit('message', {type: 'completed', result: {}});
 
 const start = async(build = async() => ({course: true})) => {
@@ -74,7 +80,7 @@ test('the answers are sent, the run goes on from a new stream, and the course ge
     RelaySource.instances[0].emit('message', QUESTIONS);
     await settle();
 
-    press(card(), 'local_coursegen:courseai_template_questions_yes');
+    answerYesOrNo(card(), true);
     press(card(), T('continue'));
     await settle();
 
@@ -93,7 +99,7 @@ test('the conversation keeps what the person answered', async() => {
     const {run} = await start();
     RelaySource.instances[0].emit('message', QUESTIONS);
     await settle();
-    press(card(), 'local_coursegen:courseai_template_questions_yes');
+    answerYesOrNo(card(), true);
     press(card(), T('continue'));
     await settle();
     completed(RelaySource.instances[1]);
@@ -220,7 +226,7 @@ test('what the answers changed is said in the summary at the top of the conversa
     const {run} = await start();
     RelaySource.instances[0].emit('message', QUESTIONS);
     await settle();
-    press(card(), 'local_coursegen:courseai_template_questions_yes');
+    answerYesOrNo(card(), true);
     press(card(), T('continue'));
     await settle();
 

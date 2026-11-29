@@ -47,61 +47,6 @@ export const element = (tag, className, text = '') => {
 };
 
 /**
- * Show which of the two buttons is the answer.
- *
- * @param {Array<Object>} choices [{button, value}]
- * @param {Object} sheet
- * @param {string} id
- */
-const paintToggle = (choices, sheet, id) => {
-    choices.forEach(({button, value}) => {
-        const chosen = sheet.values[id] === value;
-        const checked = String(chosen);
-        button.setAttribute('aria-checked', checked);
-        button.classList.toggle('btn-primary', chosen);
-        button.classList.toggle('btn-outline-secondary', !chosen);
-    });
-};
-
-/**
- * One of the two buttons of a yes or no.
- *
- * @param {Object} question
- * @param {Object} sheet
- * @param {boolean} value
- * @param {string} label
- * @returns {Object} {button, value}
- */
-const toggleButton = (question, sheet, value, label) => {
-    const button = element('button', 'btn btn-sm btn-outline-secondary', label);
-    button.type = 'button';
-    button.setAttribute('role', 'radio');
-    button.dataset.value = String(value);
-    button.addEventListener('click', () => sheet.set(question.id, value));
-    return {button, value};
-};
-
-/**
- * Two buttons, yes and no.
- *
- * @param {Object} question
- * @param {Object} sheet
- * @param {Object} text
- * @returns {HTMLElement}
- */
-export const toggleControl = (question, sheet, text) => {
-    const group = element('div', 'cg-question-toggle');
-    group.setAttribute('role', 'radiogroup');
-    const yes = toggleButton(question, sheet, true, text.yes);
-    const no = toggleButton(question, sheet, false, text.no);
-    const choices = [yes, no];
-    group.append(yes.button, no.button);
-    sheet.onChange(() => paintToggle(choices, sheet, question.id));
-    paintToggle(choices, sheet, question.id);
-    return group;
-};
-
-/**
  * Keep what is written in a box, without the spaces around it.
  *
  * @param {Object} question

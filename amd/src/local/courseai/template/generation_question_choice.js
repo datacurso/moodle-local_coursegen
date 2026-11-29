@@ -25,13 +25,10 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {
-    element,
+import {element,
     fileControl,
     textControl,
-    TEXT_LIMIT,
-    toggleControl,
-} from 'local_coursegen/local/courseai/template/generation_question_controls';
+    TEXT_LIMIT} from 'local_coursegen/local/courseai/template/generation_question_controls';
 
 /** The class of a row that is the answer. */
 const CHOSEN = 'cg-question-option--chosen';
@@ -354,10 +351,24 @@ export const choiceControl = (question, sheet, several, setup) => {
 };
 
 /**
+ * A yes or no question as a choice between two options whose values are the answers it takes (true and false).
+ *
+ * @param {Object} question
+ * @param {Object} text The card strings (yes, no).
+ * @returns {Object}
+ */
+const yesOrNo = (question, text) => ({
+    ...question,
+    options: [{value: true, label: text.yes}, {value: false, label: text.no}],
+    allow_other: false,
+});
+
+/**
  * The control a question calls for, by kind; any other kind is asked as text rather than not asked.
  */
 const CONTROLS = {
-    toggle: (question, sheet, setup) => toggleControl(question, sheet, setup.text),
+    // A yes or no is drawn as the same option cards as any other choice, so every question keeps one visual line.
+    toggle: (question, sheet, setup) => choiceControl(yesOrNo(question, setup.text), sheet, false, {...setup, decision: true}),
     single_choice: (question, sheet, setup) => choiceControl(question, sheet, false, setup),
     multi_choice: (question, sheet, setup) => choiceControl(question, sheet, true, setup),
     file: (question, sheet, setup) => fileControl(question, sheet, setup.text, setup.pickFile, !setup.compact),
