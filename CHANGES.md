@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026113000
+
+### Fixed
+- **Units are numbered when the template section was saved without a naming pattern**  
+  A template section with no saved naming pattern showed the first preset in its select, but the plugin sent an empty pattern to the service, so the generated units came out without "Unit N". The section is now sent with the pattern its select shows, and a pattern the teacher saved is sent unchanged.
+
 ## [2.0.16] - 2026112701
 
 ### Added
