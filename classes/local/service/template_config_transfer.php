@@ -63,7 +63,7 @@ final class template_config_transfer {
                 'nolimit' => (int) $template->nolimit,
                 'namingpattern' => $template->namingpattern,
                 'namingstart' => (int) $template->namingstart,
-            ],
+            ] + self::export_instruction($template),
             'sections' => [],
             'activities' => [],
             'instances' => [],
@@ -320,6 +320,7 @@ final class template_config_transfer {
         $template->set('nolimit', (int) $info['nolimit']);
         $template->set('namingpattern', $info['namingpattern']);
         $template->set('namingstart', (int) $info['namingstart']);
+        self::import_instruction($template, $info);
         $template->set('usermodified', (int) ($USER->id ?? 0));
         if ($existing) {
             $template->update();
@@ -329,5 +330,62 @@ final class template_config_transfer {
         template_persistence_service::save_sections((int) $template->get('id'), array_values($sections));
         $transaction->allow_commit();
         return (int) $template->get('id');
+    }
+
+    /**
+     * The instruction settings of a template as a file holds them: the system instruction travels by its name,
+     * since its id means nothing on another site.
+     *
+     * @param \stdClass $template A record of the template table.
+     * @return array
+     */
+    private static function export_instruction(\stdClass $template): array {
+        $mode = (string) $template->instructionmode;
+        $systemname = '';
+        if ($mode === template::INSTRUCTION_MODE_SYSTEM) {
+            $instruction = system_instruction_service::get_by_id((int) $template->systeminstructionid);
+            if ($instruction) {
+                $systemname = (string) $instruction->get('name');
+            }
+        }
+        return [
+            'instructionmode' => $mode,
+            'systeminstruction' => $systemname,
+            'instruction' => (string) $template->instruction,
+            'instructionformat' => (int) $template->instructionformat,
+            'allowguidelinechange' => (int) $template->allowguidelinechange,
+        ];
+    }
+
+    /**
+     * Set the instruction settings a file holds on the template being imported.
+     *
+     * The system instruction is matched by name; when the site has none with that name the template is left in
+     * the empty mode. A file written before these settings existed leaves the defaults.
+     *
+     * @param template $template
+     * @param array $info The template part of the configuration.
+     */
+    private static function import_instruction(template $template, array $info): void {
+        $filemode = $info['instructionmode'] ?? template::INSTRUCTION_MODE_NONE;
+        $mode = (string) $filemode;
+        $systemname = $info['systeminstruction'] ?? '';
+        $systemid = system_instruction_service::id_by_name((string) $systemname);
+        $known = [template::INSTRUCTION_MODE_SYSTEM, template::INSTRUCTION_MODE_GENERAL];
+        $unmatched = $mode === template::INSTRUCTION_MODE_SYSTEM && $systemid === 0;
+        if ($unmatched || !in_array($mode, $known, true)) {
+            $mode = template::INSTRUCTION_MODE_NONE;
+        }
+        $format = $info['instructionformat'] ?? FORMAT_HTML;
+        $allowchange = $info['allowguidelinechange'] ?? 0;
+        $text = $info['instruction'] ?? '';
+        template_persistence_service::apply_instruction_settings(
+            $template,
+            $mode,
+            $systemid,
+            (string) $text,
+            (int) $format,
+            (bool) $allowchange
+        );
     }
 }
