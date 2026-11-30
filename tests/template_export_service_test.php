@@ -16,9 +16,11 @@
 
 namespace local_coursegen;
 
+use local_coursegen\form\template_config_form;
 use local_coursegen\local\models\template;
 use local_coursegen\local\models\template_activity;
 use local_coursegen\local\models\template_instance;
+use local_coursegen\local\models\template_section;
 use local_coursegen\local\service\template_export_service;
 
 defined('MOODLE_INTERNAL') || die();
@@ -354,6 +356,58 @@ final class template_export_service_test extends \advanced_testcase {
         $this->assertSame(7, $sections[10]['source_section']);
         $instances = array_filter($payload['activities'], static fn($a) => $a['template_behavior']['action'] === 'instance');
         $this->assertSame([5, 8], array_column(array_column($instances, 'parameters'), 'section'));
+    }
+
+    /**
+     * A template section saved with no naming pattern is sent with the preset its select shows, so the units are numbered.
+     */
+    public function test_a_template_section_without_a_saved_pattern_is_sent_with_the_default_pattern(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course(['numsections' => 2]);
+        $template = $this->create_template($course->id);
+        $sectionid = (int) $DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 1]);
+        (new template_section(0, (object) [
+            'templateid' => $template->get('id'),
+            'sectionid' => $sectionid,
+            'sectionnum' => 1,
+            'behavior' => template_section::BEHAVIOR_TEMPLATE,
+            'namingpattern' => '',
+            'namingstart' => 1,
+        ]))->create();
+
+        $payload = template_export_service::build_init_payload($template->get('id'));
+
+        $behavior = $payload['sections_info'][1]['template_behavior'];
+        $this->assertSame(template_config_form::default_naming_pattern(), $behavior['naming_pattern']);
+        $this->assertSame(1, $behavior['naming_start']);
+    }
+
+    /**
+     * A pattern the teacher saved is sent as it is.
+     */
+    public function test_a_saved_pattern_is_sent_unchanged(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course(['numsections' => 2]);
+        $template = $this->create_template($course->id);
+        $sectionid = (int) $DB->get_field('course_sections', 'id', ['course' => $course->id, 'section' => 1]);
+        (new template_section(0, (object) [
+            'templateid' => $template->get('id'),
+            'sectionid' => $sectionid,
+            'sectionnum' => 1,
+            'behavior' => template_section::BEHAVIOR_TEMPLATE,
+            'namingpattern' => 'Tema {N}: {name}',
+            'namingstart' => 1,
+        ]))->create();
+
+        $payload = template_export_service::build_init_payload($template->get('id'));
+
+        $this->assertSame('Tema {N}: {name}', $payload['sections_info'][1]['template_behavior']['naming_pattern']);
     }
 
     /**
