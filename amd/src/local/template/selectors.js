@@ -94,6 +94,7 @@ export default {
     instruction: {
         mode: '[data-region="local_coursegen/template/instruction-mode"]',
         systemInstruction: '[data-region="local_coursegen/template/system-instruction"]',
+        systemInstructionEdit: '[data-region="local_coursegen/template/system-instruction-edit"]',
         allowChange: 'input[type="checkbox"][data-region="local_coursegen/template/allow-guideline-change"]',
         editorText: '[name="templateinstruction[text]"]',
         editorFormat: '[name="templateinstruction[format]"]',

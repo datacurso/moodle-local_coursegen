@@ -240,6 +240,7 @@ $string['template_instruction_mode_none'] = 'Por defecto (sin instrucción enlaz
 $string['template_instruction_mode_system'] = 'Instrucción del sistema';
 $string['template_instruction_none_available'] = 'Todavía no hay instrucciones del sistema. Cree una para enlazarla a esta plantilla.';
 $string['template_instruction_system'] = 'Instrucción del sistema';
+$string['template_instruction_system_edit'] = 'Ver y editar esta directriz';
 $string['template_instruction_system_required'] = 'Elija una instrucción del sistema existente para la plantilla o cambie el modo de instrucción de la plantilla.';
 $string['template_markers_title'] = 'Marcadores';
 $string['template_reference_marker'] = 'Imagen de referencia de estilo';

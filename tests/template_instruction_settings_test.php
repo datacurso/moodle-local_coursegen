@@ -201,4 +201,29 @@ final class template_instruction_settings_test extends \advanced_testcase {
             $this->assertSame($expected, $result['guideline'], json_encode($settings));
         }
     }
+
+    /**
+     * Whoever may edit system instructions gets the link that opens the selected one; nobody else does.
+     *
+     * @covers \local_coursegen\form\template_name_form
+     */
+    public function test_the_selected_system_instruction_can_be_opened_for_editing(): void {
+        global $PAGE;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $PAGE->set_url('/local/coursegen/edit_template.php');
+        system_instruction_service::create('Lineamientos', '<p>Tono cercano</p>');
+        $course = $this->getDataGenerator()->create_course();
+        $saved = $this->save((int) $course->id);
+
+        $html = (new \local_coursegen\form\template_name_form(null, ['template' => $saved]))->render();
+        $this->assertStringContainsString('data-region="local_coursegen/template/system-instruction-edit"', $html);
+        $this->assertStringContainsString('local/coursegen/edit_system_instruction.php', $html);
+        $this->assertStringContainsString(get_string('template_instruction_system_edit', 'local_coursegen'), $html);
+
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $html = (new \local_coursegen\form\template_name_form(null, ['template' => $saved]))->render();
+        $this->assertStringNotContainsString('system-instruction-edit', $html);
+    }
 }

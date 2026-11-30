@@ -247,6 +247,7 @@ $string['template_instruction_mode_none'] = 'Default (no instruction tied to the
 $string['template_instruction_mode_system'] = 'System instruction';
 $string['template_instruction_none_available'] = 'There are no system instructions yet. Create one to tie it to this template.';
 $string['template_instruction_system'] = 'System instruction';
+$string['template_instruction_system_edit'] = 'View and edit this guideline';
 $string['template_instruction_system_required'] = 'Choose an existing system instruction for the template, or change the template instruction mode.';
 $string['template_markers_title'] = 'Markers';
 $string['template_reference_marker'] = 'Style reference image';

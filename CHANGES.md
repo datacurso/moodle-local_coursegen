@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026113001
+
+### Added
+- **Open the selected system instruction from the template**  
+  When the template's instruction is «System instruction», a link «View and edit this guideline» under the select opens the chosen instruction in its edit page, in a new tab so the template being edited is not left. The link follows the select and is hidden while no instruction is chosen; only users who may edit system instructions see it.
+
 ## [2.0.16] - 2026113000
 
 ### Added

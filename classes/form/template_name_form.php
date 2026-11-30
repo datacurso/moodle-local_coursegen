@@ -47,6 +47,9 @@ class template_name_form extends \moodleform {
     /** The data-region hook of the system instruction select. */
     const HOOK_SYSTEM_INSTRUCTION = 'local_coursegen/template/system-instruction';
 
+    /** The data-region hook of the link that opens the selected system instruction for editing. */
+    const HOOK_SYSTEM_INSTRUCTION_EDIT = 'local_coursegen/template/system-instruction-edit';
+
     /** The data-region hook of the checkbox that lets the course creator change the guideline. */
     const HOOK_ALLOW_GUIDELINE_CHANGE = 'local_coursegen/template/allow-guideline-change';
 
@@ -141,6 +144,34 @@ class template_name_form extends \moodleform {
         $mform->addElement('select', 'systeminstructionid', $label, $options, $attributes);
         $mform->setType('systeminstructionid', PARAM_INT);
         $mform->hideIf('systeminstructionid', 'instructionmode', 'neq', $systemmode);
+        $this->add_system_instruction_edit_link();
+    }
+
+    /**
+     * The link that opens the selected system instruction in its edit page, for whoever may edit instructions.
+     *
+     * It opens in a new tab so the template being edited is not left; its address follows the select
+     * (amd/src/local/template/instruction_link.js).
+     */
+    private function add_system_instruction_edit_link(): void {
+        global $PAGE;
+
+        if (!has_capability('local/coursegen:editsysteminstructions', \context_system::instance())) {
+            return;
+        }
+        $mform = $this->_form;
+        $base = new \moodle_url('/local/coursegen/edit_system_instruction.php');
+        $link = \html_writer::link('#', get_string('template_instruction_system_edit', 'local_coursegen'), [
+            'data-region' => self::HOOK_SYSTEM_INSTRUCTION_EDIT,
+            'data-baseurl' => $base->out(false),
+            'target' => '_blank',
+            'rel' => 'noopener',
+            'hidden' => 'hidden',
+        ]);
+        $mform->addElement('static', 'systeminstructionedit', '', $link);
+        $systemmode = \local_coursegen\local\models\template::INSTRUCTION_MODE_SYSTEM;
+        $mform->hideIf('systeminstructionedit', 'instructionmode', 'neq', $systemmode);
+        $PAGE->requires->js_call_amd('local_coursegen/local/template/instruction_link', 'init');
     }
 
     /**
