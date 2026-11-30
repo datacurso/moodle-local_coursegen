@@ -45,10 +45,8 @@ $PAGE->set_heading(get_string('managesysteminstructions', 'local_coursegen'));
 if ($action === 'delete' && $id > 0) {
     require_capability('local/coursegen:deletesysteminstructions', $context);
     if ($confirm && confirm_sesskey()) {
-        // Soft delete the system instruction.
-        $model = new system_instruction($id);
-        $model->set('deleted', 1);
-        $model->update();
+        // Soft delete the system instruction, untying it from its templates.
+        system_instruction_service::delete($id);
         redirect(
             $PAGE->url,
             get_string('systeminstructiondeleted', 'local_coursegen'),
@@ -56,8 +54,18 @@ if ($action === 'delete' && $id > 0) {
             \core\output\notification::NOTIFY_SUCCESS
         );
     } else {
-        // Show confirmation dialog.
-        $model = system_instruction::get_record(['id' => $id, 'deleted' => 0]);
+        // Show confirmation dialog, telling which templates the instruction is tied to.
+        $model = system_instruction::get_record(['id' => $id, 'deleted' => 0], MUST_EXIST);
+        $linked = [];
+        foreach (system_instruction_service::linked_templates($id) as $template) {
+            $templateurl = new moodle_url('/local/coursegen/edit_template.php', ['id' => $template->get('id')]);
+            $linked[] = ['name' => format_string($template->get('name')), 'url' => $templateurl->out(false)];
+        }
+        $message = $OUTPUT->render_from_template('local_coursegen/system_instruction_delete_confirm', [
+            'name' => format_string($model->get('name')),
+            'haslinked' => $linked !== [],
+            'linked' => $linked,
+        ]);
 
         echo $OUTPUT->header();
         echo $OUTPUT->heading(get_string('deletesysteminstruction', 'local_coursegen'));
@@ -68,12 +76,7 @@ if ($action === 'delete' && $id > 0) {
         );
         $cancelurl = $PAGE->url;
 
-        echo $OUTPUT->confirm(
-            get_string('confirmdeletesysteminstruction', 'local_coursegen') .
-                '<br><strong>' . format_string($model->get('name')) . '</strong>',
-            $confirmurl,
-            $cancelurl
-        );
+        echo $OUTPUT->confirm($message, $confirmurl, $cancelurl);
 
         echo $OUTPUT->footer();
         exit;
