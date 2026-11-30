@@ -29,6 +29,7 @@
 import {createGuidelineHandlers} from '../context/guideline';
 import {loadCourseaiStrings} from '../i18n';
 import {refreshChipsRow} from './chips_row';
+import {onGuidelineSettings} from './guideline_settings';
 import {setGuideline} from './state';
 
 /**
@@ -42,6 +43,9 @@ const pageIdOf = (tplState) => (tplState.guidelineid > 0 ? `si_${tplState.guidel
 /**
  * Show the chosen guideline on the chip, or hide the chip.
  *
+ * The chip only shows while the picked template lets the course creator change the guideline: otherwise the
+ * guideline is the template's own and there is nothing to view or remove here.
+ *
  * @param {Object} tplState
  * @param {Object[]} guidelines
  */
@@ -53,7 +57,7 @@ const refreshChip = (tplState, guidelines) => {
         chipName.textContent = chosen ? chosen.name : '';
     }
     if (chip) {
-        chip.classList.toggle('hidden', !chosen);
+        chip.classList.toggle('hidden', !chosen || !tplState.guidelineallowchange);
     }
     refreshChipsRow();
 };
@@ -177,9 +181,19 @@ export const wireGuidelinePicker = (tplState, state) => {
         });
     }
 
+    // The button is only there while the picked template lets the course creator change the guideline.
+    const refreshAvailability = () => {
+        button.parentElement.hidden = !tplState.guidelineallowchange;
+        if (!tplState.guidelineallowchange) {
+            close();
+        }
+        refreshChip(tplState, guidelines);
+    };
+    onGuidelineSettings(refreshAvailability);
+
     // A guideline carried over (re-wiring) shows its chip right away; an id the page no longer lists is dropped.
     if (!guidelines.some((guideline) => guideline.id === pageIdOf(tplState))) {
         setGuideline(tplState, null);
     }
-    refreshChip(tplState, guidelines);
+    refreshAvailability();
 };
