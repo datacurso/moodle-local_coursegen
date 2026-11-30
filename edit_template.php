@@ -142,7 +142,7 @@ if ($template) {
     $nameform->set_data([
         'templatename' => $template->get('name'),
         'templatedesc' => (string) $template->get('description'),
-    ]);
+    ] + \local_coursegen\form\template_name_form::instruction_data($template));
 }
 ob_start();
 $nameform->display();

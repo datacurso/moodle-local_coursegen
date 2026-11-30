@@ -89,6 +89,15 @@ export default {
     forms: {
         nameForm: '[data-form="local_coursegen/template/name-form"]',
     },
+    // The instruction settings of the name form (classes/form/template_name_form.php). The editor renders no
+    // data attribute of its own, so its two fields are found by the names the form gives them.
+    instruction: {
+        mode: '[data-region="local_coursegen/template/instruction-mode"]',
+        systemInstruction: '[data-region="local_coursegen/template/system-instruction"]',
+        allowChange: 'input[type="checkbox"][data-region="local_coursegen/template/allow-guideline-change"]',
+        editorText: '[name="templateinstruction[text]"]',
+        editorFormat: '[name="templateinstruction[format]"]',
+    },
     rows: {
         section: '[data-for="section"]',
         activity: '[data-for="cmitem"]',
