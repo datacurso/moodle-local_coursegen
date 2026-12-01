@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120102
+
+### Changed
+- **Every space asks whether the teacher must add it, and is edited in the same window**  
+  When adding a space, the question «Required / Optional» now shows as soon as one activity is selected, whatever it is. One activity of the AI added as a space is offered to the teacher when creating the course: required, they have to add it (with their own instruction); optional, they may leave it out. Editing the space of a File the teacher uploads now opens the same window as adding a space, with its activity, its mode, its instruction and whether it is required already filled in; the space stays in its place. Editing an activity the AI always creates keeps it as that activity.
+
 ## [2.0.16] - 2026120101
 
 ### Added

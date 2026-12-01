@@ -41,6 +41,9 @@ import {editTeacherSpace} from 'local_coursegen/local/template/template_teacher_
 import Selectors from 'local_coursegen/local/template/selectors';
 import {CLASS, COMPONENT, EVENT, NEW_ROW_PREFIX, REQUIRED_VALUE, STRING, TAG} from 'local_coursegen/local/template/constants';
 
+/** The type a teacher can upload in place of the AI. */
+const UPLOADABLE = 'resource';
+
 /** @type {number} Client-only counter for unique data-space-id values on unsaved rows. */
 let nextTempId = 1;
 
@@ -292,6 +295,11 @@ const editSpaceRow = (row, markDirty) => {
     const subject = nameCell.textContent.trim();
     const instructionEl = row.querySelector(Selectors.regions.spaceInstruction);
     const instruction = instructionEl.textContent.trim();
+    if (row.dataset.modname === UPLOADABLE) {
+        // The File the teacher uploads: the same modal as a new space, with what it saved.
+        editUploadSpace(row, markDirty, instruction);
+        return;
+    }
     const onSave = saveEditedSpace.bind(null, row, markDirty);
     openSpaceModal({subject, required: row.dataset.required === REQUIRED_VALUE, instruction, onSave, lockMode: true});
 };
@@ -307,6 +315,44 @@ const editContext = {courseId: 0, supportedTypes: []};
 export const setGeneratedEditContext = (state) => {
     editContext.courseId = state.selectedCourseId;
     editContext.supportedTypes = state.supportedTypes;
+};
+
+/**
+ * Edit the space of a File the teacher uploads in the modal of "Add space for an activity", with what it saved. Kept
+ * as that File alone, the row is updated in place; turned into anything else it is replaced, in the same place.
+ *
+ * @param {HTMLElement} row The space row.
+ * @param {Function} markDirty Marks the wizard as having unsaved changes.
+ * @param {string} instruction What the space asks the teacher to upload.
+ */
+const editUploadSpace = async(row, markDirty, instruction) => {
+    const preset = {
+        options: [{modname: UPLOADABLE, instruction, name: '', mode: 'teacher'}],
+        required: row.dataset.required === REQUIRED_VALUE,
+    };
+    const result = await pickSpace({courseId: editContext.courseId, supportedTypes: editContext.supportedTypes, preset});
+    if (result === null) {
+        return;
+    }
+    if (result.kind === 'single' && result.choice.mode === 'teacher') {
+        await saveEditedSpace(row, markDirty, result.choice);
+        return;
+    }
+    const tbody = row.closest(TAG.TABLE_BODY);
+    if (result.kind === 'several') {
+        await insertSpaceRow(tbody, row, {
+            name: await getString('template_teacher_space_name', COMPONENT, result.titles.join(', ')),
+            modname: result.options[0].modname,
+            icon: '',
+            required: result.required,
+            instruction: '',
+            options: result.options,
+        });
+        markDirty();
+    } else {
+        await saveNewSpace(tbody, row, result.picked, markDirty, result.choice);
+    }
+    removeInstanceRow(row);
 };
 
 /**
@@ -332,7 +378,9 @@ const editGeneratedRow = async(row, markDirty) => {
         }],
         required: true,
     };
-    const result = await pickSpace({courseId: editContext.courseId, supportedTypes: editContext.supportedTypes, preset});
+    const result = await pickSpace({
+        courseId: editContext.courseId, supportedTypes: editContext.supportedTypes, preset, generated: true,
+    });
     if (result === null) {
         return;
     }

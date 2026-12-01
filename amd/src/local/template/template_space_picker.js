@@ -62,7 +62,7 @@ const loadTexts = async() => {
         'template_space_picker_label_teacher', 'template_space_picker_placeholder_teacher',
         'template_space_picker_types', 'template_space_picker_one_ai', 'template_space_picker_one_teacher',
         'template_space_picker_several', 'template_space_picker_badge_one', 'template_space_picker_badge_many',
-        'template_space_picker_one_choice',
+        'template_space_picker_one_choice', 'template_space_picker_one_ai_space',
     ];
     const s = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     return {
@@ -70,7 +70,7 @@ const loadTexts = async() => {
         single: {label: s[1], placeholder: s[2]},
         several: {label: s[3], placeholder: s[4]},
         teacher: {label: s[5], placeholder: s[6]},
-        summary: {none: s[7], ai: s[8], teacher: s[9], choice: s[13], several: s[10]},
+        summary: {none: s[7], ai: s[8], aispace: s[14], teacher: s[9], choice: s[13], several: s[10]},
         badge: {one: s[11], many: s[12]},
     };
 };
@@ -124,9 +124,10 @@ const bindList = (root, text) => {
  * @param {number} params.courseId The base course.
  * @param {string[]} params.supportedTypes Module names a space can be made for.
  * @param {Object} [params.preset] What a space saved, to edit it: {options, required}.
+ * @param {boolean} [params.generated] Edited from an activity the AI always creates: one activity of the AI stays one.
  * @returns {Promise<Object|null>} What readPicker returns.
  */
-export const pickSpace = async({courseId, supportedTypes, preset = null}) => {
+export const pickSpace = async({courseId, supportedTypes, preset = null, generated = false}) => {
     const [items, text] = await Promise.all([fetchSupportedItems(courseId, supportedTypes), loadTexts()]);
     const options = items.map((item) => ({
         modname: item.name,
@@ -155,6 +156,7 @@ export const pickSpace = async({courseId, supportedTypes, preset = null}) => {
     });
     const rootList = modal.getRoot();
     const root = rootList[0];
+    root.dataset.generated = generated ? '1' : '0';
     if (preset) {
         applyPreset(root, preset);
     }

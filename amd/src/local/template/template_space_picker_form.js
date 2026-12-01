@@ -88,6 +88,14 @@ const rowUploads = (row) => rowMode(row) === 'teacher';
 const rowDecides = (row) => rowMode(row) === 'choice';
 
 /**
+ * Whether the modal edits an activity the AI always creates: one activity of the AI is kept as that activity.
+ *
+ * @param {HTMLElement} root The modal.
+ * @returns {boolean}
+ */
+const keepsGenerated = (root) => root.dataset.generated === '1';
+
+/**
  * Whether the one selected row is a File the teacher uploads.
  *
  * @param {HTMLElement[]} rows The selected rows.
@@ -132,33 +140,43 @@ const shapePanels = (rows, text) => {
  * Bring the modal up to date with the selection: the panels, the summary, the requirement and Save.
  *
  * @param {HTMLElement} root The modal.
- * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, teacher, choice, several},
+ * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, aispace, teacher, choice,
+ *     several},
  *     badge: {one, many}}.
  */
 export const refresh = (root, text) => {
     const rows = selectedRows(root);
     const uploads = teacherUploads(rows);
     const decides = rows.length === 1 && rowDecides(rows[0]);
+    const aiAlone = rows.length === 1 && !uploads && !decides;
+    // Edited from an activity the AI always creates, one activity of the AI stays that activity: nothing to require.
+    const generated = aiAlone && keepsGenerated(root);
     shapePanels(rows, text);
     let summary = text.summary.none;
     if (rows.length > 1) {
         summary = text.summary.several;
     } else if (decides) {
         summary = text.summary.choice;
+    } else if (uploads) {
+        summary = text.summary.teacher;
     } else if (rows.length === 1) {
-        summary = uploads ? text.summary.teacher : text.summary.ai;
+        summary = generated ? text.summary.ai : text.summary.aispace;
     }
     root.querySelector(region('summary')).textContent = summary;
     const badge = root.querySelector(region('badge'));
     badge.hidden = rows.length === 0;
     badge.textContent = rows.length === 1 ? text.badge.one : text.badge.many.replace('{$a}', String(rows.length));
-    root.querySelector(region('required-group')).hidden = !(rows.length > 1 || uploads || decides);
-    // The question says what the teacher does: choose one of the activities, upload the file, or decide on it.
+    // Whatever is selected, the teacher adds it or not when creating the course: the author says whether they must.
+    root.querySelector(region('required-group')).hidden = rows.length === 0 || generated;
+    // The question says what the teacher does: choose one of the activities, upload the file, decide on it, or add
+    // the one activity of the AI.
     let which = 'file';
     if (rows.length > 1) {
         which = 'choice';
     } else if (decides) {
         which = 'decide';
+    } else if (aiAlone) {
+        which = 'one';
     }
     ['required-label', 'required-desc', 'optional-desc'].forEach((name) => {
         const element = root.querySelector(region(name));
@@ -171,7 +189,6 @@ export const refresh = (root, text) => {
         }
         element.textContent = line || element.dataset[which];
     });
-    const aiAlone = rows.length === 1 && !uploads && !decides;
     const missing = aiAlone && rows[0].querySelector(region('instruction')).value.trim() === '';
     root.querySelector('[data-action="save"]').disabled = rows.length === 0 || missing;
 };
@@ -194,8 +211,10 @@ export const readPicker = (root, items) => {
         mode: rowMode(row),
     }));
     const itemOf = (modname) => items.find((item) => item.name === modname) || {title: modname, icon: ''};
-    // A File the teacher decides on is a space of options even alone: the teacher chooses how there.
-    if (options.length > 1 || options[0].mode === 'choice') {
+    // One activity of the AI, or a File the teacher decides on, is a space of options even alone: the teacher adds it
+    // (and decides how, for the File) when creating the course. Only an activity the AI always creates stays one.
+    const aiAlone = options.length === 1 && options[0].mode === 'ai';
+    if (options.length > 1 || options[0].mode === 'choice' || (aiAlone && !keepsGenerated(root))) {
         return {kind: 'several', options, titles: options.map((option) => itemOf(option.modname).title), required};
     }
     const item = itemOf(options[0].modname);
