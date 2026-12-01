@@ -78,6 +78,7 @@ final class template_config_transfer {
                 'key' => $key((int) $row->cmid),
                 'action' => $row->action,
                 'useasreference' => (int) $row->useasreference,
+                'syllabusfile' => (int) ($row->syllabusfile ?? 0),
                 'templatescope' => (string) $row->templatescope,
                 'prompt' => (string) $row->prompt,
                 'spacerequired' => (int) ($row->spacerequired ?? 0),
@@ -262,6 +263,7 @@ final class template_config_transfer {
                 'cmid' => $cmid($row['key']),
                 'action' => $row['action'],
                 'useasreference' => (int) ($row['useasreference'] ?? 1),
+                'syllabusfile' => (int) ($row['syllabusfile'] ?? 0),
                 // A file exported before these fields existed, or from a template without them, still imports.
                 'templatescope' => (string) ($row['templatescope'] ?? ''),
                 'prompt' => (string) ($row['prompt'] ?? ''),

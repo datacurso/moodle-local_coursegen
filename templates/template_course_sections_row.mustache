@@ -51,6 +51,9 @@
         "hasspaceinstruction": false,
         "spaceinstruction": "",
         "legacyspace": false,
+        "issyllabusresource": false,
+        "iskeep": true,
+        "syllabusfile": false,
         "actions": [
             {
                 "value": "keep",
@@ -98,7 +101,17 @@
                 class="tpl-badge tpl-badge-template tpl-aimodify-tag ml-2{{^isaimodify}} d-none{{/isaimodify}}"
                 data-region="local_coursegen/template/aimodify-tag" data-id="{{cmid}}">
             {{#str}} template_activity_aimodify, local_coursegen {{/str}}
-        </button>
+        </button>{{!
+        }}{{#issyllabusresource}}<button type="button"
+                class="tpl-badge {{#syllabusfile}}tpl-badge-template{{/syllabusfile}}{{^syllabusfile}}tpl-badge-exclude{{/syllabusfile}} tpl-syllabus-tag ml-2{{^iskeep}} d-none{{/iskeep}}"
+                data-region="local_coursegen/template/syllabus-tag" data-id="{{cmid}}"
+                data-syllabusfile="{{#syllabusfile}}1{{/syllabusfile}}{{^syllabusfile}}0{{/syllabusfile}}"
+                data-label-keep="{{#str}} template_syllabus_tag_keep, local_coursegen {{/str}}"
+                data-label-replace="{{#str}} template_syllabus_tag_replace, local_coursegen {{/str}}"
+                title="{{#str}} template_syllabus_tag_title, local_coursegen {{/str}}">{{!
+            }}{{#syllabusfile}}{{#str}} template_syllabus_tag_replace, local_coursegen {{/str}}{{/syllabusfile}}{{!
+            }}{{^syllabusfile}}{{#str}} template_syllabus_tag_keep, local_coursegen {{/str}}{{/syllabusfile}}{{!
+        }}</button>{{/issyllabusresource}}
         <div class="tpl-space-instruction text-muted small{{^aimodifyinstruction}} d-none{{/aimodifyinstruction}}"
              data-region="local_coursegen/template/aimodify-instruction" data-id="{{cmid}}">{{aimodifyinstruction}}</div>
         <div class="tpl-space-instruction text-muted small{{^hasspaceinstruction}} d-none{{/hasspaceinstruction}}"

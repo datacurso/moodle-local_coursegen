@@ -48,6 +48,7 @@ use local_coursegen\local\service\template_keep_copier;
 use local_coursegen\local\service\template_run_history;
 use local_coursegen\local\service\template_section_map;
 use local_coursegen\local\service\template_settings_copier;
+use local_coursegen\local\service\template_syllabus_file;
 use local_coursegen\local\service\template_syllabus_linker;
 use local_coursegen\local\service\template_unit_copies;
 use local_coursegen\local\space\activity_spaces;
@@ -252,11 +253,12 @@ class finish_template_generation extends external_api {
         template_unit_copies::order_copies($courseid, (array) $storedsections, $generatedactivities, $generatedcms, $keptcms, $clonecms);
         self::resolve_activity_links($session, $courseid, $generatedactivities, $generatedcms, $keptcms, $clonecms);
         if ($courseid > 0) {
-            template_syllabus_linker::apply(
-                $courseid,
-                array_values($generatedcms),
-                course_session_service::syllabus_file((int) $params['sessionid'])
-            );
+            $syllabus = course_session_service::syllabus_file((int) $params['sessionid']);
+            template_syllabus_linker::apply($courseid, array_values($generatedcms), $syllabus);
+            // The kept file resources marked for it show the uploaded syllabus instead of the template's file.
+            if ($templateid !== null && $templateid > 0) {
+                template_syllabus_file::apply((int) $templateid, $keptcms, $clonecms, $syllabus);
+            }
             $coursedata = json_decode((string) $session->get('coursedata'), true);
             template_course_image_applier::apply(
                 $courseid,

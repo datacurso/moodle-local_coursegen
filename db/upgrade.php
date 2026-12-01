@@ -612,6 +612,16 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112018, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026120100) {
+        // A kept file resource of a template can be replaced with the syllabus the professor uploads.
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'coursegen');
+    }
+
     return true;
 }
 

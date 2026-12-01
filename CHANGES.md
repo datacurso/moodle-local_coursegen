@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120100
+
+### Added
+- **A file of the template can be replaced with the teacher's syllabus**  
+  A file resource that the template keeps shows a badge next to its name («Template file» or «Replaced by the syllabus»); clicking it opens a window where the author chooses between keeping the template's file and replacing it with the teacher's syllabus. When the teacher uploads a syllabus, the generated course shows it in place of the template's file, in every copy of the resource, with the template's name, description and display settings. Without a syllabus the file stays as it is. The choice is kept when a template is exported and imported.
+
 ## [2.0.16] - 2026113000
 
 ### Fixed

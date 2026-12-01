@@ -143,6 +143,51 @@ final class template_config_transfer_test extends \advanced_testcase {
     }
 
     /**
+     * A kept file resource marked to show the syllabus keeps the mark through an export and an import.
+     */
+    public function test_the_syllabus_file_option_travels_with_the_template(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['numsections' => 1]);
+        $resource = $generator->create_module('resource', ['course' => $course->id, 'section' => 1, 'name' => 'Syllabus']);
+        $page = $generator->create_module('page', ['course' => $course->id, 'section' => 1, 'name' => 'Intro']);
+        $sectionid = (int) get_fast_modinfo($course)->get_section_info(1)->id;
+        $template = new template(0);
+        $template->set('name', 'Original');
+        $template->set('courseid', (int) $course->id);
+        $template->create();
+        $templateid = (int) $template->get('id');
+        template_persistence_service::save_sections($templateid, [[
+            'sectionid' => $sectionid,
+            'sectionnum' => 1,
+            'behavior' => 'aimodify',
+            'activities' => [
+                ['cmid' => (int) $resource->cmid, 'action' => 'keep', 'useasreference' => true, 'syllabusfile' => true,
+                    'templatescope' => 'course', 'prompt' => ''],
+                // Only a file resource can show the syllabus: the mark of a page is not kept.
+                ['cmid' => (int) $page->cmid, 'action' => 'keep', 'useasreference' => true, 'syllabusfile' => true,
+                    'templatescope' => 'course', 'prompt' => ''],
+            ],
+            'instances' => [],
+            'spaces' => [],
+        ]]);
+
+        $data = template_config_transfer::parse(json_encode(template_config_transfer::export($templateid)));
+        $exported = array_column($data['activities'], 'syllabusfile');
+        $DB->set_field('local_coursegen_tpl_activity', 'syllabusfile', 0, ['templateid' => $templateid]);
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+
+        $this->assertSame([1, 0], $exported);
+        $this->assertTrue($result['ok']);
+        $marks = $DB->get_records_menu('local_coursegen_tpl_activity', ['templateid' => $templateid], '', 'cmid, syllabusfile');
+        $this->assertEquals(1, $marks[$resource->cmid]);
+        $this->assertEquals(0, $marks[$page->cmid]);
+    }
+
+    /**
      * Content that is not a configuration of this plugin is refused.
      */
     public function test_a_file_that_is_not_a_configuration_is_refused(): void {
