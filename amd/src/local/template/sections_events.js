@@ -72,7 +72,7 @@ import {setGeneratedEditContext} from 'local_coursegen/local/template/template_s
 import Selectors from 'local_coursegen/local/template/selectors';
 import {ACTION, EVENT} from 'local_coursegen/local/template/constants';
 import {applyAimodifyVisual, bindAimodifyTags, openAimodifyModal} from 'local_coursegen/local/template/template_row_aimodify';
-import {applySyllabusVisual, bindSyllabusFileToggles} from 'local_coursegen/local/template/template_row_syllabus';
+import {applySyllabusVisual, bindSyllabusFileTags} from 'local_coursegen/local/template/template_row_syllabus';
 
 /** @type {boolean} Whether any config has been modified. */
 let dirty = false;
@@ -361,7 +361,7 @@ export const bindServerRenderedControls = (container, state) => {
     bindSpaceTagClicks(container, state, markDirty);
     bindInstanceInserts(container, state, markDirty);
     bindAimodifyTags(container, state, markDirty);
-    bindSyllabusFileToggles(container, state, markDirty);
+    bindSyllabusFileTags(container, state, markDirty);
     setTeacherSpaceContext(state);
     setGeneratedEditContext(state);
     bindNameEditing(container, markDirty);
