@@ -102,6 +102,12 @@ class start_template_generation extends external_api {
                     'uid' => new external_value(PARAM_ALPHANUMEXT, 'Uid of the space of the template'),
                     'modname' => new external_value(PARAM_PLUGIN, 'The activity the teacher adds in that space'),
                     'instruction' => new external_value(PARAM_RAW, 'What the teacher asks for it', VALUE_DEFAULT, ''),
+                    'mode' => new external_value(
+                        PARAM_ALPHA,
+                        'For a File the teacher decides on: teacher (they upload it) or ai; empty keeps the option\'s own',
+                        VALUE_DEFAULT,
+                        ''
+                    ),
                 ]),
                 'The activities the teacher adds in the spaces of the template, which the AI writes',
                 VALUE_DEFAULT,
@@ -122,7 +128,7 @@ class start_template_generation extends external_api {
      * @param int|null $systeminstructionid Institutional guideline id, null for none.
      * @param array $spacefiles Each: cmid, draftitemid.
      * @param array $spaceactivities Each: uid (of the space), cmid (of the activity).
-     * @param array $spacechoices Each: uid (of the space), modname and instruction of the activity the teacher adds.
+     * @param array $spacechoices Each: uid (of the space), modname, instruction and mode of the activity the teacher adds.
      * @return array
      */
     public static function execute(

@@ -27,18 +27,23 @@
       "space-choice-upload-button", "space-choice-filename" and "space-choice-file-instruction", the admin's
       instruction above the button) on what shows instead when the option is a File the
       teacher uploads: the upload of the file, right in the modal.
+    * data-region="local_coursegen/template/space-choice-how-group" around the radios
+      "space-choice-how" (teacher or ai) shown when the option is a File the teacher decides on (mode "choice").
 
     Context variables required for this template:
     * uniqid string - Unique id of this render.
-    * options array - Each: modname string, title string, name string (the admin's, may be empty), uploads bool (a File
-      the teacher uploads), iconhtml string (core markup), instruction string (the admin's), checked bool.
+    * options array - Each: modname string, title string, name string (the admin's, may be empty), mode string (ai,
+      teacher or choice), uploads bool (a File the teacher uploads), iconhtml string (core markup), instruction string
+      (the admin's), checked bool.
+    * howai bool - The teacher left the File of mode "choice" to the AI before (else their own file comes first).
     * instruction string - What the teacher wrote before; may be empty.
     * hasfile bool, filename string - The file the teacher uploaded before, when there is one.
 
     Example context (json):
     {
-        "options": [{"modname": "quiz", "title": "Quiz", "name": "", "uploads": false, "iconhtml": "",
+        "options": [{"modname": "quiz", "title": "Quiz", "name": "", "mode": "ai", "uploads": false, "iconhtml": "",
             "instruction": "Ten questions", "checked": true}],
+        "howai": false,
         "instruction": "",
         "hasfile": false,
         "filename": ""
@@ -49,7 +54,7 @@
     {{#options}}
     <div class="form-check py-1">
         <input class="form-check-input" type="radio" name="{{uniqid}}-choice" id="{{uniqid}}-{{modname}}" value="{{modname}}"
-               data-uploads="{{#uploads}}1{{/uploads}}{{^uploads}}0{{/uploads}}" data-instruction="{{instruction}}"
+               data-uploads="{{#uploads}}1{{/uploads}}{{^uploads}}0{{/uploads}}" data-mode="{{mode}}" data-instruction="{{instruction}}"
                data-region="local_coursegen/template/space-choice-option"{{#checked}} checked{{/checked}}>
         {{! The icon is markup built by Moodle core (image_icon), printed with triple braces as core does. }}
         <label class="form-check-label" for="{{uniqid}}-{{modname}}">
@@ -60,6 +65,19 @@
         </label>
     </div>
     {{/options}}
+</fieldset>
+<fieldset class="mb-3" data-region="local_coursegen/template/space-choice-how-group" hidden>
+    <legend class="h6">{{#str}} courseai_template_choice_space_file_how, local_coursegen {{/str}}</legend>
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="{{uniqid}}-how" id="{{uniqid}}-how-teacher" value="teacher"
+               data-region="local_coursegen/template/space-choice-how"{{^howai}} checked{{/howai}}>
+        <label class="form-check-label" for="{{uniqid}}-how-teacher">{{#str}} courseai_template_choice_space_file_upload, local_coursegen {{/str}}</label>
+    </div>
+    <div class="form-check">
+        <input class="form-check-input" type="radio" name="{{uniqid}}-how" id="{{uniqid}}-how-ai" value="ai"
+               data-region="local_coursegen/template/space-choice-how"{{#howai}} checked{{/howai}}>
+        <label class="form-check-label" for="{{uniqid}}-how-ai">{{#str}} courseai_template_choice_space_file_ai, local_coursegen {{/str}}</label>
+    </div>
 </fieldset>
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-upload" hidden>
     <p class="mb-2" data-region="local_coursegen/template/space-choice-file-instruction" hidden></p>

@@ -18,8 +18,10 @@
  * summary in the footer and what the modal saves.
  *
  * Each selected activity keeps its own fields however many are selected: its instruction and its optional name, and,
- * for a File, who provides it (the AI, or the teacher who uploads it: the only type with both). One activity of the AI
- * needs its instruction; among several, each instruction is optional and the teacher chooses one of them.
+ * for a File, who provides it (the AI, the teacher who uploads it, or the teacher who decides when creating the
+ * course: the only type with a choice). One activity of the AI needs its instruction; among several, each instruction
+ * is optional and the teacher chooses one of them. A File the teacher decides on is always kept as a space of options,
+ * even alone, so the teacher can choose there.
  *
  * @module     local_coursegen/local/template/template_space_picker_form
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -59,13 +61,31 @@ export const setSelected = (row, selected) => {
 };
 
 /**
+ * Who provides a row: "ai", "teacher" (a File the teacher uploads) or "choice" (a File the teacher decides on).
+ *
+ * @param {HTMLElement} row
+ * @returns {string}
+ */
+const rowMode = (row) => {
+    const mode = row.querySelector(`${region('mode')}:checked`)?.value;
+    return row.dataset.modname === UPLOADABLE && (mode === 'teacher' || mode === 'choice') ? mode : 'ai';
+};
+
+/**
  * Whether a row is a File the teacher uploads.
  *
  * @param {HTMLElement} row
  * @returns {boolean}
  */
-const rowUploads = (row) => row.dataset.modname === UPLOADABLE
-    && row.querySelector(`${region('mode')}:checked`)?.value === 'teacher';
+const rowUploads = (row) => rowMode(row) === 'teacher';
+
+/**
+ * Whether a row is a File the teacher decides on: they upload it or let the AI create it.
+ *
+ * @param {HTMLElement} row
+ * @returns {boolean}
+ */
+const rowDecides = (row) => rowMode(row) === 'choice';
 
 /**
  * Whether the one selected row is a File the teacher uploads.
@@ -88,10 +108,11 @@ const shapePanels = (rows, text) => {
         const uploads = rowUploads(row);
         const label = row.querySelector(region('label'));
         const field = row.querySelector(region('instruction'));
+        // The instruction of a File the teacher decides on is the one of the AI, optional as among several.
         let kind = 'several';
         if (uploads) {
             kind = 'teacher';
-        } else if (one) {
+        } else if (one && !rowDecides(row)) {
             kind = 'single';
         }
         label.textContent = text[kind].label;
@@ -102,6 +123,7 @@ const shapePanels = (rows, text) => {
         if (mode) {
             mode.hidden = false;
             row.querySelector(region('teacher-hint')).hidden = !uploads;
+            row.querySelector(region('choice-hint')).hidden = !rowDecides(row);
         }
     });
 };
@@ -110,16 +132,19 @@ const shapePanels = (rows, text) => {
  * Bring the modal up to date with the selection: the panels, the summary, the requirement and Save.
  *
  * @param {HTMLElement} root The modal.
- * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, teacher, several},
+ * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, teacher, choice, several},
  *     badge: {one, many}}.
  */
 export const refresh = (root, text) => {
     const rows = selectedRows(root);
     const uploads = teacherUploads(rows);
+    const decides = rows.length === 1 && rowDecides(rows[0]);
     shapePanels(rows, text);
     let summary = text.summary.none;
     if (rows.length > 1) {
         summary = text.summary.several;
+    } else if (decides) {
+        summary = text.summary.choice;
     } else if (rows.length === 1) {
         summary = uploads ? text.summary.teacher : text.summary.ai;
     }
@@ -127,16 +152,26 @@ export const refresh = (root, text) => {
     const badge = root.querySelector(region('badge'));
     badge.hidden = rows.length === 0;
     badge.textContent = rows.length === 1 ? text.badge.one : text.badge.many.replace('{$a}', String(rows.length));
-    root.querySelector(region('required-group')).hidden = !(rows.length > 1 || uploads);
-    // The question says what the teacher does: choose one of the activities, or upload the file.
-    const which = rows.length > 1 ? 'choice' : 'file';
+    root.querySelector(region('required-group')).hidden = !(rows.length > 1 || uploads || decides);
+    // The question says what the teacher does: choose one of the activities, upload the file, or decide on it.
+    let which = 'file';
+    if (rows.length > 1) {
+        which = 'choice';
+    } else if (decides) {
+        which = 'decide';
+    }
     ['required-label', 'required-desc', 'optional-desc'].forEach((name) => {
         const element = root.querySelector(region(name));
-        // Among several, a File the teacher uploads is the one the AI does not create: the line says so.
-        const upload = which === 'choice' && rows.some(rowUploads) && element.dataset.choiceupload;
-        element.textContent = upload || element.dataset[which];
+        // Among several, the line says how the File is provided when the teacher picks it.
+        let line = '';
+        if (which === 'choice' && rows.some(rowUploads)) {
+            line = element.dataset.choiceupload;
+        } else if (which === 'choice' && rows.some(rowDecides)) {
+            line = element.dataset.choicedecide;
+        }
+        element.textContent = line || element.dataset[which];
     });
-    const aiAlone = rows.length === 1 && !uploads;
+    const aiAlone = rows.length === 1 && !uploads && !decides;
     const missing = aiAlone && rows[0].querySelector(region('instruction')).value.trim() === '';
     root.querySelector('[data-action="save"]').disabled = rows.length === 0 || missing;
 };
@@ -156,10 +191,11 @@ export const readPicker = (root, items) => {
         modname: row.dataset.modname,
         instruction: row.querySelector(region('instruction')).value.trim(),
         name: rowUploads(row) ? '' : row.querySelector(region('name')).value.trim(),
-        mode: rowUploads(row) ? 'teacher' : 'ai',
+        mode: rowMode(row),
     }));
     const itemOf = (modname) => items.find((item) => item.name === modname) || {title: modname, icon: ''};
-    if (options.length > 1) {
+    // A File the teacher decides on is a space of options even alone: the teacher chooses how there.
+    if (options.length > 1 || options[0].mode === 'choice') {
         return {kind: 'several', options, titles: options.map((option) => itemOf(option.modname).title), required};
     }
     const item = itemOf(options[0].modname);
@@ -208,7 +244,8 @@ export const applyPreset = (root, preset) => {
         setSelected(row, true);
         row.querySelector(region('instruction')).value = option.instruction || '';
         row.querySelector(region('name')).value = option.name || '';
-        const mode = row.querySelector(`${region('mode')}[value="${option.mode === 'teacher' ? 'teacher' : 'ai'}"]`);
+        const value = ['teacher', 'choice'].includes(option.mode) ? option.mode : 'ai';
+        const mode = row.querySelector(`${region('mode')}[value="${value}"]`);
         if (mode) {
             mode.checked = true;
         }

@@ -51,8 +51,12 @@ final class teacher_space_choices {
     /**
      * The choices, checked against the spaces of the template.
      *
+     * A File the teacher decides on (mode "choice") comes with what they did: "teacher" (they upload the file) or "ai".
+     * Each choice keeps that resolved mode, so what follows only sees "teacher" or "ai". With no mode, an option keeps
+     * its own one ("ai" for a "choice"), as the creation screen of before sent it.
+     *
      * @param int $templateid
-     * @param array $picked Each {uid, modname, instruction}, as the creation screen sent them.
+     * @param array $picked Each {uid, modname, instruction, mode}, as the creation screen sent them.
      * @return array[] Space uid => {space: template_space, modname, instruction, admininstruction, name, mode}.
      * @throws \moodle_exception When a choice is not allowed in its space or a required space has none.
      */
@@ -64,7 +68,8 @@ final class teacher_space_choices {
             $space = $spaces[$uid] ?? null;
             $modname = (string) ($entry['modname'] ?? '');
             $option = $space ? self::option_of($space, $modname) : null;
-            if ($option === null || isset($chosen[$uid])) {
+            $mode = $option === null ? '' : self::resolved_mode($option['mode'], (string) ($entry['mode'] ?? ''));
+            if ($option === null || isset($chosen[$uid]) || !teacher_space_options::allows($option['mode'], $mode)) {
                 throw new \moodle_exception('courseai_template_choice_space_invalid', 'local_coursegen');
             }
             $chosen[$uid] = [
@@ -73,7 +78,7 @@ final class teacher_space_choices {
                 'instruction' => trim((string) ($entry['instruction'] ?? '')),
                 'admininstruction' => $option['instruction'],
                 'name' => $option['name'],
-                'mode' => $option['mode'],
+                'mode' => $mode,
             ];
         }
         foreach ($spaces as $uid => $space) {
@@ -82,6 +87,21 @@ final class teacher_space_choices {
             }
         }
         return $chosen;
+    }
+
+    /**
+     * The mode a choice resolves to: what the teacher sent, or the option's own when they sent none.
+     *
+     * @param string $optionmode ai, teacher or choice.
+     * @param string $sent What the creation screen sent; may be empty.
+     * @return string
+     */
+    private static function resolved_mode(string $optionmode, string $sent): string {
+        if ($sent !== '') {
+            return $sent;
+        }
+        return $optionmode === teacher_space_options::MODE_TEACHER ? teacher_space_options::MODE_TEACHER
+            : teacher_space_options::MODE_AI;
     }
 
     /**

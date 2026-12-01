@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120101
+
+### Added
+- **The teacher can choose how the File of a space is added**  
+  In a space of the template, the author chooses for a File among «The AI creates it», «The teacher uploads it» and the new «The teacher chooses». With «The teacher chooses», the teacher decides when creating the course: «Upload my file» shows the upload button, and «Let the AI create it» shows the instruction box, as for any activity the AI writes. A File set this way is offered to the teacher even when it is the only option of its space. Other activities stay written by the AI. The mode is kept when a template is exported and imported, and spaces saved before keep their behaviour.
+
 ## [2.0.16] - 2026120100
 
 ### Added

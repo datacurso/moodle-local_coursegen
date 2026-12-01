@@ -16,7 +16,9 @@
 /**
  * The spaces where the teacher adds one of the activities the admin allowed: the modal to choose it (and say what they
  * want of it, or upload the file of the File the admin left to the teacher, right in the modal) and to take it out. The
- * AI writes the activity when the course is generated; the teacher's file goes in the place of the space as it is.
+ * AI writes the activity when the course is generated; the teacher's file goes in the place of the space as it is. A
+ * File the admin left to the teacher's decision (mode "choice") asks how: upload their file, or let the AI write it.
+ * What is kept is the result, "teacher" or "ai".
  *
  * @module     local_coursegen/local/courseai/template/space_choices
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -40,6 +42,23 @@ const UPLOAD = '[data-region="local_coursegen/template/space-choice-upload"]';
 const UPLOAD_BUTTON = '[data-region="local_coursegen/template/space-choice-upload-button"]';
 const FILENAME = '[data-region="local_coursegen/template/space-choice-filename"]';
 const FILE_INSTRUCTION = '[data-region="local_coursegen/template/space-choice-file-instruction"]';
+const HOW_GROUP = '[data-region="local_coursegen/template/space-choice-how-group"]';
+const HOW = '[data-region="local_coursegen/template/space-choice-how"]';
+
+/**
+ * What the teacher does with the picked option: "teacher" (upload the file) or "ai".
+ *
+ * @param {HTMLElement} root The modal.
+ * @param {HTMLElement|null} picked The checked option.
+ * @returns {string}
+ */
+const resolvedMode = (root, picked) => {
+    const mode = picked?.dataset.mode || 'ai';
+    if (mode === 'choice') {
+        return root.querySelector(`${HOW}:checked`)?.value === 'teacher' ? 'teacher' : 'ai';
+    }
+    return mode === 'teacher' ? 'teacher' : 'ai';
+};
 
 /**
  * Open the modal of a space and keep the activity the teacher adds.
@@ -67,6 +86,9 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
                 uploads: option.mode === 'teacher',
                 checked: option.modname === chosen,
             })),
+            // How the teacher adds a File of mode "choice": what they did before, or their own file first.
+            howai: row.spacechoice?.mode === 'ai' && row.spaceoptions.some((option) => option.mode === 'choice'
+                && option.modname === row.spacechoice.modname),
             instruction: row.spacechoice?.instruction || '',
             hasfile: !!row.spacefile,
             filename: row.spacefile?.filename || '',
@@ -79,12 +101,16 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
     let file = row.spacefile ? {...row.spacefile} : null;
     const refresh = () => {
         const picked = root[0].querySelector(`${OPTION}:checked`);
+        // A File the admin left to the teacher asks how they add it.
+        root[0].querySelector(HOW_GROUP).hidden = picked?.dataset.mode !== 'choice';
         // A File the teacher uploads asks for no topic but for its file, right here.
-        const uploads = picked?.dataset.uploads === '1';
+        const uploads = !!picked && resolvedMode(root[0], picked) === 'teacher';
         root[0].querySelector(OWN_GROUP).hidden = uploads;
         root[0].querySelector(UPLOAD).hidden = !uploads;
-        // What the admin asked to upload, above the button that uploads it.
-        const instruction = uploads ? String(picked.dataset.instruction || '').trim() : '';
+        // What the admin asked to upload, above the button that uploads it (the instruction of a File of mode "choice"
+        // is the one of the AI, already shown under its name).
+        const asked = uploads && picked.dataset.mode === 'teacher';
+        const instruction = asked ? String(picked.dataset.instruction || '').trim() : '';
         const note = root[0].querySelector(FILE_INSTRUCTION);
         note.textContent = instruction;
         note.hidden = instruction === '';
@@ -112,7 +138,7 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         },
     });
     root.on(ModalEvents.bodyRendered, () => {
-        root[0].querySelectorAll(OPTION).forEach((radio) => radio.addEventListener('change', refresh));
+        root[0].querySelectorAll(`${OPTION}, ${HOW}`).forEach((radio) => radio.addEventListener('change', refresh));
         root[0].querySelector(UPLOAD_BUTTON).addEventListener('click', upload);
         refresh();
     });
@@ -123,7 +149,7 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
             return;
         }
         const option = row.spaceoptions.find((entry) => entry.modname === picked.value);
-        const mode = option.mode === 'teacher' ? 'teacher' : 'ai';
+        const mode = resolvedMode(root[0], picked);
         if (mode === 'teacher' && !file) {
             event.preventDefault();
             return;

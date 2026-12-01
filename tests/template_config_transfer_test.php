@@ -17,6 +17,7 @@
 namespace local_coursegen;
 
 use local_coursegen\local\models\template;
+use local_coursegen\local\service\teacher_space_options;
 use local_coursegen\local\service\template_config_transfer;
 use local_coursegen\local\service\template_persistence_service;
 
@@ -185,6 +186,40 @@ final class template_config_transfer_test extends \advanced_testcase {
         $marks = $DB->get_records_menu('local_coursegen_tpl_activity', ['templateid' => $templateid], '', 'cmid, syllabusfile');
         $this->assertEquals(1, $marks[$resource->cmid]);
         $this->assertEquals(0, $marks[$page->cmid]);
+    }
+
+    /**
+     * A File the teacher decides on (upload it or let the AI create it) keeps that mode through an export and an import.
+     */
+    public function test_the_choice_mode_of_a_file_travels_with_the_template(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $sectionid = (int) get_fast_modinfo($course)->get_section_info(1)->id;
+        $options = json_encode([
+            ['modname' => 'resource', 'instruction' => 'One page with the goals', 'name' => '', 'mode' => 'choice'],
+            ['modname' => 'h5pactivity', 'instruction' => 'A short interactive task', 'name' => '', 'mode' => 'ai'],
+        ]);
+        template_persistence_service::save_sections($templateid, [[
+            'sectionid' => $sectionid,
+            'sectionnum' => 1,
+            'behavior' => 'aimodify',
+            'activities' => [],
+            'instances' => [],
+            'spaces' => [[
+                'modname' => 'resource', 'required' => 0, 'instruction' => '', 'options' => $options,
+                'aftercmid' => 0, 'sortorder' => 0,
+            ]],
+        ]]);
+
+        $data = template_config_transfer::parse(json_encode(template_config_transfer::export($templateid)));
+        $DB->delete_records('local_coursegen_tpl_space', ['templateid' => $templateid]);
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+
+        $this->assertTrue($result['ok']);
+        $stored = $DB->get_field('local_coursegen_tpl_space', 'options', ['templateid' => $templateid]);
+        $modes = array_column(teacher_space_options::decode($stored), 'mode', 'modname');
+        $this->assertSame(['resource' => 'choice', 'h5pactivity' => 'ai'], $modes);
     }
 
     /**
