@@ -72,6 +72,7 @@ import {setGeneratedEditContext} from 'local_coursegen/local/template/template_s
 import Selectors from 'local_coursegen/local/template/selectors';
 import {ACTION, EVENT} from 'local_coursegen/local/template/constants';
 import {applyAimodifyVisual, bindAimodifyTags, openAimodifyModal} from 'local_coursegen/local/template/template_row_aimodify';
+import {applySyllabusVisual, bindSyllabusFileToggles} from 'local_coursegen/local/template/template_row_syllabus';
 
 /** @type {boolean} Whether any config has been modified. */
 let dirty = false;
@@ -142,6 +143,7 @@ const applicableAction = (action, modname) => {
 const applyRowVisual = (row, istemplate, cmid, rowstate) => {
     applyTemplateVisual(row, istemplate, cmid, rowstate);
     applySpaceVisual(row, false, cmid, rowstate);
+    applySyllabusVisual(row, cmid, rowstate);
 };
 
 /**
@@ -152,6 +154,7 @@ const applyRowVisual = (row, istemplate, cmid, rowstate) => {
  */
 const rememberResolvedAction = (ctx, finalaction) => {
     ctx.prioraction = finalaction;
+    applySyllabusVisual(ctx.row, ctx.cmid, ctx.state);
 };
 
 /**
@@ -163,6 +166,7 @@ const rememberResolvedAction = (ctx, finalaction) => {
 const applySpaceResolution = (ctx, finalspace) => {
     ctx.prioraction = finalspace;
     applyTemplateVisual(ctx.row, finalspace === ACTION.TEMPLATE, ctx.cmid, ctx.state);
+    applySyllabusVisual(ctx.row, ctx.cmid, ctx.state);
 };
 
 /**
@@ -176,6 +180,7 @@ const applySpaceResolution = (ctx, finalspace) => {
 const continueAfterUnmark = (ctx, before, finalaction) => {
     ctx.prioraction = finalaction;
     applyAimodifyVisual(ctx.row, finalaction === ACTION.AIMODIFY, ctx.cmid, ctx.state);
+    applySyllabusVisual(ctx.row, ctx.cmid, ctx.state);
     if (finalaction === ACTION.AIMODIFY) {
         startAimodifyFlow(ctx, before);
         return;
@@ -206,6 +211,7 @@ const startAimodifyFlow = (ctx, before) => {
             ctx.state.activityAction[ctx.cmid] = before;
             ctx.prioraction = before;
             applyAimodifyVisual(ctx.row, false, ctx.cmid, ctx.state);
+            applySyllabusVisual(ctx.row, ctx.cmid, ctx.state);
         },
     });
 };
@@ -247,6 +253,7 @@ const handleActionChange = (ctx) => {
         markDirty();
         return;
     }
+    applySyllabusVisual(ctx.row, ctx.cmid, ctx.state);
     if (action === ACTION.TEMPLATE) {
         startTemplateFlow(ctx);
     } else {
@@ -278,6 +285,7 @@ const bindActivityActionSelect = (container, select, state) => {
         applyTemplateVisual(row, select.value === ACTION.TEMPLATE, cmid, state);
         applySpaceVisual(row, select.value === ACTION.SPACE, cmid, state);
         applyAimodifyVisual(row, select.value === ACTION.AIMODIFY, cmid, state);
+        applySyllabusVisual(row, cmid, state);
     }
     const onChange = handleActionChange.bind(null, ctx);
     select.addEventListener(EVENT.CHANGE, onChange);
@@ -353,6 +361,7 @@ export const bindServerRenderedControls = (container, state) => {
     bindSpaceTagClicks(container, state, markDirty);
     bindInstanceInserts(container, state, markDirty);
     bindAimodifyTags(container, state, markDirty);
+    bindSyllabusFileToggles(container, state, markDirty);
     setTeacherSpaceContext(state);
     setGeneratedEditContext(state);
     bindNameEditing(container, markDirty);

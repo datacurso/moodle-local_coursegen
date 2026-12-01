@@ -43,6 +43,7 @@ const state = {
     selectedCourseId: null, selectedCourse: null,
     courseStructure: null, templateName: '', templateDesc: '', templateId: 0,
     sectionBehavior: {}, activityAction: {}, activityRef: {}, activityPrompt: {}, activityScope: {},
+    activitySyllabus: {},
     // Saved per-section/per-activity configuration when editing an existing
     // template (see edit_template.php) — seeds the maps above so a re-save
     // round-trips values that have no visible controls (useasreference,
@@ -188,6 +189,7 @@ const seedActivity = (activity) => {
     state.activityRef[activity.id] = useasreference;
     state.activityPrompt[activity.id] = saved?.prompt || '';
     state.activityScope[activity.id] = saved?.templatescope || SCOPE.COURSE;
+    state.activitySyllabus[activity.id] = saved?.syllabusfile === true;
     state.activitySpace[activity.id] = {
         required: saved?.spacerequired !== false,
         instruction: saved?.spaceinstruction || '',

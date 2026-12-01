@@ -51,6 +51,9 @@
         "hasspaceinstruction": false,
         "spaceinstruction": "",
         "legacyspace": false,
+        "issyllabusresource": false,
+        "iskeep": true,
+        "syllabusfile": false,
         "actions": [
             {
                 "value": "keep",
@@ -108,6 +111,15 @@
             {{#str}} template_space_legacy_warning, local_coursegen {{/str}}
         </div>
         {{/legacyspace}}
+        {{#issyllabusresource}}
+        <div class="form-check small mt-1{{^iskeep}} d-none{{/iskeep}}"
+             data-region="local_coursegen/template/syllabus-file" data-id="{{cmid}}">
+            <input type="checkbox" class="form-check-input" id="tpl-syllabusfile-{{cmid}}"
+                   data-region="local_coursegen/template/syllabus-file-input" data-id="{{cmid}}"{{#syllabusfile}} checked{{/syllabusfile}}>
+            <label class="form-check-label" for="tpl-syllabusfile-{{cmid}}">{{#str}} template_activity_syllabusfile, local_coursegen {{/str}}</label>
+            <div class="text-muted">{{#str}} template_activity_syllabusfile_desc, local_coursegen {{/str}}</div>
+        </div>
+        {{/issyllabusresource}}
     </td>
     <td class="align-middle text-muted" data-region="local_coursegen/template/type-label">{{typelabel}}</td>
     <td class="align-middle text-right">

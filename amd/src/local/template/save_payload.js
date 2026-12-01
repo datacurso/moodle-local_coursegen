@@ -27,6 +27,7 @@
 import {collectVirtualRowsForSection} from 'local_coursegen/local/template/template_instance_rows';
 import {namingOf, TEMPLATE_BEHAVIOR} from 'local_coursegen/local/template/section_naming';
 import {resetSectionsDirtyState} from 'local_coursegen/local/template/sections_events';
+import {syllabusFileOf} from 'local_coursegen/local/template/template_row_syllabus';
 import * as Repository from 'local_coursegen/local/template/repository';
 import Notification from 'core/notification';
 import {get_string as getString} from 'core/str';
@@ -102,6 +103,7 @@ const buildActivityPayload = (state, activity) => {
         cmid: id,
         action: state.activityAction[id],
         useasreference: state.activityRef[id],
+        syllabusfile: syllabusFileOf(state, id),
         prompt: state.activityPrompt[id],
         templatescope: state.activityScope[id],
         spacerequired: state.activitySpace[id].required,
