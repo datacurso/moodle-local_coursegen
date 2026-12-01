@@ -46,7 +46,8 @@ final class teacher_space_file_mode_test extends \advanced_testcase {
         $modes = array_column(teacher_space_options::decode($json), 'mode', 'modname');
         $cleaned = array_column(json_decode(teacher_space_options::clean($json), true), 'mode', 'modname');
 
-        $expected = ['resource' => 'choice', 'h5pactivity' => 'ai', 'label' => 'ai', 'page' => 'ai'];
+        // In a space where the teacher picks one, an activity of the AI is one the teacher adds ("teacher_ai").
+        $expected = ['resource' => 'choice', 'h5pactivity' => 'teacher_ai', 'label' => 'teacher_ai', 'page' => 'teacher_ai'];
         $this->assertSame($expected, $modes);
         $this->assertSame($expected, $cleaned);
     }

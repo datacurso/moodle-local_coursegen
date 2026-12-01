@@ -349,6 +349,12 @@ trait get_template_structure_rows {
      */
     private static function choice_space_row(template_space $space, array $options, $output): array {
         $choices = [];
+        $selection = teacher_space_options::selection_of($space->get('options'));
+        $required = (int) $space->get('required') === 1;
+        if ($selection === teacher_space_options::SELECTION_EACH) {
+            // Where the teacher decides on each, the space asks for something when one of its activities is required.
+            $required = in_array(true, array_column($options, 'required'), true);
+        }
         foreach ($options as $option) {
             $modname = $option['modname'];
             $choices[] = [
@@ -356,6 +362,9 @@ trait get_template_structure_rows {
                 'title' => get_string('modulename', 'mod_' . $modname),
                 'name' => format_string($option['name']),
                 'mode' => $option['mode'],
+                'required' => $option['required'],
+                'instructionrequired' => $option['teacherinstruction'] === teacher_space_options::INSTRUCTION_REQUIRED,
+                'hint' => format_string($option['teacherhint']),
                 'instruction' => format_string($option['instruction']),
                 'iconhtml' => $output->image_icon('monologo', $modname, 'mod_' . $modname, ['class' => 'icon activityicon']),
             ];
@@ -377,8 +386,10 @@ trait get_template_structure_rows {
             'isspace' => true,
             'spacekind' => 'choice',
             'spaceinstruction' => get_string('courseai_template_choice_space_hint', 'local_coursegen', $titles),
-            'spacerequired' => (int) $space->get('required') === 1,
+            'spacerequired' => $required,
             'spaceoptions' => json_encode($choices, JSON_UNESCAPED_UNICODE),
+            // "one": the teacher picks one activity; "each": the teacher decides on each one.
+            'spaceselection' => $selection,
             // Where the file goes when the teacher picks the File they upload among the options.
             'spacecmid' => teacher_space_choices::cmid_of($space),
         ];

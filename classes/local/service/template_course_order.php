@@ -45,7 +45,8 @@ final class template_course_order {
      * @param array $payloadactivities Every activity entry of the result, kept ones included.
      * @param array $generatedcms Activity key (generated_activity_key) => created cmid, for the generated activities.
      * @param array $keptcms Base course cmid => created cmid, for the copied kept activities.
-     * @param array $spacecms Space uid => created cmid, for the activities the teacher brought to the spaces.
+     * @param array $spacecms Space uid => created cmid (or cmids, in order, for a space where the teacher added several),
+     *     for the activities the teacher brought to the spaces.
      * @param template_section_map|null $sectionmap Where each section of the template went in the new course;
      *     null when the sections are the template's own.
      */
@@ -159,22 +160,24 @@ final class template_course_order {
         $cmids = [];
         foreach ($rows as $row) {
             $cmid = self::row_cmid($row, $createdbyuid, $keptcms);
-            if ($cmid !== null) {
-                $cmids[] = $cmid;
+            // A space where the teacher added several activities stands for all of them, in their order.
+            foreach ((array) $cmid as $one) {
+                $cmids[] = (int) $one;
             }
         }
         return $cmids;
     }
 
     /**
-     * The cmid of the new course that one row stands for, or null when there is none.
+     * The cmid of the new course that one row stands for (the cmids of a space where the teacher added several), or null
+     * when there is none.
      *
      * @param array $row
      * @param array $createdbyuid
      * @param array $keptcms
-     * @return int|null
+     * @return int|int[]|null
      */
-    private static function row_cmid(array $row, array $createdbyuid, array $keptcms): ?int {
+    private static function row_cmid(array $row, array $createdbyuid, array $keptcms): int|array|null {
         $virtual = [template_instance_layout::TYPE_INSTANCE, template_instance_layout::TYPE_SPACE];
         if (in_array($row['type'], $virtual, true)) {
             $uid = (string) $row['record']->get('uid');

@@ -150,6 +150,10 @@ export const applyStructureResponse = (state, data) => {
             // File of mode "choice" is uploaded or left to the AI, as the teacher decides: spacechoice keeps the result.
             spaceoptions: parseOptions(activity.spaceoptions),
             spacechoice: null,
+            // "one": the teacher picks one activity (spacechoice); "each": they decide on each one, and spacechoices
+            // keeps every one added (spacechoice is the first of them).
+            spaceselection: activity.spaceselection === 'each' ? 'each' : 'one',
+            spacechoices: [],
         })),
     }));
 };
@@ -359,6 +363,13 @@ export const clearSpaceActivity = (state, sectionIndex, activityIndex) => {
  * @returns {boolean}
  */
 export const isSpaceFilled = (activity) => {
+    if (activity.spacekind === 'choice' && activity.spaceselection === 'each') {
+        // Every required activity added, and the File, when the teacher picked to upload it, with its file.
+        const added = activity.spacechoices.map((choice) => choice.modname);
+        const missing = activity.spaceoptions.some((option) => option.required && !added.includes(option.modname));
+        const upload = activity.spacechoices.some((choice) => choice.mode === 'teacher');
+        return added.length > 0 && !missing && (!upload || !!activity.spacefile);
+    }
     if (activity.spacechoice) {
         // The File the teacher picked to upload counts once its file is there.
         return activity.spacechoice.mode !== 'teacher' || !!activity.spacefile;
@@ -387,7 +398,8 @@ const parseOptions = (json) => {
  * @param {Object} state
  * @param {number} sectionIndex
  * @param {number} activityIndex
- * @param {Object|null} choice {modname, title, instruction}, or null to empty the space.
+ * @param {Object|Object[]|null} choice {modname, title, instruction, mode}, every one added where the teacher decides
+ *     on each, or null to empty the space.
  * @returns {boolean} Whether the row is a space of that kind.
  */
 export const setSpaceChoice = (state, sectionIndex, activityIndex, choice) => {
@@ -395,7 +407,9 @@ export const setSpaceChoice = (state, sectionIndex, activityIndex, choice) => {
     if (!activity || activity.spacekind !== 'choice') {
         return false;
     }
-    activity.spacechoice = choice;
+    const choices = Array.isArray(choice) ? choice : [choice].filter(Boolean);
+    activity.spacechoices = choices;
+    activity.spacechoice = choices[0] || null;
     return true;
 };
 
@@ -406,14 +420,14 @@ export const setSpaceChoice = (state, sectionIndex, activityIndex, choice) => {
  * @returns {Object[]} Each {uid, modname, instruction, mode}.
  */
 export const pickedSpaceChoices = (state) => allActivities(state)
-    .filter((activity) => activity.spacekind === 'choice' && activity.spacechoice)
-    .map((activity) => ({
+    .filter((activity) => activity.spacekind === 'choice')
+    .flatMap((activity) => activity.spacechoices.map((choice) => ({
         uid: activity.id,
-        modname: activity.spacechoice.modname,
-        instruction: activity.spacechoice.instruction || '',
+        modname: choice.modname,
+        instruction: choice.instruction || '',
         // What the teacher did with the File: "teacher" (uploaded it) or "ai"; never the "choice" of the option.
-        mode: activity.spacechoice.mode === 'teacher' ? 'teacher' : 'ai',
-    }));
+        mode: choice.mode === 'teacher' ? 'teacher' : 'ai',
+    })));
 
 /**
  * Whether a required space is still without its file or its activity.

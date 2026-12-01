@@ -232,21 +232,34 @@ class finish_template_generation extends external_api {
         self::place_space_files($session, $selection, $keptcms);
         $spacecms = self::place_space_activities($session, $templateid, $courseid);
         // The places where the teacher uploaded a file get a File resource with it, in their place.
+        $uploadedcms = [];
         if ($templateid !== null && $templateid > 0) {
-            $spacecms += upload_spaces::create_resources((int) $templateid, $courseid, $selection);
+            $uploadedcms = upload_spaces::create_resources((int) $templateid, $courseid, $selection);
         }
         $generatedcms = $created['generatedcms'] ?? [];
-        // The activities the teacher added in the spaces were generated: they go in the place of their space.
+        // The activities the teacher added in the spaces (generated, or the File they uploaded) go in the place of their
+        // space, in the order the space lists them.
         $keybycmid = [];
         foreach ($generatedactivities as $activity) {
             $keybycmid[(int) ($activity['cmid'] ?? 0)] = generated_activity_key::of($activity);
         }
-        foreach (teacher_space_choices::spaces_of((int) $templateid) as $uid => $space) {
-            $key = $keybycmid[teacher_space_choices::cmid_of($space)] ?? '';
-            if (isset($generatedcms[$key])) {
-                $spacecms[$uid] = (int) $generatedcms[$key];
+        $choicespaces = teacher_space_choices::spaces_of((int) $templateid);
+        foreach ($choicespaces as $uid => $space) {
+            $cms = [];
+            foreach (teacher_space_choices::option_cmids($space) as $modname => $cmid) {
+                $key = $keybycmid[$cmid] ?? '';
+                if (isset($generatedcms[$key])) {
+                    $cms[] = (int) $generatedcms[$key];
+                } else if ($modname === upload_spaces::MODNAME && isset($uploadedcms[$uid])) {
+                    $cms[] = (int) $uploadedcms[$uid];
+                }
+            }
+            if ($cms) {
+                $spacecms[$uid] = count($cms) === 1 ? $cms[0] : $cms;
             }
         }
+        // The upload spaces of the earlier kind (a File alone the teacher uploads).
+        $spacecms += array_diff_key($uploadedcms, $choicespaces);
         $report('arrange');
         self::arrange_course($templateid, $courseid, $generatedactivities, $generatedcms, $keptcms, $sectionmap, $spacecms, $clonecms);
         $storedsections = json_decode((string) $session->get('coursedata'), true)['payload']['sections_info'] ?? [];

@@ -44,6 +44,10 @@ const FILENAME = '[data-region="local_coursegen/template/space-choice-filename"]
 const FILE_INSTRUCTION = '[data-region="local_coursegen/template/space-choice-file-instruction"]';
 const HOW_GROUP = '[data-region="local_coursegen/template/space-choice-how-group"]';
 const HOW = '[data-region="local_coursegen/template/space-choice-how"]';
+const HINT = '[data-region="local_coursegen/template/space-choice-hint"]';
+const OWN_LABEL = '[data-region="local_coursegen/template/space-choice-own-label"]';
+const EACH_OPTION = '[data-region="local_coursegen/template/space-each-option"]';
+const EACH = (name) => `[data-region="local_coursegen/template/space-each-${name}"]`;
 
 /**
  * What the teacher does with the picked option: "teacher" (upload the file) or "ai".
@@ -61,6 +65,141 @@ const resolvedMode = (root, picked) => {
 };
 
 /**
+ * The file picker of the spaces, calling back with the file the teacher picked.
+ *
+ * @param {Function} onPicked Called with (filename, draftitemid).
+ */
+const uploadFile = (onPicked) => showFilePicker({
+    state: {},
+    CourseaiRepository: {initFilepicker},
+    Notification,
+    YUI,
+    texts: {},
+    onPicked,
+});
+
+/**
+ * What the teacher did with one activity of a space where they decide on each: null when it is not added, else
+ * {mode, instruction, complete}.
+ *
+ * @param {HTMLElement} block The activity in the modal.
+ * @param {Object|null} file The file the teacher uploaded in the modal.
+ * @returns {Object|null}
+ */
+const eachState = (block, file) => {
+    const add = block.querySelector(EACH('add'));
+    if (!add || !add.checked) {
+        return null;
+    }
+    const mode = block.dataset.mode;
+    const how = block.querySelector(`${EACH('how')}:checked`)?.value;
+    const uploads = mode === 'teacher' || (mode === 'choice' && how === 'teacher');
+    const instruction = uploads ? '' : (block.querySelector(EACH('instruction'))?.value.trim() || '');
+    const asks = !uploads && block.dataset.asks === '1';
+    const complete = uploads ? !!file : !(asks && instruction === '');
+    return {mode: uploads ? 'teacher' : 'ai', instruction, complete};
+};
+
+/**
+ * Open the modal of a space where the teacher decides on each activity, and keep every one they add.
+ *
+ * @param {Object} tplState
+ * @param {number} sectionIndex
+ * @param {number} activityIndex
+ * @param {Function} onChange Called after the space changed, to draw it again; may return a promise.
+ * @returns {Promise<void>}
+ */
+const pickEachChoices = async(tplState, sectionIndex, activityIndex, onChange) => {
+    const row = tplState.sections[sectionIndex].activities[activityIndex];
+    const before = {};
+    (row.spacechoices || []).forEach((choice) => {
+        before[choice.modname] = choice;
+    });
+    const modal = await ModalSaveCancel.create({
+        title: getString('courseai_template_each_space_title', 'local_coursegen'),
+        body: Templates.render('local_coursegen/courseai_space_each_modal_body', {
+            options: row.spaceoptions.map((option) => ({
+                ...option,
+                always: option.mode === 'ai',
+                uploadable: option.mode === 'teacher' || option.mode === 'choice',
+                choice: option.mode === 'choice',
+                added: !!before[option.modname] || !!option.required,
+                own: before[option.modname]?.instruction || '',
+                howai: before[option.modname]?.mode === 'ai',
+            })),
+        }),
+        buttons: {save: getString('savechanges', 'core')},
+        large: true,
+        removeOnClose: true,
+    });
+    const root = modal.getRoot()[0];
+    let file = row.spacefile ? {...row.spacefile} : null;
+    const refresh = () => {
+        let ready = true;
+        root.querySelectorAll(EACH_OPTION).forEach((block) => {
+            const state = eachState(block, file);
+            const body = block.querySelector(EACH('body'));
+            if (!body) {
+                return;
+            }
+            body.hidden = state === null;
+            const uploads = state?.mode === 'teacher';
+            const upload = block.querySelector(EACH('upload'));
+            if (upload) {
+                upload.hidden = !uploads;
+            }
+            block.querySelector(EACH('own-group')).hidden = uploads;
+            ready = ready && (state === null || state.complete);
+        });
+        const button = root.querySelector(EACH('upload-button'));
+        if (button) {
+            button.textContent = file ? button.dataset.labelReplace : button.dataset.labelUpload;
+            const name = root.querySelector(EACH('filename'));
+            name.textContent = file ? file.filename : name.dataset.empty;
+        }
+        const save = modal.getRoot()[0].querySelector('[data-action="save"]');
+        if (save) {
+            save.disabled = !ready;
+        }
+    };
+    modal.getRoot().on(ModalEvents.bodyRendered, () => {
+        root.addEventListener('change', refresh);
+        root.addEventListener('input', refresh);
+        root.querySelector(EACH('upload-button'))?.addEventListener('click', () => uploadFile((filename, draftitemid) => {
+            file = {filename, draftitemid};
+            refresh();
+        }));
+        refresh();
+    });
+    modal.getRoot().on(ModalEvents.save, async(event) => {
+        const choices = [];
+        let complete = true;
+        root.querySelectorAll(EACH_OPTION).forEach((block) => {
+            const state = eachState(block, file);
+            if (state === null) {
+                return;
+            }
+            complete = complete && state.complete;
+            const option = row.spaceoptions.find((entry) => entry.modname === block.dataset.modname);
+            choices.push({modname: option.modname, title: option.title, instruction: state.instruction, mode: state.mode});
+        });
+        if (!complete) {
+            event.preventDefault();
+            return;
+        }
+        if (choices.some((choice) => choice.mode === 'teacher')) {
+            setSpaceFile(tplState, sectionIndex, activityIndex, file.filename, file.draftitemid);
+        } else {
+            clearSpaceFile(tplState, sectionIndex, activityIndex);
+        }
+        if (setSpaceChoice(tplState, sectionIndex, activityIndex, choices)) {
+            await onChange();
+        }
+    });
+    modal.show();
+};
+
+/**
  * Open the modal of a space and keep the activity the teacher adds.
  *
  * @param {Object} tplState
@@ -75,6 +214,10 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
     }
     const row = tplState.sections[sectionIndex]?.activities[activityIndex];
     if (!row || row.spacekind !== 'choice') {
+        return;
+    }
+    if (row.spaceselection === 'each') {
+        await pickEachChoices(tplState, sectionIndex, activityIndex, onChange);
         return;
     }
     const chosen = row.spacechoice?.modname || (row.spaceoptions.length === 1 ? row.spaceoptions[0].modname : '');
@@ -114,9 +257,18 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         const note = root[0].querySelector(FILE_INSTRUCTION);
         note.textContent = instruction;
         note.hidden = instruction === '';
+        // What the admin tells the teacher, and whether their instruction is required.
+        const hint = String(picked?.dataset.hint || '').trim();
+        root[0].querySelector(HINT).textContent = hint;
+        root[0].querySelector(HINT).hidden = hint === '' || picked?.dataset.mode === 'teacher';
+        const asks = !uploads && picked?.dataset.asks === '1';
+        const label = root[0].querySelector(OWN_LABEL);
+        label.textContent = asks ? label.dataset.required : label.dataset.optional;
+        const own = root[0].querySelector(OWN);
+        own.required = asks;
         const save = root[0].querySelector('[data-action="save"]');
         if (save) {
-            save.disabled = !picked || (uploads && !file);
+            save.disabled = !picked || (uploads && !file) || (asks && own.value.trim() === '');
         }
     };
     const showFile = () => {
@@ -126,19 +278,13 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         name.textContent = file ? file.filename : name.dataset.empty;
         refresh();
     };
-    const upload = () => showFilePicker({
-        state: {},
-        CourseaiRepository: {initFilepicker},
-        Notification,
-        YUI,
-        texts: {},
-        onPicked: (filename, draftitemid) => {
-            file = {filename, draftitemid};
-            showFile();
-        },
+    const upload = () => uploadFile((filename, draftitemid) => {
+        file = {filename, draftitemid};
+        showFile();
     });
     root.on(ModalEvents.bodyRendered, () => {
         root[0].querySelectorAll(`${OPTION}, ${HOW}`).forEach((radio) => radio.addEventListener('change', refresh));
+        root[0].querySelector(OWN).addEventListener('input', refresh);
         root[0].querySelector(UPLOAD_BUTTON).addEventListener('click', upload);
         refresh();
     });
@@ -155,6 +301,10 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
             return;
         }
         const instruction = mode === 'teacher' ? '' : root[0].querySelector(OWN)?.value.trim() || '';
+        if (mode === 'ai' && picked.dataset.asks === '1' && instruction === '') {
+            event.preventDefault();
+            return;
+        }
         if (mode === 'teacher') {
             setSpaceFile(tplState, sectionIndex, activityIndex, file.filename, file.draftitemid);
         } else {

@@ -189,17 +189,20 @@ final class template_config_transfer_test extends \advanced_testcase {
     }
 
     /**
-     * A File the teacher decides on (upload it or let the AI create it) keeps that mode through an export and an import.
+     * The selection of a space and every rule of its activities (mode, required, instruction, hint) travel with the template.
      */
     public function test_the_choice_mode_of_a_file_travels_with_the_template(): void {
         global $DB;
 
         [$course, $templateid] = $this->create_template();
         $sectionid = (int) get_fast_modinfo($course)->get_section_info(1)->id;
-        $options = json_encode([
-            ['modname' => 'resource', 'instruction' => 'One page with the goals', 'name' => '', 'mode' => 'choice'],
-            ['modname' => 'h5pactivity', 'instruction' => 'A short interactive task', 'name' => '', 'mode' => 'ai'],
-        ]);
+        $options = json_encode(['selection' => 'each', 'options' => [
+            ['modname' => 'resource', 'instruction' => 'One page with the goals', 'name' => '', 'mode' => 'choice',
+                'required' => false, 'teacherinstruction' => 'optional', 'teacherhint' => 'Upload the goals'],
+            ['modname' => 'h5pactivity', 'instruction' => 'A short interactive task', 'name' => '', 'mode' => 'teacher_ai',
+                'required' => true, 'teacherinstruction' => 'required', 'teacherhint' => 'Say the topic'],
+            ['modname' => 'label', 'instruction' => 'A welcome', 'name' => '', 'mode' => 'ai'],
+        ]]);
         template_persistence_service::save_sections($templateid, [[
             'sectionid' => $sectionid,
             'sectionnum' => 1,
@@ -218,8 +221,13 @@ final class template_config_transfer_test extends \advanced_testcase {
 
         $this->assertTrue($result['ok']);
         $stored = $DB->get_field('local_coursegen_tpl_space', 'options', ['templateid' => $templateid]);
-        $modes = array_column(teacher_space_options::decode($stored), 'mode', 'modname');
-        $this->assertSame(['resource' => 'choice', 'h5pactivity' => 'ai'], $modes);
+        $options = teacher_space_options::decode($stored);
+        $this->assertSame('each', teacher_space_options::selection_of($stored));
+        $this->assertSame(['resource' => 'choice', 'h5pactivity' => 'teacher_ai', 'label' => 'ai'],
+            array_column($options, 'mode', 'modname'));
+        $this->assertSame([false, true, false], array_column($options, 'required'));
+        $this->assertSame(['optional', 'required', 'optional'], array_column($options, 'teacherinstruction'));
+        $this->assertSame(['Upload the goals', 'Say the topic', ''], array_column($options, 'teacherhint'));
     }
 
     /**

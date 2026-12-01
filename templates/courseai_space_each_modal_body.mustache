@@ -1,0 +1,103 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_coursegen/courseai_space_each_modal_body
+
+    The body of the modal of a space where the teacher decides on each activity: every activity the admin allowed
+    there, each one added or not (a required one always is), with what the admin tells the teacher, the teacher's
+    instruction (required when the admin asks for it) and, for a File, its upload. An activity the AI always creates
+    is only listed.
+
+    Data attributes required for JS:
+    * data-region="local_coursegen/template/space-each-option" on each activity (data-modname, data-mode,
+      data-required, data-asks: 1 when the instruction is required).
+    * data-region="local_coursegen/template/space-each-add" on the box that adds it, and "space-each-body" on its fields.
+    * data-region="local_coursegen/template/space-each-how" (radios teacher or ai) for a File the teacher decides on.
+    * data-region="local_coursegen/template/space-each-upload" with "space-each-upload-button" and
+      "space-each-filename"; data-region="local_coursegen/template/space-each-own-group" with "space-each-instruction".
+
+    Context variables required for this template:
+    * uniqid string - Unique id of this render.
+    * options array - Each: modname, title, name, mode, iconhtml (core markup), instruction (the admin's), hint,
+      always bool (the AI always creates it), required bool, instructionrequired bool, added bool, own string (what
+      the teacher wrote before), uploadable bool (teacher or choice), choice bool, howai bool.
+    * hasfile bool, filename string - The file the teacher uploaded before, when there is one.
+
+    Example context (json):
+    {
+        "options": [{"modname": "h5pactivity", "title": "H5P", "name": "", "mode": "teacher_ai", "iconhtml": "",
+            "instruction": "A short task", "hint": "Say the topic", "always": false, "required": true,
+            "instructionrequired": true, "added": true, "own": "", "uploadable": false, "choice": false,
+            "howai": false}],
+        "hasfile": false,
+        "filename": ""
+    }
+}}
+{{#options}}
+<div class="border rounded p-3 mb-3" data-region="local_coursegen/template/space-each-option" data-modname="{{modname}}"
+     data-mode="{{mode}}" data-required="{{#required}}1{{/required}}{{^required}}0{{/required}}"
+     data-asks="{{#instructionrequired}}1{{/instructionrequired}}{{^instructionrequired}}0{{/instructionrequired}}">
+    <div class="d-flex align-items-center flex-wrap">
+        {{! The icon is markup built by Moodle core (image_icon), printed with triple braces as core does. }}
+        <span class="mr-2">{{{iconhtml}}}</span><strong>{{title}}</strong>{{#name}}<span class="ml-1">· {{name}}</span>{{/name}}
+        {{#required}}<span class="badge badge-warning ml-2">{{#str}} courseai_template_space_required, local_coursegen {{/str}}</span>{{/required}}
+        {{#always}}<span class="badge badge-info ml-2">{{#str}} courseai_template_each_space_always, local_coursegen {{/str}}</span>{{/always}}
+        {{^always}}
+        <div class="form-check ml-auto">
+            <input class="form-check-input" type="checkbox" id="{{uniqid}}-{{modname}}-add"
+                   data-region="local_coursegen/template/space-each-add"{{#added}} checked{{/added}}{{#required}} checked disabled{{/required}}>
+            <label class="form-check-label" for="{{uniqid}}-{{modname}}-add">{{#str}} courseai_template_each_space_add, local_coursegen {{/str}}</label>
+        </div>
+        {{/always}}
+    </div>
+    {{#instruction}}<p class="text-muted small mb-0 mt-1">{{instruction}}</p>{{/instruction}}
+    {{^always}}
+    <div class="mt-2" data-region="local_coursegen/template/space-each-body" hidden>
+        {{#hint}}<p class="mb-2"><strong>{{hint}}</strong></p>{{/hint}}
+        {{#choice}}
+        <fieldset class="mb-2">
+            <legend class="h6">{{#str}} courseai_template_choice_space_file_how, local_coursegen {{/str}}</legend>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="{{uniqid}}-{{modname}}-how" id="{{uniqid}}-{{modname}}-how-teacher"
+                       value="teacher" data-region="local_coursegen/template/space-each-how"{{^howai}} checked{{/howai}}>
+                <label class="form-check-label" for="{{uniqid}}-{{modname}}-how-teacher">{{#str}} courseai_template_choice_space_file_upload, local_coursegen {{/str}}</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="{{uniqid}}-{{modname}}-how" id="{{uniqid}}-{{modname}}-how-ai"
+                       value="ai" data-region="local_coursegen/template/space-each-how"{{#howai}} checked{{/howai}}>
+                <label class="form-check-label" for="{{uniqid}}-{{modname}}-how-ai">{{#str}} courseai_template_choice_space_file_ai, local_coursegen {{/str}}</label>
+            </div>
+        </fieldset>
+        {{/choice}}
+        {{#uploadable}}
+        <div class="d-flex flex-wrap align-items-center mb-2" data-region="local_coursegen/template/space-each-upload">
+            <button type="button" class="btn btn-outline-secondary mr-3" data-region="local_coursegen/template/space-each-upload-button"
+                    data-label-upload="{{#str}} courseai_template_space_upload, local_coursegen {{/str}}"
+                    data-label-replace="{{#str}} courseai_template_choice_space_file_replace, local_coursegen {{/str}}">{{#str}} courseai_template_space_upload, local_coursegen {{/str}}</button>
+            <span class="text-muted" data-region="local_coursegen/template/space-each-filename"
+                  data-empty="{{#str}} courseai_template_choice_space_file_none, local_coursegen {{/str}}">{{#str}} courseai_template_choice_space_file_none, local_coursegen {{/str}}</span>
+        </div>
+        {{/uploadable}}
+        <div class="form-group mb-0" data-region="local_coursegen/template/space-each-own-group">
+            <label for="{{uniqid}}-{{modname}}-own">{{#instructionrequired}}{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}{{/instructionrequired}}{{^instructionrequired}}{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}{{/instructionrequired}}</label>
+            <textarea class="form-control" id="{{uniqid}}-{{modname}}-own" rows="2" data-region="local_coursegen/template/space-each-instruction"
+                      {{#instructionrequired}}required {{/instructionrequired}}placeholder="{{#str}} courseai_template_choice_space_own_placeholder, local_coursegen {{/str}}">{{own}}</textarea>
+        </div>
+    </div>
+    {{/always}}
+</div>
+{{/options}}

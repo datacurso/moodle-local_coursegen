@@ -27,6 +27,8 @@
       "space-choice-upload-button", "space-choice-filename" and "space-choice-file-instruction", the admin's
       instruction above the button) on what shows instead when the option is a File the
       teacher uploads: the upload of the file, right in the modal.
+    * data-region="local_coursegen/template/space-choice-hint" (what the admin tells the teacher) and
+      "space-choice-own-label" (data-optional, data-required) above the teacher's instruction.
     * data-region="local_coursegen/template/space-choice-how-group" around the radios
       "space-choice-how" (teacher or ai) shown when the option is a File the teacher decides on (mode "choice").
 
@@ -34,7 +36,7 @@
     * uniqid string - Unique id of this render.
     * options array - Each: modname string, title string, name string (the admin's, may be empty), mode string (ai,
       teacher or choice), uploads bool (a File the teacher uploads), iconhtml string (core markup), instruction string
-      (the admin's), checked bool.
+      (the admin's), hint string (what the admin tells the teacher), instructionrequired bool, checked bool.
     * howai bool - The teacher left the File of mode "choice" to the AI before (else their own file comes first).
     * instruction string - What the teacher wrote before; may be empty.
     * hasfile bool, filename string - The file the teacher uploaded before, when there is one.
@@ -55,6 +57,7 @@
     <div class="form-check py-1">
         <input class="form-check-input" type="radio" name="{{uniqid}}-choice" id="{{uniqid}}-{{modname}}" value="{{modname}}"
                data-uploads="{{#uploads}}1{{/uploads}}{{^uploads}}0{{/uploads}}" data-mode="{{mode}}" data-instruction="{{instruction}}"
+               data-hint="{{hint}}" data-asks="{{#instructionrequired}}1{{/instructionrequired}}{{^instructionrequired}}0{{/instructionrequired}}"
                data-region="local_coursegen/template/space-choice-option"{{#checked}} checked{{/checked}}>
         {{! The icon is markup built by Moodle core (image_icon), printed with triple braces as core does. }}
         <label class="form-check-label" for="{{uniqid}}-{{modname}}">
@@ -79,6 +82,7 @@
         <label class="form-check-label" for="{{uniqid}}-how-ai">{{#str}} courseai_template_choice_space_file_ai, local_coursegen {{/str}}</label>
     </div>
 </fieldset>
+<p class="mb-2 font-weight-bold" data-region="local_coursegen/template/space-choice-hint" hidden></p>
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-upload" hidden>
     <p class="mb-2" data-region="local_coursegen/template/space-choice-file-instruction" hidden></p>
     <div class="d-flex flex-wrap align-items-center">
@@ -90,7 +94,9 @@
     </div>
 </div>
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-own-group">
-    <label for="{{uniqid}}-own">{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}</label>
+    <label for="{{uniqid}}-own" data-region="local_coursegen/template/space-choice-own-label"
+           data-optional="{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}"
+           data-required="{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}">{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}</label>
     <textarea class="form-control" id="{{uniqid}}-own" rows="3" data-region="local_coursegen/template/space-choice-instruction"
               placeholder="{{#str}} courseai_template_choice_space_own_placeholder, local_coursegen {{/str}}">{{instruction}}</textarea>
 </div>

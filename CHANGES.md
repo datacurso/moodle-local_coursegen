@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120103
+
+### Added
+- **The author sets, for each activity of a space, how the teacher takes part**  
+  Each activity of a space now has its behaviour: «The AI creates it» (always created, without the teacher, as before), the new «The AI creates it and the teacher decides», and for a File «The teacher uploads it» and «The teacher chooses». When the teacher takes part, the author also says whether the teacher must add the activity, whether they must write their instruction, and a note shown to the teacher next to their instruction or the upload; the author's instruction for the AI is added to the teacher's. A space with several activities is either «The teacher picks one» (as before) or the new «The teacher decides on each», where every activity is added or skipped on its own, each with its own rules, and the ones the AI always creates are added without the teacher. At course creation the teacher sees exactly that, and the course cannot be generated while a required activity or a required instruction is missing; the server checks the same rules. Every rule is kept when a template is exported and imported.
+
+### Changed
+- One activity of the AI added from «Add activity or space» is again an activity the AI always creates, without the teacher, as before 2026120102. Spaces saved before keep their behaviour: a space with several activities is one where the teacher picks one, with an optional instruction.
+
 ## [2.0.16] - 2026120102
 
 ### Changed

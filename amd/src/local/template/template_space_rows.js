@@ -34,6 +34,7 @@ import {
 } from 'local_coursegen/local/template/template_instance_rows';
 import {openSpaceModal} from 'local_coursegen/local/template/template_space_modal';
 import {pickSpace} from 'local_coursegen/local/template/template_space_picker';
+import {storedOptions} from 'local_coursegen/local/template/template_space_picker_form';
 import {closeInstanceMenu} from 'local_coursegen/local/template/template_instance_menu';
 import {get_string as getString} from 'core/str';
 import {prefetchStrings} from 'core/prefetch';
@@ -105,7 +106,7 @@ const hasLeadingGap = (beforeEl) => {
  *
  * @param {HTMLElement} tbody The section's table body.
  * @param {HTMLElement} beforeEl The row-gap or add-row the trigger belongs to.
- * @param {Object} space {modname, name, icon, required, instruction}
+ * @param {Object} space {modname, name, icon, required, instruction, options, selection}
  * @returns {Promise<HTMLElement>} The new space row.
  */
 export const insertSpaceRow = async(tbody, beforeEl, space) => {
@@ -127,7 +128,7 @@ export const insertSpaceRow = async(tbody, beforeEl, space) => {
         badge,
         instruction: space.instruction,
         hasinstruction: space.instruction !== '',
-        options: space.options ? JSON.stringify(space.options) : '',
+        options: space.options ? JSON.stringify(storedOptions(space.options, space.selection)) : '',
         ismulti: !!space.options,
     };
     const fragment = await renderRowFragment('local_coursegen/template_space_row', context);
@@ -255,6 +256,7 @@ const addSpaceAt = async(item, state, markDirty) => {
             required: result.required,
             instruction: '',
             options: result.options,
+            selection: result.selection,
         });
         markDirty();
         return;
@@ -347,6 +349,7 @@ const editUploadSpace = async(row, markDirty, instruction) => {
             required: result.required,
             instruction: '',
             options: result.options,
+            selection: result.selection,
         });
         markDirty();
     } else {
@@ -379,7 +382,7 @@ const editGeneratedRow = async(row, markDirty) => {
         required: true,
     };
     const result = await pickSpace({
-        courseId: editContext.courseId, supportedTypes: editContext.supportedTypes, preset, generated: true,
+        courseId: editContext.courseId, supportedTypes: editContext.supportedTypes, preset,
     });
     if (result === null) {
         return;
@@ -395,6 +398,7 @@ const editGeneratedRow = async(row, markDirty) => {
                 required: result.required,
                 instruction: '',
                 options: result.options,
+            selection: result.selection,
             });
             markDirty();
         } else {
