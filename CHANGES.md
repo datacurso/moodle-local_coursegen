@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120123
+
+### Fixed
+- **Scrolling up in the thread while it streams is no longer pulled back down**  
+  Every new entry of the thread (and the working indicator) scrolled the left panel to the bottom, so while a generation streamed it was impossible to scroll up and read what had been told. The thread now follows new entries only while the reader is at its bottom; scrolling back down follows again.
+- **A failed activity is explained in plain words**  
+  The thread of a template generation showed the service's internal error (for example `TemplateSourceError: label ... has no placeholder`). It now says why in the person's language: the activity of the template has no space for the AI to write, no fitting YouTube video was found, the AI provider did not answer, the AI answer did not follow the structure of the activity, or an unexpected error.
+- **What happens to each activity no longer looks like a step of the generation**  
+  The plan, retries and failures of each activity are small notes under the step that runs; the step keeps its turning marker, and a failure no longer shows as the step in progress.
+
 ## [2.0.16] - 2026120122
 
 ### Changed

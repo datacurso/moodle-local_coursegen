@@ -107,12 +107,13 @@ const getLog = () => {
  * @param {string} message
  * @param {boolean} [markdown] Whether to render the message as Markdown.
  * @param {number} [createdAt] When it happened, in ms since epoch; now when absent.
+ * @param {boolean} [isNote] Whether it is a note about one activity rather than a step of the run.
  */
-export const turn = (actor, kind, message, markdown = false, createdAt = Date.now()) => {
+export const turn = (actor, kind, message, markdown = false, createdAt = Date.now(), isNote = false) => {
     if (!String(message || '').trim()) {
         return;
     }
-    getLog().add({actor, kind, message, markdown, createdAt});
+    getLog().add({actor, kind, message, markdown, createdAt, note: isNote});
 };
 
 /**
