@@ -29,6 +29,15 @@ class template extends persistent {
     /** Table name for the persistent. */
     const TABLE = 'local_coursegen_template';
 
+    /** Instruction mode: nothing is tied to the template. */
+    const INSTRUCTION_MODE_NONE = '';
+
+    /** Instruction mode: a system instruction is tied to the template. */
+    const INSTRUCTION_MODE_SYSTEM = 'system';
+
+    /** Instruction mode: the template holds its own general instruction. */
+    const INSTRUCTION_MODE_GENERAL = 'general';
+
     /**
      * Return the definition of the properties of this model.
      *
@@ -79,6 +88,36 @@ class template extends persistent {
             'visible' => [
                 'type' => PARAM_BOOL,
                 'default' => 1,
+            ],
+            // How the template brings an instruction to every generation made from it.
+            'instructionmode' => [
+                'type' => PARAM_ALPHA,
+                'default' => self::INSTRUCTION_MODE_NONE,
+                'choices' => [
+                    self::INSTRUCTION_MODE_NONE,
+                    self::INSTRUCTION_MODE_SYSTEM,
+                    self::INSTRUCTION_MODE_GENERAL,
+                ],
+            ],
+            // The system instruction tied to the template, 0 unless the mode is system.
+            'systeminstructionid' => [
+                'type' => PARAM_INT,
+                'default' => 0,
+            ],
+            // The template's own general instruction, only kept in the general mode.
+            'instruction' => [
+                'type' => PARAM_RAW,
+                'null' => NULL_ALLOWED,
+                'default' => null,
+            ],
+            'instructionformat' => [
+                'type' => PARAM_INT,
+                'default' => FORMAT_HTML,
+            ],
+            // Whether the course creator may change the guideline of a run made from the template.
+            'allowguidelinechange' => [
+                'type' => PARAM_BOOL,
+                'default' => 0,
             ],
         ];
     }

@@ -17,9 +17,11 @@
  * The state of the list of "Add space for an activity": which rows are selected, what opens under each one, the
  * summary in the footer and what the modal saves.
  *
- * Each selected activity keeps its own fields however many are selected: its instruction and its optional name, and,
- * for a File, who provides it (the AI, or the teacher who uploads it: the only type with both). One activity of the AI
- * needs its instruction; among several, each instruction is optional and the teacher chooses one of them.
+ * Each selected activity keeps its own fields however many are selected: how it is provided (the AI alone, the AI with
+ * the teacher who adds it, and for a File the teacher who uploads it or decides), its instruction, its optional name and,
+ * when the teacher takes part, whether they must add it, whether they must write their instruction and what they are
+ * told. One activity the AI always creates needs its instruction. With several, the admin says whether the teacher picks
+ * one or decides on each.
  *
  * @module     local_coursegen/local/template/template_space_picker_form
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -55,7 +57,85 @@ export const selectedRows = (root) => [...root.querySelectorAll(region('option')
 export const setSelected = (row, selected) => {
     row.querySelector(region('toggle')).setAttribute('aria-checked', String(selected));
     row.classList.toggle('is-selected', selected);
-    row.querySelector(region('panel')).hidden = !selected;
+    const config = row.closest(region('steps'))?.dataset.step === 'config';
+    row.querySelector(region('panel')).hidden = !(selected && config);
+};
+
+/**
+ * Put back the fields of a row as a new one has them: an activity taken out of the selection forgets what it said.
+ *
+ * @param {HTMLElement} row
+ */
+export const resetRow = (row) => {
+    ['instruction', 'name', 'hint'].forEach((name) => {
+        row.querySelector(region(name)).value = '';
+    });
+    [['mode', 'ai'], ['option-required', '1'], ['asks', 'optional']].forEach(([name, value]) => {
+        const radio = row.querySelector(`${region(name)}[value="${value}"]`);
+        if (radio) {
+            radio.checked = true;
+        }
+    });
+};
+
+/**
+ * Show one of the two steps of the modal: "list", where the admin selects the activities, or "config", where each
+ * activity selected is a card with its settings, under the settings of the whole space. The values are kept.
+ *
+ * @param {HTMLElement} root The modal.
+ * @param {string} step list or config.
+ */
+export const setStep = (root, step) => {
+    const config = step === 'config';
+    root.querySelector(region('steps')).dataset.step = config ? 'config' : 'list';
+    root.querySelector(region('step-list')).hidden = config;
+    root.querySelector(region('list-tools')).hidden = config;
+    root.querySelector(region('step-config')).hidden = !config;
+    root.querySelector(region('empty')).hidden = true;
+    root.querySelectorAll(region('option')).forEach((row) => {
+        const selected = row.classList.contains('is-selected');
+        if (config) {
+            row.hidden = !selected;
+        }
+        row.querySelector(region('panel')).hidden = !(selected && config);
+        // In the step of the settings a card is not taken out by clicking its name: "Back" is the way.
+        row.querySelector(region('toggle')).disabled = config;
+        row.querySelector(region('info')).hidden = config;
+        if (config) {
+            row.querySelector(region('helptext')).hidden = true;
+        }
+    });
+    root.querySelector('[data-action="back"]').hidden = !config;
+    root.querySelector('[data-action="next"]').hidden = config;
+    root.querySelector('[data-action="save"]').hidden = !config;
+};
+
+/**
+ * The first field that keeps the space from being saved, or null: the instruction of an activity the AI always
+ * creates, which it needs.
+ *
+ * @param {HTMLElement} root The modal.
+ * @returns {HTMLElement|null}
+ */
+export const firstInvalid = (root) => {
+    const row = selectedRows(root).find((entry) => rowMode(entry) === 'ai'
+        && entry.querySelector(region('instruction')).value.trim() === '');
+    return row ? row.querySelector(region('instruction')) : null;
+};
+
+/**
+ * How a row is provided: "ai", "teacher_ai" (the teacher adds it, the AI writes it), and for a File "teacher" (the
+ * teacher uploads it) or "choice" (the teacher decides: upload it or let the AI write it).
+ *
+ * @param {HTMLElement} row
+ * @returns {string}
+ */
+const rowMode = (row) => {
+    const mode = row.querySelector(`${region('mode')}:checked`)?.value || 'ai';
+    if (mode === 'teacher' || mode === 'choice') {
+        return row.dataset.modname === UPLOADABLE ? mode : 'ai';
+    }
+    return mode === 'teacher_ai' ? mode : 'ai';
 };
 
 /**
@@ -64,45 +144,83 @@ export const setSelected = (row, selected) => {
  * @param {HTMLElement} row
  * @returns {boolean}
  */
-const rowUploads = (row) => row.dataset.modname === UPLOADABLE
-    && row.querySelector(`${region('mode')}:checked`)?.value === 'teacher';
+const rowUploads = (row) => rowMode(row) === 'teacher';
 
 /**
- * Whether the one selected row is a File the teacher uploads.
+ * How the teacher chooses among several activities: "one" (picks one) or "each" (decides on each).
  *
- * @param {HTMLElement[]} rows The selected rows.
- * @returns {boolean}
+ * @param {HTMLElement} root The modal.
+ * @returns {string}
  */
-const teacherUploads = (rows) => rows.length === 1 && rowUploads(rows[0]);
+const selectionOf = (root) => (root.querySelector(`${region('selection')}:checked`)?.value === 'each' ? 'each' : 'one');
 
 /**
- * Show in each selected row its own fields: the label and placeholder of its instruction, its name unless the teacher
- * uploads it, and who provides it for a File. Nothing is hidden because another row is selected.
+ * The value of the checked radio of a row's group.
+ *
+ * @param {HTMLElement} row
+ * @param {string} name The region of the radios.
+ * @returns {string}
+ */
+const checkedOf = (row, name) => row.querySelector(`${region(name)}:checked`)?.value || '';
+
+/**
+ * Check the radio of a row's group with a value.
+ *
+ * @param {HTMLElement} element The row or the modal.
+ * @param {string} name The region of the radios.
+ * @param {string} value
+ */
+const checkValue = (element, name, value) => {
+    const radio = element.querySelector(`${region(name)}[value="${value}"]`);
+    if (radio) {
+        radio.checked = true;
+    }
+};
+
+/**
+ * Show in each selected row its own fields. Where the teacher picks one of several, an activity of the AI is one they
+ * pick ("teacher_ai"): "the AI creates it" alone is not offered there. Where the teacher takes part, the admin says
+ * whether they must add it (alone, or where the teacher decides on each), whether they must write their instruction
+ * (when the AI writes it) and what to tell them.
  *
  * @param {HTMLElement[]} rows The selected rows.
  * @param {Object} text The texts of the labels and placeholders.
+ * @param {string} selection one or each.
  */
-const shapePanels = (rows, text) => {
+const shapePanels = (rows, text, selection) => {
     const one = rows.length === 1;
+    const picksOne = !one && selection === 'one';
     rows.forEach((row) => {
-        const uploads = rowUploads(row);
+        const ai = row.querySelector(`${region('mode')}[value="ai"]`);
+        ai.closest('.form-check').hidden = picksOne;
+        if (picksOne && ai.checked) {
+            checkValue(row, 'mode', 'teacher_ai');
+        }
+        const mode = rowMode(row);
         const label = row.querySelector(region('label'));
         const field = row.querySelector(region('instruction'));
-        let kind = 'several';
-        if (uploads) {
+        // The AI alone: the instruction it uses. The teacher who uploads: what to upload. Otherwise the default the
+        // teacher sees written in their field and may change.
+        let kind = 'default';
+        if (mode === 'teacher') {
             kind = 'teacher';
-        } else if (one) {
+        } else if (mode === 'ai') {
             kind = 'single';
         }
         label.textContent = text[kind].label;
+        // Only the help of the label shown: each one explains its own field.
+        row.querySelectorAll(region('label-help')).forEach((help) => {
+            help.hidden = help.dataset.kind !== kind;
+        });
         field.placeholder = text[kind].placeholder;
         field.required = kind === 'single';
-        row.querySelector(region('name-group')).hidden = uploads;
-        const mode = row.querySelector(region('mode-group'));
-        if (mode) {
-            mode.hidden = false;
-            row.querySelector(region('teacher-hint')).hidden = !uploads;
-        }
+        row.querySelector(region('name-group')).hidden = mode === 'teacher';
+        const involved = mode !== 'ai';
+        row.querySelector(region('teacher-group')).hidden = !involved;
+        row.querySelector(region('option-required-group')).hidden = picksOne;
+        const writes = mode === 'teacher_ai' || mode === 'choice';
+        row.querySelector(region('asks-group')).hidden = !writes;
+        row.querySelector(region('hint-group')).hidden = !writes;
     });
 };
 
@@ -110,66 +228,124 @@ const shapePanels = (rows, text) => {
  * Bring the modal up to date with the selection: the panels, the summary, the requirement and Save.
  *
  * @param {HTMLElement} root The modal.
- * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, teacher, several},
- *     badge: {one, many}}.
+ * @param {Object} text {single, default, teacher: {label, placeholder}, summary: {none, ai, teacher, teacherai, choice,
+ *     several, each}, badge: {one, many}}.
  */
 export const refresh = (root, text) => {
     const rows = selectedRows(root);
-    const uploads = teacherUploads(rows);
-    shapePanels(rows, text);
+    const selection = selectionOf(root);
+    shapePanels(rows, text, selection);
+    const mode = rows.length === 1 ? rowMode(rows[0]) : '';
+    const summaries = {ai: text.summary.ai, teacher: text.summary.teacher, ['teacher_ai']: text.summary.teacherai,
+        choice: text.summary.choice};
     let summary = text.summary.none;
     if (rows.length > 1) {
-        summary = text.summary.several;
+        summary = selection === 'each' ? text.summary.each : text.summary.several;
     } else if (rows.length === 1) {
-        summary = uploads ? text.summary.teacher : text.summary.ai;
+        summary = summaries[mode];
     }
     root.querySelector(region('summary')).textContent = summary;
     const badge = root.querySelector(region('badge'));
     badge.hidden = rows.length === 0;
     badge.textContent = rows.length === 1 ? text.badge.one : text.badge.many.replace('{$a}', String(rows.length));
-    root.querySelector(region('required-group')).hidden = !(rows.length > 1 || uploads);
-    // The question says what the teacher does: choose one of the activities, or upload the file.
-    const which = rows.length > 1 ? 'choice' : 'file';
+    root.querySelector(region('selection-group')).hidden = rows.length < 2;
+    // The settings of the whole space, a card at the top of the step of the settings, with several activities.
+    const config = root.querySelector(region('steps')).dataset.step === 'config';
+    root.querySelector(region('space-card')).hidden = !config || rows.length < 2;
+    // Where the teacher picks one of several, whether they must pick one; otherwise each activity says it.
+    root.querySelector(region('required-group')).hidden = !(rows.length > 1 && selection === 'one');
     ['required-label', 'required-desc', 'optional-desc'].forEach((name) => {
         const element = root.querySelector(region(name));
         // Among several, a File the teacher uploads is the one the AI does not create: the line says so.
-        const upload = which === 'choice' && rows.some(rowUploads) && element.dataset.choiceupload;
-        element.textContent = upload || element.dataset[which];
+        const upload = rows.some(rowUploads) && element.dataset.choiceupload;
+        element.textContent = upload || element.dataset.choice;
     });
-    const aiAlone = rows.length === 1 && !uploads;
-    const missing = aiAlone && rows[0].querySelector(region('instruction')).value.trim() === '';
-    root.querySelector('[data-action="save"]').disabled = rows.length === 0 || missing;
+    root.querySelector('[data-action="next"]').disabled = rows.length === 0;
+    root.querySelector('[data-action="save"]').disabled = rows.length === 0;
+};
+
+/**
+ * One selected row, as a space keeps it.
+ *
+ * @param {HTMLElement} row
+ * @returns {Object} {modname, instruction, name, mode, required, teacherinstruction, teacherhint}
+ */
+const optionOf = (row) => {
+    const mode = rowMode(row);
+    const writes = mode === 'teacher_ai' || mode === 'choice';
+    return {
+        modname: row.dataset.modname,
+        instruction: row.querySelector(region('instruction')).value.trim(),
+        name: mode === 'teacher' ? '' : row.querySelector(region('name')).value.trim(),
+        mode,
+        required: mode !== 'ai' && checkedOf(row, 'option-required') === '1',
+        teacherinstruction: writes && checkedOf(row, 'asks') === 'required' ? 'required' : 'optional',
+        teacherhint: writes ? row.querySelector(region('hint')).value.trim() : '',
+    };
+};
+
+/**
+ * What a space keeps in its options: the list, or {selection: "each", options} where the teacher decides on each.
+ *
+ * @param {Object[]} options
+ * @param {string} selection one or each.
+ * @returns {Object[]|Object}
+ */
+export const storedOptions = (options, selection) => (selection === 'each' ? {selection, options} : options);
+
+/**
+ * The options and the selection a space keeps, from its JSON.
+ *
+ * @param {string} json
+ * @returns {{options: Object[], selection: string}}
+ */
+export const parseStoredOptions = (json) => {
+    try {
+        const parsed = JSON.parse(json || '[]');
+        if (Array.isArray(parsed)) {
+            return {options: parsed, selection: 'one'};
+        }
+        const options = Array.isArray(parsed?.options) ? parsed.options : [];
+        return {options, selection: parsed?.selection === 'each' ? 'each' : 'one'};
+    } catch (e) {
+        return {options: [], selection: 'one'};
+    }
 };
 
 /**
  * What the modal says, in the shape the caller inserts.
  *
+ * One activity the AI always creates is that activity ("single", mode ai); a File alone the teacher uploads is a space
+ * of the earlier kind ("single", mode teacher). Anything else is a space of options ("several"): several activities,
+ * or one where the teacher takes part. Its required flag is the space's where the teacher picks one, the activity's
+ * when it is alone, and whether one of them is required where the teacher decides on each.
+ *
  * @param {HTMLElement} root The modal.
  * @param {Object[]} items The chooser items.
- * @returns {Object} {kind: 'single', picked, choice} or {kind: 'several', options, titles, required}; each option
- *     is {modname, instruction, name, mode}.
+ * @returns {Object} {kind: 'single', picked, choice} or {kind: 'several', options, selection, titles, required}.
  */
 export const readPicker = (root, items) => {
     const rows = selectedRows(root);
-    const required = root.querySelector(`${region('required')}:checked`)?.value === '1';
-    const options = rows.map((row) => ({
-        modname: row.dataset.modname,
-        instruction: row.querySelector(region('instruction')).value.trim(),
-        name: rowUploads(row) ? '' : row.querySelector(region('name')).value.trim(),
-        mode: rowUploads(row) ? 'teacher' : 'ai',
-    }));
+    const options = rows.map(optionOf);
     const itemOf = (modname) => items.find((item) => item.name === modname) || {title: modname, icon: ''};
-    if (options.length > 1) {
-        return {kind: 'several', options, titles: options.map((option) => itemOf(option.modname).title), required};
-    }
     const item = itemOf(options[0].modname);
     const picked = {modname: options[0].modname, name: item.title, icon: item.icon};
-    if (teacherUploads(rows)) {
-        // The row of the space shows the type ("File"): no name of its own that would hide it.
-        return {kind: 'single', picked, choice: {mode: 'teacher', required, instruction: options[0].instruction}};
+    if (options.length === 1 && options[0].mode === 'ai') {
+        const {name, instruction} = options[0];
+        return {kind: 'single', picked, choice: {mode: 'ai', name, required: true, instruction}};
     }
-    const {name, instruction} = options[0];
-    return {kind: 'single', picked, choice: {mode: 'ai', name, required: true, instruction}};
+    if (options.length === 1 && options[0].mode === 'teacher') {
+        // The row of the space shows the type ("File"): no name of its own that would hide it.
+        return {kind: 'single', picked, choice: {mode: 'teacher', required: options[0].required,
+            instruction: options[0].instruction}};
+    }
+    const selection = options.length > 1 ? selectionOf(root) : 'one';
+    let required = options.some((option) => option.required);
+    if (options.length > 1 && selection === 'one') {
+        required = root.querySelector(`${region('required')}:checked`)?.value === '1';
+    }
+    const titles = options.map((option) => itemOf(option.modname).title);
+    return {kind: 'several', options, selection, titles, required};
 };
 
 /**
@@ -193,14 +369,16 @@ export const filterRows = (root, tab, query) => {
 };
 
 /**
- * Put back what a space saved, to edit it: its activities selected, each with its instruction, name and mode, and
- * whether it is required.
+ * Put back what a space saved, to edit it: its activities selected, each with its fields, how the teacher chooses
+ * and whether the space is required.
  *
  * @param {HTMLElement} root The modal.
- * @param {Object} preset {options: [{modname, instruction, name, mode}], required}.
+ * @param {Object} preset {options: [{modname, instruction, name, mode, required, teacherinstruction, teacherhint}],
+ *     selection, required}.
  */
 export const applyPreset = (root, preset) => {
-    (preset.options || []).forEach((option) => {
+    const options = preset.options || [];
+    options.forEach((option) => {
         const row = root.querySelector(`${region('option')}[data-modname="${option.modname}"]`);
         if (!row) {
             return;
@@ -208,13 +386,13 @@ export const applyPreset = (root, preset) => {
         setSelected(row, true);
         row.querySelector(region('instruction')).value = option.instruction || '';
         row.querySelector(region('name')).value = option.name || '';
-        const mode = row.querySelector(`${region('mode')}[value="${option.mode === 'teacher' ? 'teacher' : 'ai'}"]`);
-        if (mode) {
-            mode.checked = true;
-        }
+        row.querySelector(region('hint')).value = option.teacherhint || '';
+        checkValue(row, 'mode', ['teacher', 'choice', 'teacher_ai'].includes(option.mode) ? option.mode : 'ai');
+        // Alone, the activity is required when its space is (a space of before keeps it there).
+        const required = options.length === 1 ? preset.required !== false : !!option.required;
+        checkValue(row, 'option-required', required ? '1' : '0');
+        checkValue(row, 'asks', option.teacherinstruction === 'required' ? 'required' : 'optional');
     });
-    const required = root.querySelector(`${region('required')}[value="${preset.required === false ? '0' : '1'}"]`);
-    if (required) {
-        required.checked = true;
-    }
+    checkValue(root, 'selection', preset.selection === 'each' ? 'each' : 'one');
+    checkValue(root, 'required', preset.required === false ? '0' : '1');
 };

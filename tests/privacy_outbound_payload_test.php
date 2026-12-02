@@ -101,8 +101,8 @@ final class privacy_outbound_payload_test extends \advanced_testcase {
         $this->inject_recording_client();
 
         // Enable every optional branch so the richest possible payload travels.
-        set_config('generationmode', activities::MODE_AUTO, 'local_coursegen');
-        set_config('enablesubsections', 1, 'local_coursegen');
+        \local_coursegen\local\tenant_config::set('generationmode', activities::MODE_AUTO, \local_coursegen\local\tenancy::get_tenant_id());
+        \local_coursegen\local\tenant_config::set('enablesubsections', 1, \local_coursegen\local\tenancy::get_tenant_id());
 
         $result = start_course_planning::execute('Create a short course about volcanoes', 'en', true, 0, true);
         $this->resetDebugging();
@@ -129,7 +129,7 @@ final class privacy_outbound_payload_test extends \advanced_testcase {
         $this->setAdminUser();
         $this->inject_recording_client();
 
-        set_config('generationmode', activities::MODE_AUTO, 'local_coursegen');
+        \local_coursegen\local\tenant_config::set('generationmode', activities::MODE_AUTO, \local_coursegen\local\tenancy::get_tenant_id());
 
         $course = $this->getDataGenerator()->create_course();
         // A stored course context makes the context_type field travel.

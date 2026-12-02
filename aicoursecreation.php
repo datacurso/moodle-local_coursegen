@@ -295,9 +295,8 @@ $templatecontext = [
     'showstartcrumb' => $hasbothmodes && !$startchooser,
     'startcrumblocked' => $resumesessionid > 0,
     'canuploadsyllabus' => \local_coursegen\local\permission::can_create_course_with(['local/coursegen:uploadcoursesyllabus']),
-    'cangeneratecourseimages' => \local_coursegen\local\permission::can_create_course_with(
-        ['local/coursegen:generatecourseimages']
-    ),
+    'cangeneratecourseimages' => \local_coursegen\local\image_generation\activities::images_enabled()
+        && \local_coursegen\local\permission::can_create_course_with(['local/coursegen:generatecourseimages']),
     'subsectionsenabled' => $subsectionsenabled,
     'closeurl' => (new moodle_url('/my/courses.php'))->out(false),
     'sidebarclosed' => !$sidebarpinned,

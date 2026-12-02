@@ -715,12 +715,18 @@ function xmldb_local_coursegen_upgrade($oldversion) {
     }
 
     if ($oldversion < 2026111713) {
-        // A site that came from the MOODLE_405_STABLE line never had the template tables, and the steps that create
-        // them are numbered below the versions that line installed, so it skipped them. Every step from here on that
-        // alters those tables would fail with a missing table, so the missing ones are created first, as install.xml
-        // defines them; the ones that exist are left as they are. This is a precondition, not a step: it has no
-        // savepoint of its own, because the versions the following steps record are lower than any number chosen here.
+        // The plugin branches were merged. A site that came from either of them skipped the steps of the other one
+        // whose version is lower than its own, so what those steps do is checked again here. Every check is a no-op
+        // when the change is already in place.
         local_coursegen_upgrade_install_missing_template_tables($dbman);
+        local_coursegen_upgrade_add_session_summary_columns($dbman);
+        local_coursegen_upgrade_add_unique_job_index($dbman);
+        local_coursegen_upgrade_repair_course_sessions($dbman);
+        \local_coursegen\local\role_installer::install_missing_roles();
+        \local_coursegen\local\role_installer::restrict_importer_context_levels();
+
+        // Coursegen savepoint reached.
+        upgrade_plugin_savepoint(true, 2026111713, 'local', 'coursegen');
     }
 
     if ($oldversion < 2026111901) {
@@ -744,11 +750,92 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112001, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026112018) {
+        // The YouTube player of every H5P video is put back in sight with one rule in the H5P custom CSS
+        // (H5P.Video before 1.6.79 left it below a black box), so no site needs the CSS pasted by hand.
+        \local_coursegen\local\h5p\youtube_player_style::apply();
+        upgrade_plugin_savepoint(true, 2026112018, 'local', 'coursegen');
+    }
+
     if ($oldversion < 2026112020) {
         // The YouTube player of every H5P video is put back in sight with one rule in the H5P custom CSS
         // (H5P.Video before 1.6.79 left it below a black box), so no site needs the CSS pasted by hand.
         \local_coursegen\local\h5p\youtube_player_style::apply();
         upgrade_plugin_savepoint(true, 2026112020, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026113000) {
+        // A template can tie a system instruction or hold a general instruction of its own, and says whether
+        // the course creator may change the guideline of a run.
+        $table = new xmldb_table('local_coursegen_template');
+        $fields = [
+            new xmldb_field('instructionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'visible'),
+            new xmldb_field('systeminstructionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructionmode'),
+            new xmldb_field('instruction', XMLDB_TYPE_TEXT, null, null, null, null, null, 'systeminstructionid'),
+            new xmldb_field('instructionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'instruction'),
+            new xmldb_field('allowguidelinechange', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'instructionformat'),
+        ];
+        $added = local_coursegen_upgrade_add_missing_fields($dbman, $table, $fields);
+        if (in_array('allowguidelinechange', $added, true)) {
+            // Templates made before the setting existed keep letting the course creator pick any guideline.
+            $DB->set_field('local_coursegen_template', 'allowguidelinechange', 1);
+        }
+        upgrade_plugin_savepoint(true, 2026113000, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026120100) {
+        // A kept file resource of a template can be replaced with the syllabus the professor uploads.
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026120117) {
+        // The two lines of work were merged: a site upgraded on one of them skipped the other's step, so both are
+        // made sure here (each add only creates what is missing).
+        $table = new xmldb_table('local_coursegen_template');
+        $fields = [
+            new xmldb_field('instructionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'visible'),
+            new xmldb_field('systeminstructionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructionmode'),
+            new xmldb_field('instruction', XMLDB_TYPE_TEXT, null, null, null, null, null, 'systeminstructionid'),
+            new xmldb_field('instructionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'instruction'),
+            new xmldb_field('allowguidelinechange', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'instructionformat'),
+        ];
+        $added = local_coursegen_upgrade_add_missing_fields($dbman, $table, $fields);
+        if (in_array('allowguidelinechange', $added, true)) {
+            $DB->set_field('local_coursegen_template', 'allowguidelinechange', 1);
+        }
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120117, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026120200) {
+        // The Moodle line (dev) and the Workplace line were merged. A site that came from either of them skipped
+        // the steps of the other one whose version is lower than its own, so what those steps do is made sure here.
+        // Every call is a no-op when the change is already in place.
+        local_coursegen_upgrade_sync_schema_with_install_file($dbman);
+        local_coursegen_upgrade_add_session_summary_columns($dbman);
+        local_coursegen_upgrade_add_unique_job_index($dbman);
+        local_coursegen_upgrade_repair_course_sessions($dbman);
+        update_capabilities('local_coursegen');
+        \local_coursegen\local\tenancy::add_plugin_capabilities_to_tenant_admin_role();
+        \local_coursegen\local\role_installer::install_missing_roles();
+        \local_coursegen\local\role_installer::restrict_importer_context_levels();
+        // The image and subsection settings are tenant settings now: a site of the Moodle line hands its own
+        // to the tenant they belong to (tenant 0 without Workplace), and its instructions with them.
+        \local_coursegen\local\tenant_migration::migrate_site_data_to_default_tenant();
+        // The development addresses of the service belong to the site, never to a tenant.
+        \local_coursegen\local\tenant_migration::forget_tenant_service_urls();
+
+        // Coursegen savepoint reached.
+        upgrade_plugin_savepoint(true, 2026120200, 'local', 'coursegen');
     }
 
     return true;
@@ -903,4 +990,23 @@ function local_coursegen_upgrade_sync_schema_with_install_file(database_manager 
             }
         }
     }
+}
+
+/**
+ * Add the fields a table does not have yet.
+ *
+ * @param database_manager $dbman Database manager.
+ * @param xmldb_table $table The table.
+ * @param xmldb_field[] $fields The fields, in the order they are added.
+ * @return string[] The names of the fields that were added.
+ */
+function local_coursegen_upgrade_add_missing_fields(database_manager $dbman, xmldb_table $table, array $fields): array {
+    $added = [];
+    foreach ($fields as $field) {
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+            $added[] = $field->getName();
+        }
+    }
+    return $added;
 }

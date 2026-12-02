@@ -337,6 +337,23 @@ trait get_template_structure_rows {
     }
 
     /**
+     * The name a space with options shows to the teacher: the name the admin gave every option, or, without one, what
+     * the teacher does there (choose one activity, or decide on the activities of the space).
+     *
+     * @param array[] $options
+     * @param string $selection one or each.
+     * @return string
+     */
+    private static function choice_space_name(array $options, string $selection): string {
+        $name = teacher_space_choices::display_name($options);
+        $generic = get_string('courseai_template_choice_space_name', 'local_coursegen');
+        if ($name === $generic && $selection === teacher_space_options::SELECTION_EACH) {
+            return get_string('courseai_template_each_space_title', 'local_coursegen');
+        }
+        return $name;
+    }
+
+    /**
      * One space where the teacher adds one of the activities the admin allowed, which the AI then writes.
      *
      * Its id, and the id its progress answers to, is the space's uid: the activity the teacher chooses is generated
@@ -349,6 +366,12 @@ trait get_template_structure_rows {
      */
     private static function choice_space_row(template_space $space, array $options, $output): array {
         $choices = [];
+        $selection = teacher_space_options::selection_of($space->get('options'));
+        $required = (int) $space->get('required') === 1;
+        if ($selection === teacher_space_options::SELECTION_EACH) {
+            // Where the teacher decides on each, the space asks for something when one of its activities is required.
+            $required = in_array(true, array_column($options, 'required'), true);
+        }
         foreach ($options as $option) {
             $modname = $option['modname'];
             $choices[] = [
@@ -356,14 +379,19 @@ trait get_template_structure_rows {
                 'title' => get_string('modulename', 'mod_' . $modname),
                 'name' => format_string($option['name']),
                 'mode' => $option['mode'],
+                'required' => $option['required'],
+                'instructionrequired' => $option['teacherinstruction'] === teacher_space_options::INSTRUCTION_REQUIRED,
+                'hint' => format_string($option['teacherhint']),
                 'instruction' => format_string($option['instruction']),
+                // The admin's instruction as it is, written in the teacher's field as its default (the field escapes it).
+                'defaultinstruction' => $option['instruction'],
                 'iconhtml' => $output->image_icon('monologo', $modname, 'mod_' . $modname, ['class' => 'icon activityicon']),
             ];
         }
         $titles = implode(', ', array_column($choices, 'title'));
         return [
             'id' => (string) $space->get('uid'),
-            'name' => teacher_space_choices::display_name($options),
+            'name' => self::choice_space_name($options, $selection),
             'modname' => $options[0]['modname'],
             'purpose' => self::get_purpose($options[0]['modname']),
             'typelabel' => $titles,
@@ -377,8 +405,10 @@ trait get_template_structure_rows {
             'isspace' => true,
             'spacekind' => 'choice',
             'spaceinstruction' => get_string('courseai_template_choice_space_hint', 'local_coursegen', $titles),
-            'spacerequired' => (int) $space->get('required') === 1,
+            'spacerequired' => $required,
             'spaceoptions' => json_encode($choices, JSON_UNESCAPED_UNICODE),
+            // "one": the teacher picks one activity; "each": the teacher decides on each one.
+            'spaceselection' => $selection,
             // Where the file goes when the teacher picks the File they upload among the options.
             'spacecmid' => teacher_space_choices::cmid_of($space),
         ];

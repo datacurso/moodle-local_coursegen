@@ -27,6 +27,7 @@
 import {collectVirtualRowsForSection} from 'local_coursegen/local/template/template_instance_rows';
 import {namingOf, TEMPLATE_BEHAVIOR} from 'local_coursegen/local/template/section_naming';
 import {resetSectionsDirtyState} from 'local_coursegen/local/template/sections_events';
+import {syllabusFileOf} from 'local_coursegen/local/template/template_row_syllabus';
 import * as Repository from 'local_coursegen/local/template/repository';
 import Notification from 'core/notification';
 import {get_string as getString} from 'core/str';
@@ -34,6 +35,7 @@ import {resetAllFormDirtyStates} from 'core_form/changechecker';
 import {notifyFormSubmittedByJavascript, eventTypes} from 'core_form/events';
 import Selectors from 'local_coursegen/local/template/selectors';
 import {COMPONENT} from 'local_coursegen/local/template/constants';
+import {missesSystemInstruction, readInstructionSettings} from 'local_coursegen/local/template/instruction_fields';
 
 /**
  * Remember that the name form reported an invalid field.
@@ -102,6 +104,7 @@ const buildActivityPayload = (state, activity) => {
         cmid: id,
         action: state.activityAction[id],
         useasreference: state.activityRef[id],
+        syllabusfile: syllabusFileOf(state, id),
         prompt: state.activityPrompt[id],
         templatescope: state.activityScope[id],
         spacerequired: state.activitySpace[id].required,
@@ -182,6 +185,12 @@ export const saveTemplate = async(state, root) => {
     if (!nameFormIsValid(root)) {
         return;
     }
+    const instruction = readInstructionSettings(root);
+    if (missesSystemInstruction(instruction)) {
+        const msg = await getString('template_instruction_system_required', COMPONENT);
+        Notification.addNotification({message: msg, type: 'error'});
+        return;
+    }
     try {
         const nameField = root.querySelector(Selectors.regions.templateName);
         const descField = root.querySelector(Selectors.regions.templateDescription);
@@ -195,6 +204,7 @@ export const saveTemplate = async(state, root) => {
             description: descVal, courseid: state.selectedCourseId,
             maxsections: state.maxSections, nolimit: state.noLimit,
             sections,
+            ...instruction,
         });
         // A real, successful save — the course picker, config form and name
         // form all stay watched for changes (see their own definition()),

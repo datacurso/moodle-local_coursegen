@@ -81,7 +81,7 @@ final class template_guidelines_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $templateid = $this->template_id();
-        $instruction = system_instruction_service::create('Tone', 'Always be formal.');
+        $instruction = system_instruction_service::create(['name' => 'Tone', 'content' => 'Always be formal.']);
 
         $payload = start_template_generation::payload_for(
             $templateid,
@@ -101,9 +101,9 @@ final class template_guidelines_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $templateid = $this->template_id();
-        $deleted = system_instruction_service::create('Gone', 'Old text.');
+        $deleted = system_instruction_service::create(['name' => 'Gone', 'content' => 'Old text.']);
         system_instruction_service::delete((int) $deleted->get('id'));
-        $empty = system_instruction_service::create('Empty', '0');
+        $empty = system_instruction_service::create(['name' => 'Empty', 'content' => '0']);
         $plain = start_template_generation::payload_for($templateid, '', '', false, null);
 
         $ids = [null, 0, -4, 99999, (int) $deleted->get('id'), (int) $empty->get('id')];
@@ -153,7 +153,7 @@ final class template_guidelines_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $templateid = $this->template_id();
-        $instruction = system_instruction_service::create('Tone', 'Always be formal.');
+        $instruction = system_instruction_service::create(['name' => 'Tone', 'content' => 'Always be formal.']);
         $id = (int) $instruction->get('id');
 
         [$payload, $coursedata] = start_template_generation::prepare($templateid, 'adapt', '', false, null, $id);
@@ -172,7 +172,7 @@ final class template_guidelines_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $templateid = $this->template_id();
-        $deleted = system_instruction_service::create('Gone', 'Old text.');
+        $deleted = system_instruction_service::create(['name' => 'Gone', 'content' => 'Old text.']);
         system_instruction_service::delete((int) $deleted->get('id'));
 
         foreach ([null, 0, (int) $deleted->get('id')] as $id) {

@@ -62,6 +62,7 @@ if ($id > 0) {
         $savedactivities->{(int) $record->get('cmid')} = [
             'action' => $record->get('action'),
             'useasreference' => (bool) $record->get('useasreference'),
+            'syllabusfile' => (bool) $record->get('syllabusfile'),
             'prompt' => (string) $record->get('prompt'),
             'templatescope' => (string) $record->get('templatescope'),
             'spacerequired' => (bool) $record->get('spacerequired'),
@@ -142,7 +143,7 @@ if ($template) {
     $nameform->set_data([
         'templatename' => $template->get('name'),
         'templatedesc' => (string) $template->get('description'),
-    ]);
+    ] + \local_coursegen\form\template_name_form::instruction_data($template));
 }
 ob_start();
 $nameform->display();

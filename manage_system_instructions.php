@@ -52,6 +52,7 @@ if ($action === 'delete' && $id > 0) {
 
     if ($confirm) {
         require_sesskey();
+        // Soft delete the system instruction, untying it from its templates.
         system_instruction_service::delete($id, $tenantid);
         redirect(
             $pageurl,
@@ -61,15 +62,22 @@ if ($action === 'delete' && $id > 0) {
         );
     }
 
+    // Show the confirmation dialog, telling which templates the instruction is tied to.
+    $linked = [];
+    foreach (system_instruction_service::linked_templates($id) as $template) {
+        $templateurl = new moodle_url('/local/coursegen/edit_template.php', ['id' => $template->get('id')]);
+        $linked[] = ['name' => format_string($template->get('name')), 'url' => $templateurl->out(false)];
+    }
+    $message = $OUTPUT->render_from_template('local_coursegen/system_instruction_delete_confirm', [
+        'name' => format_string($instruction->get('name')),
+        'haslinked' => $linked !== [],
+        'linked' => $linked,
+    ]);
     $confirmurl = new moodle_url($pageurl, ['action' => 'delete', 'id' => $id, 'confirm' => 1, 'sesskey' => sesskey()]);
 
     echo $OUTPUT->header();
     echo $OUTPUT->heading(get_string('deletesysteminstruction', 'local_coursegen'));
-    echo $OUTPUT->confirm(
-        get_string('confirmdeletesysteminstructionnamed', 'local_coursegen', format_string($instruction->get('name'))),
-        $confirmurl,
-        $pageurl
-    );
+    echo $OUTPUT->confirm($message, $confirmurl, $pageurl);
     echo $OUTPUT->footer();
     exit;
 }

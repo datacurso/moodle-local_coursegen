@@ -16,6 +16,7 @@
 
 namespace local_coursegen\local\service;
 
+use local_coursegen\form\template_config_form;
 use local_coursegen\local\h5p_core_api;
 use local_coursegen\local\models\template;
 use local_coursegen\local\models\template_activity;
@@ -180,8 +181,10 @@ class template_export_service {
         $namings = [];
         $records = template_section::get_records(['templateid' => $templateid, 'behavior' => template_section::BEHAVIOR_TEMPLATE]);
         foreach ($records as $section) {
+            // A section saved with no pattern shows the first preset in its select, so that is the pattern it is sent with.
+            $pattern = (string) $section->get('namingpattern');
             $namings[(int) $section->get('sectionid')] = [
-                'naming_pattern' => (string) $section->get('namingpattern'),
+                'naming_pattern' => $pattern === '' ? template_config_form::default_naming_pattern() : $pattern,
                 'naming_start' => (int) $section->get('namingstart'),
             ];
         }

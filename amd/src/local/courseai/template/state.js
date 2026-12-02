@@ -28,6 +28,22 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {applyGuidelineSettings} from 'local_coursegen/local/courseai/template/guideline_settings';
+
+// The space rows of the state live in a module of their own; they are still offered from here.
+export {
+    clearSpaceActivity,
+    clearSpaceFile,
+    hasMissingRequiredSpace,
+    isSpaceFilled,
+    pickedSpaceActivities,
+    pickedSpaceChoices,
+    pickedSpaceFiles,
+    setSpaceActivity,
+    setSpaceChoice,
+    setSpaceFile,
+} from 'local_coursegen/local/courseai/template/space_state';
+
 /**
  * Build a fresh, empty state object.
  *
@@ -63,6 +79,8 @@ export const createTemplateState = (inputbar = {}) => ({
     syllabusdraftitemid: inputbar.syllabusdraftitemid || 0,
     syllabusfilename: inputbar.syllabusfilename || '',
     guidelineid: inputbar.guidelineid || 0,
+    // Whether the picked template lets the course creator change the guideline (see guideline_settings.js).
+    guidelineallowchange: false,
 });
 
 /**
@@ -100,6 +118,7 @@ export const applyStructureResponse = (state, data) => {
     state.unitcount = data.unitcount || 0;
     state.maxunits = data.maxunits || 0;
     state.units = state.unitcount;
+    applyGuidelineSettings(state, data.guideline);
     state.sections = (data.sections || []).map((section) => ({
         id: section.id,
         // The section's number in the template: the copies of a template section are put after it.
@@ -146,9 +165,14 @@ export const applyStructureResponse = (state, data) => {
             spaceactivity: null,
             // "choice": a place where the teacher adds one of the activities the admin allowed; spaceoptions lists them
             // ({modname, title, name, mode, instruction, iconhtml}) and spacechoice is the one added: {modname, title,
-            // instruction, mode}. A File of mode "teacher" is one the teacher uploads: its file is kept in spacefile.
+            // instruction, mode}. A File of mode "teacher" is one the teacher uploads: its file is kept in spacefile. A
+            // File of mode "choice" is uploaded or left to the AI, as the teacher decides: spacechoice keeps the result.
             spaceoptions: parseOptions(activity.spaceoptions),
             spacechoice: null,
+            // "one": the teacher picks one activity (spacechoice); "each": they decide on each one, and spacechoices
+            // keeps every one added (spacechoice is the first of them).
+            spaceselection: activity.spaceselection === 'each' ? 'each' : 'one',
+            spacechoices: [],
         })),
     }));
 };
@@ -253,119 +277,6 @@ export const countsForUnits = (state) => {
 };
 
 /**
- * The activity rows of every section, in order.
- *
- * @param {Object} state
- * @returns {Object[]}
- */
-const allActivities = (state) => state.sections.flatMap((section) => section.activities);
-
-/**
- * The space row at a position, or null when the position holds none.
- *
- * @param {Object} state
- * @param {number} sectionIndex
- * @param {number} activityIndex
- * @returns {Object|null}
- */
-const findSpace = (state, sectionIndex, activityIndex) => {
-    const section = state.sections[sectionIndex];
-    if (!section) {
-        return null;
-    }
-    const activity = section.activities[activityIndex];
-    if (!activity || !activity.isspace) {
-        return null;
-    }
-    return activity;
-};
-
-/**
- * Set the file of one space row.
- *
- * @param {Object} state
- * @param {number} sectionIndex - The section's position in state.sections.
- * @param {number} activityIndex - The row's position in its section.
- * @param {string} filename
- * @param {number} draftitemid - Draft area holding the picked file.
- * @returns {boolean} Whether the row is a space and took the file.
- */
-export const setSpaceFile = (state, sectionIndex, activityIndex, filename, draftitemid) => {
-    const activity = findSpace(state, sectionIndex, activityIndex);
-    if (!activity) {
-        return false;
-    }
-    activity.spacefile = {draftitemid, filename};
-    return true;
-};
-
-/**
- * Empty the file of one space row.
- *
- * @param {Object} state
- * @param {number} sectionIndex - The section's position in state.sections.
- * @param {number} activityIndex - The row's position in its section.
- * @returns {boolean} Whether the row is a space.
- */
-export const clearSpaceFile = (state, sectionIndex, activityIndex) => {
-    const activity = findSpace(state, sectionIndex, activityIndex);
-    if (!activity) {
-        return false;
-    }
-    activity.spacefile = null;
-    return true;
-};
-
-/**
- * Set the activity the teacher brings to one space row.
- *
- * @param {Object} state
- * @param {number} sectionIndex - The section's position in state.sections.
- * @param {number} activityIndex - The row's position in its section.
- * @param {Object} chosen - {cmid, name, coursename}.
- * @returns {boolean} Whether the row is a space for an activity and took it.
- */
-export const setSpaceActivity = (state, sectionIndex, activityIndex, chosen) => {
-    const activity = findSpace(state, sectionIndex, activityIndex);
-    if (!activity || activity.spacekind !== 'activity') {
-        return false;
-    }
-    activity.spaceactivity = {cmid: chosen.cmid, name: chosen.name, coursename: chosen.coursename};
-    return true;
-};
-
-/**
- * Empty the activity of one space row.
- *
- * @param {Object} state
- * @param {number} sectionIndex - The section's position in state.sections.
- * @param {number} activityIndex - The row's position in its section.
- * @returns {boolean} Whether the row is a space.
- */
-export const clearSpaceActivity = (state, sectionIndex, activityIndex) => {
-    const activity = findSpace(state, sectionIndex, activityIndex);
-    if (!activity) {
-        return false;
-    }
-    activity.spaceactivity = null;
-    return true;
-};
-
-/**
- * Whether a space row already has what the teacher brings: its file or its activity.
- *
- * @param {Object} activity
- * @returns {boolean}
- */
-export const isSpaceFilled = (activity) => {
-    if (activity.spacechoice) {
-        // The File the teacher picked to upload counts once its file is there.
-        return activity.spacechoice.mode !== 'teacher' || !!activity.spacefile;
-    }
-    return !!(activity.spacefile || activity.spaceactivity);
-};
-
-/**
  * The activities a space offers, from the JSON the structure sent.
  *
  * @param {string} json
@@ -379,67 +290,6 @@ const parseOptions = (json) => {
         return [];
     }
 };
-
-/**
- * Set the activity the teacher adds in a space.
- *
- * @param {Object} state
- * @param {number} sectionIndex
- * @param {number} activityIndex
- * @param {Object|null} choice {modname, title, instruction}, or null to empty the space.
- * @returns {boolean} Whether the row is a space of that kind.
- */
-export const setSpaceChoice = (state, sectionIndex, activityIndex, choice) => {
-    const activity = state.sections[sectionIndex]?.activities[activityIndex];
-    if (!activity || activity.spacekind !== 'choice') {
-        return false;
-    }
-    activity.spacechoice = choice;
-    return true;
-};
-
-/**
- * The activities the teacher added in the spaces, as the generation start takes them.
- *
- * @param {Object} state
- * @returns {Object[]} Each {uid, modname, instruction}.
- */
-export const pickedSpaceChoices = (state) => allActivities(state)
-    .filter((activity) => activity.spacekind === 'choice' && activity.spacechoice)
-    .map((activity) => ({
-        uid: activity.id,
-        modname: activity.spacechoice.modname,
-        instruction: activity.spacechoice.instruction || '',
-    }));
-
-/**
- * Whether a required space is still without its file or its activity.
- *
- * @param {Object} state
- * @returns {boolean}
- */
-export const hasMissingRequiredSpace = (state) => allActivities(state)
-    .some((activity) => activity.isspace && activity.spacerequired && !isSpaceFilled(activity));
-
-/**
- * The files picked for the spaces, as the generation start takes them.
- *
- * @param {Object} state
- * @returns {Object[]} Each {cmid, draftitemid}.
- */
-export const pickedSpaceFiles = (state) => allActivities(state)
-    .filter((activity) => activity.isspace && activity.spacekind !== 'activity' && activity.spacefile)
-    .map((activity) => ({cmid: activity.spacecmid, draftitemid: activity.spacefile.draftitemid}));
-
-/**
- * The activities chosen for the spaces, as the generation start takes them.
- *
- * @param {Object} state
- * @returns {Object[]} Each {uid, cmid}.
- */
-export const pickedSpaceActivities = (state) => allActivities(state)
-    .filter((activity) => activity.isspace && activity.spacekind === 'activity' && activity.spaceactivity)
-    .map((activity) => ({uid: String(activity.id), cmid: activity.spaceactivity.cmid}));
 
 /**
  * Toggle a section's collapsed state.

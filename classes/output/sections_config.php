@@ -34,6 +34,7 @@ use local_coursegen\local\placeholder\activity_scanner;
 use local_coursegen\local\space\space_rules;
 use local_coursegen\local\service\template_instance_layout;
 use local_coursegen\local\service\template_section_tree;
+use local_coursegen\local\service\template_syllabus_file;
 
 /**
  * Build the sections review straight from modinfo.
@@ -211,7 +212,7 @@ class sections_config {
      * The saved settings of every activity of a template, each one keyed by course module id.
      *
      * @param int $templateid The template.
-     * @return array {actions, scopes, spaces, prompts}
+     * @return array {actions, scopes, spaces, prompts, syllabusfiles}
      */
     private static function saved_activity_settings(int $templateid): array {
         $records = template_activity::get_records(['templateid' => $templateid]);
@@ -219,16 +220,24 @@ class sections_config {
         $scopes = [];
         $spaces = [];
         $prompts = [];
+        $syllabusfiles = [];
         foreach ($records as $record) {
             $cmid = (int) $record->get('cmid');
             $actions[$cmid] = $record->get('action');
+            $syllabusfiles[$cmid] = (bool) $record->get('syllabusfile');
             $prompts[$cmid] = (string) $record->get('prompt');
             $scopes[$cmid] = $record->get('templatescope');
             $required = (bool) $record->get('spacerequired');
             $instruction = (string) $record->get('spaceinstruction');
             $spaces[$cmid] = ['required' => $required, 'instruction' => $instruction];
         }
-        return ['actions' => $actions, 'scopes' => $scopes, 'spaces' => $spaces, 'prompts' => $prompts];
+        return [
+            'actions' => $actions,
+            'scopes' => $scopes,
+            'spaces' => $spaces,
+            'prompts' => $prompts,
+            'syllabusfiles' => $syllabusfiles,
+        ];
     }
 
     /**
@@ -379,6 +388,11 @@ class sections_config {
             'spacebadge' => $spacebadge,
             // A space saved before only a file resource could be one: shown as exclude, with a warning.
             'legacyspace' => $legacyspace,
+            // A file resource can show the syllabus the professor uploads instead of its file; the option is
+            // offered while the course keeps it (see template_syllabus_file).
+            'issyllabusresource' => $cm->modname === template_syllabus_file::MODNAME,
+            'iskeep' => $activeaction === template_activity::ACTION_KEEP,
+            'syllabusfile' => !empty($saved['syllabusfiles'][$cmid]),
         ];
     }
 

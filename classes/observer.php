@@ -88,6 +88,16 @@ class observer {
                 "system_instruction_id {$insql}",
                 $params
             );
+            // Templates tied to those instructions go back to the empty mode, as a soft delete does.
+            $DB->execute(
+                "UPDATE {local_coursegen_template}
+                    SET instructionmode = :nomode, systeminstructionid = 0
+                  WHERE instructionmode = :systemmode AND systeminstructionid {$insql}",
+                [
+                    'nomode' => local\models\template::INSTRUCTION_MODE_NONE,
+                    'systemmode' => local\models\template::INSTRUCTION_MODE_SYSTEM,
+                ] + $params
+            );
         }
 
         $DB->delete_records('local_coursegen_system_instruction', ['tenantid' => $tenantid]);

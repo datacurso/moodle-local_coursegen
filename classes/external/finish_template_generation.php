@@ -48,6 +48,7 @@ use local_coursegen\local\service\template_keep_copier;
 use local_coursegen\local\service\template_run_history;
 use local_coursegen\local\service\template_section_map;
 use local_coursegen\local\service\template_settings_copier;
+use local_coursegen\local\service\template_syllabus_file;
 use local_coursegen\local\service\template_syllabus_linker;
 use local_coursegen\local\service\template_unit_copies;
 use local_coursegen\local\space\activity_spaces;
@@ -231,32 +232,46 @@ class finish_template_generation extends external_api {
         self::place_space_files($session, $selection, $keptcms);
         $spacecms = self::place_space_activities($session, $templateid, $courseid);
         // The places where the teacher uploaded a file get a File resource with it, in their place.
+        $uploadedcms = [];
         if ($templateid !== null && $templateid > 0) {
-            $spacecms += upload_spaces::create_resources((int) $templateid, $courseid, $selection);
+            $uploadedcms = upload_spaces::create_resources((int) $templateid, $courseid, $selection);
         }
         $generatedcms = $created['generatedcms'] ?? [];
-        // The activities the teacher added in the spaces were generated: they go in the place of their space.
+        // The activities the teacher added in the spaces (generated, or the File they uploaded) go in the place of their
+        // space, in the order the space lists them.
         $keybycmid = [];
         foreach ($generatedactivities as $activity) {
             $keybycmid[(int) ($activity['cmid'] ?? 0)] = generated_activity_key::of($activity);
         }
-        foreach (teacher_space_choices::spaces_of((int) $templateid) as $uid => $space) {
-            $key = $keybycmid[teacher_space_choices::cmid_of($space)] ?? '';
-            if (isset($generatedcms[$key])) {
-                $spacecms[$uid] = (int) $generatedcms[$key];
+        $choicespaces = teacher_space_choices::spaces_of((int) $templateid);
+        foreach ($choicespaces as $uid => $space) {
+            $cms = [];
+            foreach (teacher_space_choices::option_cmids($space) as $modname => $cmid) {
+                $key = $keybycmid[$cmid] ?? '';
+                if (isset($generatedcms[$key])) {
+                    $cms[] = (int) $generatedcms[$key];
+                } else if ($modname === upload_spaces::MODNAME && isset($uploadedcms[$uid])) {
+                    $cms[] = (int) $uploadedcms[$uid];
+                }
+            }
+            if ($cms) {
+                $spacecms[$uid] = count($cms) === 1 ? $cms[0] : $cms;
             }
         }
+        // The upload spaces of the earlier kind (a File alone the teacher uploads).
+        $spacecms += array_diff_key($uploadedcms, $choicespaces);
         $report('arrange');
         self::arrange_course($templateid, $courseid, $generatedactivities, $generatedcms, $keptcms, $sectionmap, $spacecms, $clonecms);
         $storedsections = json_decode((string) $session->get('coursedata'), true)['payload']['sections_info'] ?? [];
         template_unit_copies::order_copies($courseid, (array) $storedsections, $generatedactivities, $generatedcms, $keptcms, $clonecms);
         self::resolve_activity_links($session, $courseid, $generatedactivities, $generatedcms, $keptcms, $clonecms);
         if ($courseid > 0) {
-            template_syllabus_linker::apply(
-                $courseid,
-                array_values($generatedcms),
-                course_session_service::syllabus_file((int) $params['sessionid'])
-            );
+            $syllabus = course_session_service::syllabus_file((int) $params['sessionid']);
+            template_syllabus_linker::apply($courseid, array_values($generatedcms), $syllabus);
+            // The kept file resources marked for it show the uploaded syllabus instead of the template's file.
+            if ($templateid !== null && $templateid > 0) {
+                template_syllabus_file::apply((int) $templateid, $keptcms, $clonecms, $syllabus);
+            }
             $coursedata = json_decode((string) $session->get('coursedata'), true);
             template_course_image_applier::apply(
                 $courseid,

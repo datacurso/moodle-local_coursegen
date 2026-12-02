@@ -28,9 +28,11 @@ namespace local_coursegen\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
+use core_external\external_single_structure;
 use core_external\external_value;
 use context_system;
 use local_coursegen\local\models\template;
+use local_coursegen\local\service\system_instruction_service;
 use local_coursegen\local\service\template_unit_resizer;
 use local_coursegen\local\service\template_units;
 
@@ -41,7 +43,9 @@ defined('MOODLE_INTERNAL') || die();
  */
 class get_template_structure extends external_api {
     use get_template_structure_rows;
-    use get_template_structure_schema;
+    use get_template_structure_schema {
+        execute_returns as structure_returns;
+    }
 
     /**
      * Returns description of method parameters.
@@ -101,6 +105,7 @@ class get_template_structure extends external_api {
             'maxsections' => $maxsections,
             'remainingsections' => $remaining,
             'sections' => $sections,
+            'guideline' => system_instruction_service::template_guideline_settings($template),
         ];
         // Only a course with units (Flexible sections) lets the professor choose how many to make.
         $units = template_units::count($modinfo);
@@ -109,5 +114,22 @@ class get_template_structure extends external_api {
             $result['maxunits'] = template_unit_resizer::MAX_UNITS;
         }
         return $result;
+    }
+
+    /**
+     * Returns description of method return value: the structure, plus what the template says of the guideline.
+     *
+     * @return external_single_structure
+     */
+    public static function execute_returns() {
+        $returns = self::structure_returns();
+        $returns->keys['guideline'] = new external_single_structure([
+            'allowchange' => new external_value(PARAM_BOOL, 'Whether the course creator may change the guideline'),
+            'systeminstructionid' => new external_value(
+                PARAM_INT,
+                'The system instruction tied to the template, 0 for none'
+            ),
+        ], 'The guideline settings of the template');
+        return $returns;
     }
 }

@@ -67,6 +67,12 @@ class save_template extends external_api {
                             'cmid'           => new external_value(PARAM_INT, 'Course module ID'),
                             'action'         => new external_value(PARAM_ALPHA, 'Activity action'),
                             'useasreference' => new external_value(PARAM_BOOL, 'Use as reference'),
+                            'syllabusfile'   => new external_value(
+                                PARAM_BOOL,
+                                'Replace the file with the uploaded syllabus; only meaningful for a kept file resource',
+                                VALUE_DEFAULT,
+                                false
+                            ),
                             'prompt'         => new external_value(PARAM_RAW, 'Activity prompt', VALUE_DEFAULT, ''),
                             'templatescope'  => new external_value(
                                 PARAM_ALPHA,
@@ -134,6 +140,21 @@ class save_template extends external_api {
                     ),
                 ])
             ),
+            'instructionmode' => new external_value(
+                PARAM_ALPHA,
+                'How the template brings an instruction: empty, system or general; null keeps the saved settings',
+                VALUE_DEFAULT,
+                null
+            ),
+            'systeminstructionid' => new external_value(PARAM_INT, 'System instruction tied in the system mode', VALUE_DEFAULT, 0),
+            'instruction' => new external_value(PARAM_RAW, 'General instruction of the general mode', VALUE_DEFAULT, ''),
+            'instructionformat' => new external_value(PARAM_INT, 'Format of the general instruction', VALUE_DEFAULT, FORMAT_HTML),
+            'allowguidelinechange' => new external_value(
+                PARAM_BOOL,
+                'Whether the course creator may change the guideline',
+                VALUE_DEFAULT,
+                false
+            ),
         ]);
     }
 
@@ -149,6 +170,11 @@ class save_template extends external_api {
      * @param string $namingpattern
      * @param int    $namingstart
      * @param array  $sections
+     * @param string|null $instructionmode Null keeps the saved instruction settings (a call made before they existed).
+     * @param int    $systeminstructionid
+     * @param string $instruction
+     * @param int    $instructionformat
+     * @param bool   $allowguidelinechange
      * @return array Saved template id and name.
      */
     public static function execute(
@@ -160,7 +186,12 @@ class save_template extends external_api {
         $nolimit,
         $namingpattern,
         $namingstart,
-        $sections
+        $sections,
+        $instructionmode = null,
+        $systeminstructionid = 0,
+        $instruction = '',
+        $instructionformat = FORMAT_HTML,
+        $allowguidelinechange = false
     ) {
         $parameterdescription = self::execute_parameters();
         $params = self::validate_parameters($parameterdescription, [
@@ -173,6 +204,11 @@ class save_template extends external_api {
             'namingpattern' => $namingpattern,
             'namingstart'   => $namingstart,
             'sections'      => $sections,
+            'instructionmode' => $instructionmode,
+            'systeminstructionid' => $systeminstructionid,
+            'instruction' => $instruction,
+            'instructionformat' => $instructionformat,
+            'allowguidelinechange' => $allowguidelinechange,
         ]);
 
         $context = context_system::instance();
@@ -213,6 +249,16 @@ class save_template extends external_api {
         $tpl->set('nolimit', (int) $params['nolimit']);
         $tpl->set('namingpattern', $params['namingpattern']);
         $tpl->set('namingstart', $params['namingstart']);
+        if ($params['instructionmode'] !== null) {
+            template_persistence_service::apply_instruction_settings(
+                $tpl,
+                $params['instructionmode'],
+                $params['systeminstructionid'],
+                $params['instruction'],
+                $params['instructionformat'],
+                (bool) $params['allowguidelinechange']
+            );
+        }
 
         if ($params['id'] > 0) {
             $tpl->update();

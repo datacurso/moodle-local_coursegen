@@ -37,6 +37,20 @@ class activities {
     public const MODE_MANUAL = 'manual';
 
     /**
+     * Whether the tenant of the current user lets the AI generate images at all.
+     *
+     * The mode «Deshabilitado» (also the mode of a tenant that never configured it) means no image is generated:
+     * the image choices are not offered and a request for images is treated as a request without them.
+     * The mode is a tenant setting on Moodle Workplace (tenant 0, the site, everywhere else).
+     *
+     * @return bool
+     */
+    public static function images_enabled(): bool {
+        $mode = \local_coursegen\local\tenant_config::get('generationmode') ?: self::MODE_DISABLED;
+        return $mode !== self::MODE_DISABLED;
+    }
+
+    /**
      * Get activity definitions.
      *
      * Each definition uses lowercase keys without underscores so it can be

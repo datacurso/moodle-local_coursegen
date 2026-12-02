@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_coursegen/system_instruction_delete_confirm
+
+    The message of the confirmation shown before a system instruction is deleted: its name and, when it is tied
+    to templates, a warning listing each of them with a link to its settings.
+
+    Context variables required for this template:
+    * name string        - The name of the system instruction, already formatted.
+    * haslinked bool     - Whether the instruction is tied to at least one template.
+    * linked array       - The templates it is tied to: name (formatted) and url (their settings page).
+
+    Example context (json):
+    {
+        "name": "Formal tone",
+        "haslinked": true,
+        "linked": [
+            {"name": "Course template", "url": "https://example.com/local/coursegen/edit_template.php?id=3"}
+        ]
+    }
+}}
+<p>{{#str}}confirmdeletesysteminstruction, local_coursegen{{/str}}</p>
+<p><strong>{{name}}</strong></p>
+{{#haslinked}}
+    <div class="alert alert-warning" role="alert" data-region="local_coursegen/system-instruction/linked-templates">
+        <p>{{#str}}systeminstruction_delete_linked, local_coursegen{{/str}}</p>
+        <ul class="mb-2">
+            {{#linked}}
+                <li><a href="{{url}}">{{name}}</a></li>
+            {{/linked}}
+        </ul>
+        <p class="mb-0">{{#str}}systeminstruction_delete_linked_warning, local_coursegen{{/str}}</p>
+    </div>
+{{/haslinked}}
+{{^haslinked}}
+    <p data-region="local_coursegen/system-instruction/no-linked-templates">{{#str}}systeminstruction_delete_not_linked, local_coursegen{{/str}}</p>
+{{/haslinked}}

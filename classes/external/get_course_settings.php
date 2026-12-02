@@ -76,6 +76,7 @@ class get_course_settings extends external_api {
 
         $context = context_system::instance();
         self::validate_context($context);
+        require_capability('local/coursegen:createfreecoursewithai', $context);
         creation_permissions::require_anywhere(null, [creation_permissions::FREE_CAPABILITY]);
 
         $recordid = (int)$params['recordid'];

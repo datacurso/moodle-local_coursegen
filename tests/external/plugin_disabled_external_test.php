@@ -84,13 +84,8 @@ final class plugin_disabled_external_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
+        set_config('datacurso_service_url', 'https://invalid.invalid', 'local_coursegen');
         $this->setUser($this->getDataGenerator()->create_user());
-        // The service URL is a per-tenant setting on Workplace.
-        \local_coursegen\local\tenant_config::set(
-            'datacurso_service_url',
-            'https://invalid.invalid',
-            \local_coursegen\local\tenancy::get_tenant_id()
-        );
     }
 
     /**
