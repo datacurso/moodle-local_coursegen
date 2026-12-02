@@ -74,6 +74,7 @@ import {resetStatus} from 'local_coursegen/local/courseai/template/generation_st
 import {applySessionName} from 'local_coursegen/local/courseai/template/session_name';
 import {hideWorkingIndicator, showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {ALL_STATUS_CLASSES, STATUS_CLASS, applyEvent} from 'local_coursegen/local/courseai/template/generation_events';
+import {forgetRowStatuses} from 'local_coursegen/local/courseai/template/row_status';
 import {watchOnce} from 'local_coursegen/local/courseai/template/generation_watch';
 import {hideHeader, markHeaderDone, showGeneratingHeader} from 'local_coursegen/local/courseai/template/generation_header';
 
@@ -234,6 +235,7 @@ const openView = async(context) => {
     resetThread();
     await announceTemplate(context);
     milestone('courseai_template_log_starting');
+    forgetRowStatuses();
     generatedRows().forEach((row) => {
         row.classList.remove(...ALL_STATUS_CLASSES);
         row.classList.add(STATUS_CLASS.pending);
@@ -250,6 +252,7 @@ const openView = async(context) => {
 const closeView = (message) => {
     releaseControl();
     document.body.classList.remove('cg-generating', PAUSED_CLASS, SETTLED_CLASS);
+    forgetRowStatuses();
     generatedRows().forEach((row) => row.classList.remove(...ALL_STATUS_CLASSES));
     hideWorkingIndicator();
     hideHeader();
