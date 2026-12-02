@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120118
+
+### Changed
+- **The help of the template instruction speaks of the course, not of the AI requests**  
+  The help of «Instrucción de la plantilla», «Instrucción general» and «Permitir cambiar la directriz desde el creador de cursos» now says what the author decides (which guidelines the courses of the template follow, and whether the teacher can change them) instead of how the instruction reaches the AI.
+
 ## [2.0.16] - 2026120117
 
 ### Changed
