@@ -244,7 +244,7 @@ export const wireTemplateMode = (state, host, reopened = null) => {
     };
     const bringSpace = (sectionIndex, activityIndex) => {
         const row = tplState.sections[sectionIndex]?.activities[activityIndex];
-        if (row?.spacekind === 'choice' && row.spacechoice?.mode !== 'teacher') {
+        if (row?.spacekind === 'choice' && (row.spaceselection === 'each' || row.spacechoice?.mode !== 'teacher')) {
             pickSpaceChoice(tplState, sectionIndex, activityIndex, afterBrought);
             return;
         }

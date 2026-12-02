@@ -437,3 +437,13 @@ body #tplModeStructure .cg-space-row--flash {
 #tplModeStructure .cg-space-row.focus-control:focus-visible {
     box-shadow: none;
 }
+
+/* The add / change / remove buttons of a space sit in the middle of the card, not on its top edge. */
+#tplModeStructure .cg-space-row .cg-item-actions {
+    align-self: center !important;
+}
+
+/* Moodle gives every icon a right margin; inside the small square button it pushes the sign off its centre. */
+#tplModeStructure .cg-space-action .icon {
+    margin: 0;
+}

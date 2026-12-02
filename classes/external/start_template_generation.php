@@ -102,6 +102,12 @@ class start_template_generation extends external_api {
                     'uid' => new external_value(PARAM_ALPHANUMEXT, 'Uid of the space of the template'),
                     'modname' => new external_value(PARAM_PLUGIN, 'The activity the teacher adds in that space'),
                     'instruction' => new external_value(PARAM_RAW, 'What the teacher asks for it', VALUE_DEFAULT, ''),
+                    'mode' => new external_value(
+                        PARAM_ALPHA,
+                        'For a File the teacher decides on: teacher (they upload it) or ai; empty keeps the option\'s own',
+                        VALUE_DEFAULT,
+                        ''
+                    ),
                 ]),
                 'The activities the teacher adds in the spaces of the template, which the AI writes',
                 VALUE_DEFAULT,
@@ -122,7 +128,7 @@ class start_template_generation extends external_api {
      * @param int|null $systeminstructionid Institutional guideline id, null for none.
      * @param array $spacefiles Each: cmid, draftitemid.
      * @param array $spaceactivities Each: uid (of the space), cmid (of the activity).
-     * @param array $spacechoices Each: uid (of the space), modname and instruction of the activity the teacher adds.
+     * @param array $spacechoices Each: uid (of the space), modname, instruction and mode of the activity the teacher adds.
      * @return array
      */
     public static function execute(
@@ -175,7 +181,7 @@ class start_template_generation extends external_api {
         $withimages = (bool) $params['withimages'] && \local_coursegen\local\image_generation\activities::images_enabled();
         // The activities the teacher adds in the spaces: each one allowed there, none of the required ones missing.
         $spacechoices = teacher_space_choices::validated($params['templateid'], $params['spacechoices']);
-        $spaces = self::files_of_choices($spaces, $spacechoices);
+        $spaces = self::files_of_choices((int) $params['templateid'], $spaces, $spacechoices);
         [$payload, $coursedata] = self::prepare(
             (int) $params['templateid'],
             $params['prompt'],
@@ -366,20 +372,30 @@ class start_template_generation extends external_api {
 
     /**
      * The files of a request, checked against the choices of the teacher: the File the teacher picked to upload in a
-     * space must come with its file, and a file of a space where the teacher picked an activity of the AI is dropped.
+     * space must come with its file, and the file of a space where the teacher did not pick to upload it is dropped.
      *
+     * @param int $templateid
      * @param array $drafts The draft of each filled space, by cmid.
      * @param array[] $spacechoices What teacher_space_choices::validated() returned.
      * @return array<int,int>
      * @throws \moodle_exception When the File the teacher picked to upload has no file.
      */
-    private static function files_of_choices(array $drafts, array $spacechoices): array {
+    private static function files_of_choices(int $templateid, array $drafts, array $spacechoices): array {
+        $uploads = [];
         foreach ($spacechoices as $choice) {
-            $cmid = teacher_space_choices::cmid_of($choice['space']);
-            if ($choice['mode'] !== \local_coursegen\local\service\teacher_space_options::MODE_TEACHER) {
-                unset($drafts[$cmid]);
-            } else if (!isset($drafts[$cmid])) {
+            if ($choice['mode'] === \local_coursegen\local\service\teacher_space_options::MODE_TEACHER) {
+                $uploads[(int) $choice['cmid']] = true;
+            }
+        }
+        foreach (array_keys($uploads) as $cmid) {
+            if (!isset($drafts[$cmid])) {
                 throw new \moodle_exception('courseai_template_choice_space_missing_error', 'local_coursegen');
+            }
+        }
+        foreach (\local_coursegen\local\space\upload_spaces::choice_records_of($templateid) as $space) {
+            $cmid = teacher_space_choices::cmid_of($space);
+            if (!isset($uploads[$cmid])) {
+                unset($drafts[$cmid]);
             }
         }
         return $drafts;

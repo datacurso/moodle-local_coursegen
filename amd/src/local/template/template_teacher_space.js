@@ -30,6 +30,7 @@ import {get_string as getString} from 'core/str';
 import {closeInstanceMenu} from 'local_coursegen/local/template/template_instance_menu';
 import {fetchSupportedItems} from 'local_coursegen/local/template/template_space_chooser';
 import {pickSpace} from 'local_coursegen/local/template/template_space_picker';
+import {parseStoredOptions, storedOptions} from 'local_coursegen/local/template/template_space_picker_form';
 import Selectors from 'local_coursegen/local/template/selectors';
 import {COMPONENT, STRING, TAG} from 'local_coursegen/local/template/constants';
 
@@ -49,21 +50,6 @@ const context = {courseId: 0, supportedTypes: []};
 export const setTeacherSpaceContext = (state) => {
     context.courseId = state.selectedCourseId;
     context.supportedTypes = state.supportedTypes;
-};
-
-/**
- * The options saved in a row.
- *
- * @param {HTMLElement|null} row
- * @returns {Object[]} Each {modname, instruction, name, mode}.
- */
-const optionsOf = (row) => {
-    try {
-        const parsed = JSON.parse(row?.dataset.options || '[]');
-        return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-        return [];
-    }
 };
 
 /**
@@ -196,7 +182,7 @@ export const editTeacherSpace = async(row, markDirty, onSingle) => {
     const result = await pickSpace({
         courseId: context.courseId,
         supportedTypes: context.supportedTypes,
-        preset: {options: optionsOf(row), required: row.dataset.required === '1'},
+        preset: {...parseStoredOptions(row.dataset.options), required: row.dataset.required === '1'},
     });
     if (result === null) {
         return;
@@ -206,7 +192,7 @@ export const editTeacherSpace = async(row, markDirty, onSingle) => {
         await onSingle(result);
         return;
     }
-    row.dataset.options = JSON.stringify(result.options);
+    row.dataset.options = JSON.stringify(storedOptions(result.options, result.selection));
     row.dataset.modname = result.options[0].modname;
     row.dataset.required = result.required ? '1' : '0';
     const name = row.querySelector(Selectors.regions.typeLabel);

@@ -85,6 +85,10 @@ const spaceDescription = (activity) => {
  * @returns {string}
  */
 const spaceLabel = (activity) => {
+    if (activity.spacechoices?.length > 1) {
+        // Where the teacher decides on each, the activities they added.
+        return activity.spacechoices.map((choice) => choice.title).join(', ');
+    }
     if (activity.spacechoice) {
         if (activity.spacechoice.mode === 'teacher') {
             const file = activity.spacefile?.filename;

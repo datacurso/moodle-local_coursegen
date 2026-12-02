@@ -2,6 +2,99 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120116
+
+### Changed
+- **The settings of the whole space sit in a single box**  
+  In step two of the space window, the settings of the whole space are one light box with plain questions inside, instead of a bordered box holding more bordered boxes.
+
+## [2.0.16] - 2026120115
+
+### Changed
+- **The space window has two steps**  
+  The window where the author adds a space now shows first only the list of activities («Step 1 of 2»), with «Next». The second step («Step 2 of 2: set up the space») shows, with several activities, a card with the settings of the whole space at the top (how the teacher chooses and whether they must choose), and then one card per activity with all its settings, so none of them is hidden under the list. «Back» returns to the list keeping what was already written; an activity taken out of the selection forgets its settings. «Save changes» points to the first field still missing. Editing a space opens on the second step. What a space stores does not change.
+
+## [2.0.16] - 2026120113
+
+### Fixed
+- **The button of a space card is centred**  
+  On the course creation screen, the add, change and remove buttons of a space card are centred vertically in the card instead of sitting on its top edge, and their sign sits in the middle of the button.
+
+## [2.0.16] - 2026120112
+
+### Fixed
+- **Help icons open in the teacher's windows of the spaces**  
+  On the course creation screen, whose layout does not load the theme's popovers, the help icons of the space windows did nothing; they now load what they need and open.
+
+## [2.0.16] - 2026120111
+
+### Fixed
+- **Escape closes the open help before the window**  
+  In the windows of the spaces, pressing Escape while a help is open closes that help and leaves the window open; a second Escape closes the window.
+
+## [2.0.16] - 2026120110
+
+### Changed
+- **The instruction field of a space explains only itself**  
+  The help of the instruction field of a space activity now matches the name the field shows (instruction for the AI, default instruction for the AI, or what the teacher must upload), instead of one help explaining all of them.
+
+## [2.0.16] - 2026120109
+
+### Changed
+- **The choices of the space window explain themselves in their help**  
+  The lines under each choice of «Who provides this content?» and «How does the teacher choose?» are gone; the help of each question lists every choice as a bullet with what it does.
+
+## [2.0.16] - 2026120108
+
+### Fixed
+- **One help icon per question in the space window, on the line of its label**  
+  The author's space window follows Moodle's forms: each question has a single help icon right after its label, instead of an icon on a line of its own and another one after every choice. The help of «Who provides this content?» and «How does the teacher choose?» now explains every choice; each choice keeps its short line under it.
+
+## [2.0.16] - 2026120107
+
+### Fixed
+- **Help icons in the windows of the spaces open**  
+  The help icons inside the windows of the spaces (the author's window and the teacher's windows) now open their help when clicked, drawn on top of the window. The teacher's windows no longer repeat, at the top, the line about the instruction that already sits under its field.
+
+## [2.0.16] - 2026120106
+
+### Changed
+- **The badge of a space says what is missing**  
+  On the course creation screen, a space the teacher still has to fill shows «Por elegir» when they pick activities and «Por subir» when they upload a file, instead of «Por completar».
+
+## [2.0.16] - 2026120105
+
+### Changed
+- **The author's instruction is the teacher's default, and the teacher can change it**  
+  For an activity the AI creates with the teacher's intervention, the teacher's field «Instruction for the AI» now comes written with the author's instruction: the teacher keeps it, changes it or replaces it. The AI receives what is left in the field, or the author's instruction when the field is empty; the two are no longer joined. In the window where the teacher picks one activity, the field follows the activity picked until the teacher writes in it. The author's note for the teacher is shown in a soft box above the field, cut to three lines with «Show more». In the template, the field is called «Default instruction for the AI» for these activities, and the question about the teacher's instruction is now «Can the instruction be left empty?» (the default counts as filled); the help texts say so.
+
+## [2.0.16] - 2026120104
+
+### Changed
+- **Help texts in the windows of the spaces**  
+  The window where the author adds a space opens with a short explanation of what a space is, and every option has a help icon that says what it does at course creation, who does what, and an example: each behaviour, how the teacher chooses and its two rules, whether the teacher must pick or add an activity, whether they must write their instruction, the note for the teacher, the instruction for the AI and the name. The note for the teacher is now a text box of several lines, and the teacher sees it with its line breaks. The teacher's windows at course creation open with a line that says what to do, with help for «Add», «Required», «The AI always creates it», the instruction box and the choice between uploading the file and letting the AI create it. A space where the teacher decides on each activity is now called «Activities of this space» instead of «Activity to choose».
+
+## [2.0.16] - 2026120103
+
+### Added
+- **The author sets, for each activity of a space, how the teacher takes part**  
+  Each activity of a space now has its behaviour: «The AI creates it» (always created, without the teacher, as before), the new «The AI creates it and the teacher decides», and for a File «The teacher uploads it» and «The teacher chooses». When the teacher takes part, the author also says whether the teacher must add the activity, whether they must write their instruction, and a note shown to the teacher next to their instruction or the upload; the author's instruction for the AI is added to the teacher's. A space with several activities is either «The teacher picks one» (as before) or the new «The teacher decides on each», where every activity is added or skipped on its own, each with its own rules, and the ones the AI always creates are added without the teacher. At course creation the teacher sees exactly that, and the course cannot be generated while a required activity or a required instruction is missing; the server checks the same rules. Every rule is kept when a template is exported and imported.
+
+### Changed
+- One activity of the AI added from «Add activity or space» is again an activity the AI always creates, without the teacher, as before 2026120102. Spaces saved before keep their behaviour: a space with several activities is one where the teacher picks one, with an optional instruction.
+
+## [2.0.16] - 2026120102
+
+### Changed
+- **Every space asks whether the teacher must add it, and is edited in the same window**  
+  When adding a space, the question «Required / Optional» now shows as soon as one activity is selected, whatever it is. One activity of the AI added as a space is offered to the teacher when creating the course: required, they have to add it (with their own instruction); optional, they may leave it out. Editing the space of a File the teacher uploads now opens the same window as adding a space, with its activity, its mode, its instruction and whether it is required already filled in; the space stays in its place. Editing an activity the AI always creates keeps it as that activity.
+
+## [2.0.16] - 2026120101
+
+### Added
+- **The teacher can choose how the File of a space is added**  
+  In a space of the template, the author chooses for a File among «The AI creates it», «The teacher uploads it» and the new «The teacher chooses». With «The teacher chooses», the teacher decides when creating the course: «Upload my file» shows the upload button, and «Let the AI create it» shows the instruction box, as for any activity the AI writes. A File set this way is offered to the teacher even when it is the only option of its space. Other activities stay written by the AI. The mode is kept when a template is exported and imported, and spaces saved before keep their behaviour.
+
 ## [2.0.16] - 2026120100
 
 ### Added
