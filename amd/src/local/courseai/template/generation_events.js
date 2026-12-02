@@ -39,6 +39,7 @@ import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-p
 import {createRepeatTracker} from 'local_coursegen/local/courseai/template/repeat_progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
+import {tellFailure, tellPlan, tellRetry} from 'local_coursegen/local/courseai/template/generation_narration';
 
 const repeats = createRepeatTracker();
 
@@ -149,6 +150,7 @@ const finishActivity = (data, progress, paintStage) => {
 const failActivityRow = (data, progress) => {
     markRow(data.uid, 'pending');
     failActivity(data.uid, progress);
+    tellFailure(data).catch(() => undefined);
     return '';
 };
 
@@ -221,6 +223,18 @@ const EVENT_HANDLERS = {
     activity_repeat_progress: (data) => {
         repeats.progress(data.uid, data.block, data.done, data.total, data.last);
         reportRepeats(data.uid);
+        return '';
+    },
+    // What the AI plans for each activity, and every plan it had to write again or could not write, is told as it
+    // happens, like free mode tells its plan.
+    template_plan_activity: (data) => {
+        tellPlan(data).catch(() => undefined);
+        return '';
+    },
+    // An attempt that failed is told with why, and the activity is shown working again while it is tried again.
+    activity_retry: (data) => {
+        markRow(data.uid, 'running');
+        tellRetry(data).catch(() => undefined);
         return '';
     },
     activity_progress_done: finishActivity,

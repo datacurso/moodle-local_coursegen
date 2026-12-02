@@ -87,6 +87,7 @@ const SETTLED_CLASS = 'cg-generation-settled';
 
 const STAGE_STRINGS = {
     reviewing: 'courseai_template_stage_reviewing',
+    planning: 'courseai_template_stage_planning',
     style: 'courseai_template_stage_style',
     activities: 'courseai_template_stage_activities',
     activity_images: 'courseai_template_stage_activity_images',

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120122
+
+### Changed
+- **A template course shows in real time what the AI does with each activity**  
+  Like free mode, the thread of a template generation now tells each activity being planned and the plan the AI wrote for it. A plan or an activity sent back to the AI is told with why and which attempt starts. An activity whose detailed plan could not be written is told as made from its brief description, and an activity that failed every attempt is told with its error. Before, the planning phase showed nothing for minutes, and retries and fallbacks reached only the server log. Needs the course_ai service version that sends these events; with an older one nothing changes.
+
 ## [2.0.16] - 2026120121
 
 ### Fixed
