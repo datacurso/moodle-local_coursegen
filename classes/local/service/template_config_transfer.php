@@ -63,6 +63,7 @@ final class template_config_transfer {
                 'nolimit' => (int) $template->nolimit,
                 'namingpattern' => $template->namingpattern,
                 'namingstart' => (int) $template->namingstart,
+                'visible' => (int) $template->visible,
             ] + self::export_instruction($template),
             'sections' => [],
             'activities' => [],
@@ -322,6 +323,10 @@ final class template_config_transfer {
         $template->set('nolimit', (int) $info['nolimit']);
         $template->set('namingpattern', $info['namingpattern']);
         $template->set('namingstart', (int) $info['namingstart']);
+        // A file written before the visibility travelled keeps the one the template has (shown when it is new).
+        if (array_key_exists('visible', $info)) {
+            $template->set('visible', (int) $info['visible']);
+        }
         self::import_instruction($template, $info);
         $template->set('usermodified', (int) ($USER->id ?? 0));
         if ($existing) {
