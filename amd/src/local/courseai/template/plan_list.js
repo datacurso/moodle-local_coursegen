@@ -27,8 +27,7 @@
 
 import {getString} from 'core/str';
 import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
-import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
-import {SPINNER} from 'local_coursegen/local/courseai/template/section_progress';
+import {SPINNER, keepShort} from 'local_coursegen/local/courseai/template/section_progress';
 
 const CARD_ID = 'courseaiLeftPlan';
 const LIST_ID = 'courseaiLeftPlanList';
@@ -141,7 +140,7 @@ export const showPlanSection = async(section) => {
     item.querySelector('.courseai-checklist-name').textContent = known.name || '';
     const detail = item.querySelector('.courseai-checklist-detail');
     detail.innerHTML = renderMarkdown(planSectionMarkdown(known, topics));
-    clampDetail(detail);
+    keepShort(detail);
 };
 
 /**

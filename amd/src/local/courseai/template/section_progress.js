@@ -34,8 +34,22 @@ export const SPINNER = '<span class="courseai-checklist-check">'
     + '<svg class="spinner-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>'
     + '<svg class="check-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
 
-/** Past this height the text of a section is clamped with "Show more" while it is still being written. */
-const LONG_PX = 160;
+/** Past this height the text of a section is clamped with "Show more", the height the clamp itself checks. */
+const LONG_PX = 124;
+
+/**
+ * Clamp the text of a section with "Show more" as soon as it is long, while it is still being written: a text
+ * measured short before and grown since is measured again.
+ *
+ * @param {HTMLElement|null} detail
+ */
+export const keepShort = (detail) => {
+    if (!detail || detail.classList.contains('cg-detail-clamped') || detail.scrollHeight <= LONG_PX) {
+        return;
+    }
+    delete detail.dataset.cgClamp;
+    clampDetail(detail);
+};
 
 /** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
 let sections = [];
@@ -129,6 +143,7 @@ const paintSection = async(section) => {
     }
     const activities = section.activities.map((activity) => ({...activity, text: texts.get(activity.uid) || ''}));
     section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities));
+    keepShort(section.detail);
 };
 
 /**
@@ -215,10 +230,6 @@ export const setActivityText = async(uid, text) => {
         return;
     }
     await paintSection(section);
-    // A section is clamped with "Show more" as soon as what is written in it gets long, not only once it is done.
-    if (section.detail && section.detail.scrollHeight > LONG_PX) {
-        clampDetail(section.detail);
-    }
 };
 
 /**

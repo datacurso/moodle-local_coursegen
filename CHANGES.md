@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120128
+
+### Fixed
+- **A section of the planned or written activities is clamped with «Ver más» as soon as it gets long**, while it is still being written, instead of growing down the thread until it is done.
+
 ## [2.0.16] - 2026120127
 
 ### Changed
