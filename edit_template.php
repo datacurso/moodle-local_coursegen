@@ -62,6 +62,7 @@ if ($id > 0) {
         $savedactivities->{(int) $record->get('cmid')} = [
             'action' => $record->get('action'),
             'useasreference' => (bool) $record->get('useasreference'),
+            'syllabusfile' => (bool) $record->get('syllabusfile'),
             'prompt' => (string) $record->get('prompt'),
             'templatescope' => (string) $record->get('templatescope'),
             'spacerequired' => (bool) $record->get('spacerequired'),

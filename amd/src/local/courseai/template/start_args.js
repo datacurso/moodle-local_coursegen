@@ -36,7 +36,7 @@
  * @param {number} guidelineId Institutional guideline id, 0 for none.
  * @param {Object[]} spaceFiles The file of each space: {cmid, draftitemid}.
  * @param {Object[]} spaceActivities The activity the teacher brings to each space: {uid, cmid}.
- * @param {Object[]} spaceChoices The activity the teacher adds in each space, which the AI writes: {uid, modname, instruction}.
+ * @param {Object[]} spaceChoices The activity the teacher adds in each space, {uid, modname, instruction, mode}.
  * @returns {Object}
  */
 export const buildStartArgs = (

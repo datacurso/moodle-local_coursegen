@@ -199,6 +199,9 @@ class template_persistence_service {
         $act->set('cmid', $actdata['cmid']);
         $act->set('action', $actdata['action']);
         $act->set('useasreference', (int) $actdata['useasreference']);
+        $syllabusfile = !empty($actdata['syllabusfile'])
+            && template_syllabus_file::allowed((string) $actdata['action'], (int) $actdata['cmid']);
+        $act->set('syllabusfile', (int) $syllabusfile);
         $templatescope = self::normalise_scope((string) ($actdata['templatescope'] ?? ''));
         $act->set('templatescope', $templatescope);
         $act->set('prompt', $actdata['prompt'] ?? '');

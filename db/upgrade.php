@@ -631,6 +631,39 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026113000, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026120100) {
+        // A kept file resource of a template can be replaced with the syllabus the professor uploads.
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026120117) {
+        // The two lines of work were merged: a site upgraded on one of them skipped the other's step, so both are
+        // made sure here (each add only creates what is missing).
+        $table = new xmldb_table('local_coursegen_template');
+        $fields = [
+            new xmldb_field('instructionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'visible'),
+            new xmldb_field('systeminstructionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructionmode'),
+            new xmldb_field('instruction', XMLDB_TYPE_TEXT, null, null, null, null, null, 'systeminstructionid'),
+            new xmldb_field('instructionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'instruction'),
+            new xmldb_field('allowguidelinechange', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'instructionformat'),
+        ];
+        $added = local_coursegen_upgrade_add_missing_fields($dbman, $table, $fields);
+        if (in_array('allowguidelinechange', $added, true)) {
+            $DB->set_field('local_coursegen_template', 'allowguidelinechange', 1);
+        }
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120117, 'local', 'coursegen');
+    }
+
     return true;
 }
 

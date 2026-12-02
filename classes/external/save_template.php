@@ -67,6 +67,12 @@ class save_template extends external_api {
                             'cmid'           => new external_value(PARAM_INT, 'Course module ID'),
                             'action'         => new external_value(PARAM_ALPHA, 'Activity action'),
                             'useasreference' => new external_value(PARAM_BOOL, 'Use as reference'),
+                            'syllabusfile'   => new external_value(
+                                PARAM_BOOL,
+                                'Replace the file with the uploaded syllabus; only meaningful for a kept file resource',
+                                VALUE_DEFAULT,
+                                false
+                            ),
                             'prompt'         => new external_value(PARAM_RAW, 'Activity prompt', VALUE_DEFAULT, ''),
                             'templatescope'  => new external_value(
                                 PARAM_ALPHA,

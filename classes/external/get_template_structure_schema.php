@@ -127,6 +127,12 @@ trait get_template_structure_schema {
                                 VALUE_DEFAULT,
                                 ''
                             ),
+                            'spaceselection' => new external_value(
+                                PARAM_ALPHA,
+                                'How the teacher chooses in a space: one (picks one activity) or each (decides on each)',
+                                VALUE_DEFAULT,
+                                'one'
+                            ),
                         ])
                     ),
                 ])

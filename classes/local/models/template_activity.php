@@ -87,6 +87,12 @@ class template_activity extends persistent {
                 'type' => PARAM_INT,
                 'default' => 1,
             ],
+            // Only meaningful for a kept file resource: the generated course gets the syllabus the professor
+            // uploaded in place of its file (1) or keeps the template's own file (0).
+            'syllabusfile' => [
+                'type' => PARAM_INT,
+                'default' => 0,
+            ],
             // Only meaningful when action=template: whether this molde may be
             // used by "instance" activities anywhere in the course, or only by
             // ones in this same section. Ignored for every other action.

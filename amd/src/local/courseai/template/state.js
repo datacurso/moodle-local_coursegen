@@ -165,9 +165,14 @@ export const applyStructureResponse = (state, data) => {
             spaceactivity: null,
             // "choice": a place where the teacher adds one of the activities the admin allowed; spaceoptions lists them
             // ({modname, title, name, mode, instruction, iconhtml}) and spacechoice is the one added: {modname, title,
-            // instruction, mode}. A File of mode "teacher" is one the teacher uploads: its file is kept in spacefile.
+            // instruction, mode}. A File of mode "teacher" is one the teacher uploads: its file is kept in spacefile. A
+            // File of mode "choice" is uploaded or left to the AI, as the teacher decides: spacechoice keeps the result.
             spaceoptions: parseOptions(activity.spaceoptions),
             spacechoice: null,
+            // "one": the teacher picks one activity (spacechoice); "each": they decide on each one, and spacechoices
+            // keeps every one added (spacechoice is the first of them).
+            spaceselection: activity.spaceselection === 'each' ? 'each' : 'one',
+            spacechoices: [],
         })),
     }));
 };

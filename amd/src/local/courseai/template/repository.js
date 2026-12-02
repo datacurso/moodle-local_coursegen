@@ -49,7 +49,7 @@ export const getTemplateStructure = (templateId) => fetchMany([{
  * @param {number} guidelineId Institutional guideline id, 0 for none (only the id travels, the server reads the text).
  * @param {Object[]} spaceFiles The file of each space: {cmid, draftitemid}.
  * @param {Object[]} spaceActivities The activity the teacher brings to each space: {uid, cmid}.
- * @param {Object[]} spaceChoices The activity the teacher adds in each space, which the AI writes: {uid, modname, instruction}.
+ * @param {Object[]} spaceChoices The activity the teacher adds in each space, {uid, modname, instruction, mode}.
  * @returns {Promise<Object>} {threadid, sessionid, streamurl}
  */
 export const startTemplateGeneration = (

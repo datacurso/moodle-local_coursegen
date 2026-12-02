@@ -313,6 +313,7 @@ class template_row_options {
         $iconurl = self::instance_icon_url($modname);
         $badge = self::space_badge_label($required);
         $options = teacher_space_options::decode($space->get('options'));
+        $selection = teacher_space_options::selection_of($space->get('options'));
         if ($options) {
             // A space for the teacher: what they can add there.
             $titles = array_map(fn($option) => self::module_type_name($option['modname']), $options);
@@ -329,7 +330,7 @@ class template_row_options {
             'badge' => $badge,
             'instruction' => $instruction,
             'hasinstruction' => $instruction !== '',
-            'options' => $options ? json_encode($options, JSON_UNESCAPED_UNICODE) : '',
+            'options' => $options ? teacher_space_options::encode($options, $selection) : '',
             'ismulti' => !empty($options),
         ];
     }
