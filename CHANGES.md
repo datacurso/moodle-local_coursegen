@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120108
+
+### Fixed
+- **One help icon per question in the space window, on the line of its label**  
+  The author's space window follows Moodle's forms: each question has a single help icon right after its label, instead of an icon on a line of its own and another one after every choice. The help of «Who provides this content?» and «How does the teacher choose?» now explains every choice; each choice keeps its short line under it.
+
 ## [2.0.16] - 2026120107
 
 ### Fixed
