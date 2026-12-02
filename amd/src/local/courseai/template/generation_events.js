@@ -31,15 +31,15 @@ import {
     closeActivity,
     failActivity,
     openChecklist,
-    openPlanning,
     showAddedStructure,
     showUnitCopies,
+    writeActivity,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
-import {resetPlanTurn, showPlan} from 'local_coursegen/local/courseai/template/plan_turn';
+import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 
 
 /** The status classes the shared generation stylesheet reacts to. */
@@ -129,6 +129,7 @@ const reviewActivities = (data, progress) => {
  */
 const finishActivity = (data, progress, paintStage) => {
     markRow(data.uid, 'done');
+    writeActivity(data.uid, data.text || '');
     if (countDone(String(data.uid), progress)) {
         closeActivity(data.uid, progress);
     }
@@ -161,10 +162,9 @@ const EVENT_HANDLERS = {
     template_stage: (data, progress, paintStage) => {
         resetStatus();
         paintStage(data.stage);
-        // The plan of every activity is written under it, section by section, while the AI plans.
+        // The planned activities get a group of their own, filled section by section while the AI plans.
         if (data.stage === 'planning') {
-            resetPlanTurn();
-            openPlanning(progress);
+            resetPlanList();
         }
         // Once every activity is written no new picture can appear: the images pill shows its final total.
         if (TOTAL_FINAL_STAGES.includes(data.stage)) {
@@ -216,7 +216,7 @@ const EVENT_HANDLERS = {
         tellSection(data).catch(() => undefined);
         return '';
     },
-    // The whole plan stays in the thread as a turn of its own; a page opened again receives it first.
+    // The whole plan, told once it is written and first to a page opened again, fills the planned activities.
     template_plan: (data) => {
         showPlan(data.sections).catch(() => undefined);
         return '';

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120127
+
+### Changed
+- **The planned activities and the activities being written are two groups of the thread**  
+  «Actividades planificadas» comes first and never moves: section by section, what each section is for and, under each activity, what it covers and what each of its parts holds, with «Ver más» on a long section. Below it, «Actividades generadas» shows, section by section, what the AI wrote for each activity as soon as it is written, as formatted text, with «Ver más» on a long section. The plan is no longer a message of the thread.
+- **The thread reads at one size and in one tone**: its turns, both groups and their texts use the same font size and the same dark colour; bold and italics no longer turn the text grey.
+
 ## [2.0.16] - 2026120126
 
 ### Changed

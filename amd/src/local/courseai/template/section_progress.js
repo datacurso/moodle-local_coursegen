@@ -30,14 +30,17 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
 import {sectionMarkdown} from 'local_coursegen/local/courseai/template/section_markdown';
 
-const SPINNER = '<span class="courseai-checklist-check">'
+export const SPINNER = '<span class="courseai-checklist-check">'
     + '<svg class="spinner-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>'
     + '<svg class="check-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
 
+/** Past this height the text of a section is clamped with "Show more" while it is still being written. */
+const LONG_PX = 160;
+
 /** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
 let sections = [];
-/** @type {Map<string, string>} The plan the AI wrote for each activity, by uid; kept when the items are rebuilt. */
-const plans = new Map();
+/** @type {Map<string, string>} What the AI wrote for each activity, by uid, as Markdown; kept when the items are rebuilt. */
+const texts = new Map();
 
 /**
  * The text of a node, trimmed.
@@ -124,7 +127,7 @@ const paintSection = async(section) => {
     if (!section.detail) {
         return;
     }
-    const activities = section.activities.map((activity) => ({...activity, plan: plans.get(activity.uid) || ''}));
+    const activities = section.activities.map((activity) => ({...activity, text: texts.get(activity.uid) || ''}));
     section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities));
 };
 
@@ -189,28 +192,31 @@ export const startActivity = async(uid, name) => {
 };
 
 /**
- * Forget the plans of a previous run.
+ * Forget what a previous run wrote.
  */
-export const clearPlans = () => {
-    plans.clear();
+export const clearTexts = () => {
+    texts.clear();
 };
 
 /**
- * The plan the AI wrote for an activity, shown under it in its section; once every activity of the section has its
- * plan, a long text is clamped with "Show more", as free creation does with the plan of a section.
+ * What the AI wrote for an activity, shown under it in its section as soon as it is written.
  *
  * @param {string} uid
- * @param {string} plan
+ * @param {string} text Markdown.
  * @returns {Promise<void>}
  */
-export const setActivityPlan = async(uid, plan) => {
-    plans.set(String(uid), String(plan || ''));
+export const setActivityText = async(uid, text) => {
+    if (!text) {
+        return;
+    }
+    texts.set(String(uid), String(text));
     const section = sectionOf(String(uid));
     if (!section) {
         return;
     }
     await paintSection(section);
-    if (section.activities.every((activity) => plans.has(activity.uid))) {
+    // A section is clamped with "Show more" as soon as what is written in it gets long, not only once it is done.
+    if (section.detail && section.detail.scrollHeight > LONG_PX) {
         clampDetail(section.detail);
     }
 };

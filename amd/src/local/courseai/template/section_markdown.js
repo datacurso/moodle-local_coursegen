@@ -28,17 +28,17 @@
 /**
  * The Markdown of one activity.
  *
- * @param {Object} activity {title, type, plan} where plan is the AI's plan of the activity (may be empty): what it
- *     covers and, in order, what each of its parts holds.
+ * @param {Object} activity {title, type, text} where text is what the AI wrote for the activity, as Markdown (empty
+ *     until it is written).
  * @returns {string}
  */
 export const activityMarkdown = (activity) => {
     const title = String(activity.title || '').trim() || '-';
     const type = String(activity.type || '').trim();
     const lines = [type ? `**${title}** _(${type})_` : `**${title}**`];
-    const plan = String(activity.plan || '').trim();
-    if (plan) {
-        lines.push('', plan);
+    const text = String(activity.text || '').trim();
+    if (text) {
+        lines.push('', text);
     }
     return lines.join('\n');
 };

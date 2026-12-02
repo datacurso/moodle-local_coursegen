@@ -425,3 +425,25 @@ body:has(#cgNoticeDock > *) .cg-log-spin {
 .tpl-left-panel .cg-thread-feed > .cg-log-entry--note.cg-log-entry--danger .cg-log-msg {
   color: var(--danger);
 }
+
+/* One size and one ink for everything the thread says: the turns, the planned activities and the activities being
+   written read at the same size, and every word in the same dark tone; bold and italics only change the weight or the
+   slant, never the colour. */
+.tpl-left-panel .cg-thread-feed > .cg-log-entry--turn-user .cg-log-msg,
+.tpl-left-panel .cg-thread-feed > .cg-log-entry--turn-ai .cg-log-msg,
+.tpl-left-panel .cg-thread-checklist .cg-group-title,
+.tpl-left-panel .cg-thread-checklist .cg-group-count,
+.tpl-left-panel .cg-thread-checklist .courseai-checklist-name,
+.tpl-left-panel .cg-thread-checklist .courseai-checklist-detail {
+  font-size: 13px;
+  color: var(--fg);
+}
+
+.tpl-left-panel .cg-thread-checklist .courseai-checklist-detail {
+  line-height: 1.55;
+}
+
+.tpl-left-panel .cg-log-md :is(p, li, em, strong, h1, h2, h3, h4, h5, h6),
+.tpl-left-panel .cg-log-md ol > li::before {
+  color: var(--fg);
+}

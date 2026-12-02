@@ -37,11 +37,11 @@ import {notifyCopies, notifyStructure} from 'local_coursegen/local/courseai/temp
 import {progressRatio} from 'local_coursegen/local/courseai/template/progress_ratio';
 import {closeActivitiesPanel} from 'local_coursegen/local/courseai/template/top_bar';
 import {
-    clearPlans,
+    clearTexts,
     finishActivity,
     openSections,
     resetSections,
-    setActivityPlan,
+    setActivityText,
     showWrittenSections,
     startActivity,
 } from 'local_coursegen/local/courseai/template/section_progress';
@@ -195,6 +195,7 @@ export const showUnitCopies = (data) => {
  */
 export const openChecklist = (progress) => {
     resetChecklist();
+    clearTexts();
     enqueue(async() => {
         for (const checklist of nodesOf(CARD_IDS)) {
             checklist.classList.remove('hidden');
@@ -205,24 +206,13 @@ export const openChecklist = (progress) => {
 };
 
 /**
- * Open the sections as the planning starts: each activity's plan is written under it, section by section, as the AI
- * writes it, the way free creation shows its plan.
- *
- * @param {Object} progress Mutable {total, done} counters.
- */
-export const openPlanning = (progress) => {
-    clearPlans();
-    openChecklist(progress);
-};
-
-/**
- * Show the plan the AI wrote for one activity under it, in its section.
+ * Show what the AI wrote for one activity under it, in its section.
  *
  * @param {string} uid
- * @param {string} plan
+ * @param {string} text Markdown.
  */
-export const planActivity = (uid, plan) => {
-    enqueue(() => setActivityPlan(uid, plan));
+export const writeActivity = (uid, text) => {
+    enqueue(() => setActivityText(uid, text));
 };
 
 /**

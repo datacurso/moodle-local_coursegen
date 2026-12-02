@@ -29,8 +29,7 @@
 import {getString} from 'core/str';
 import {turn} from 'local_coursegen/local/courseai/template/thread';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {planActivity} from 'local_coursegen/local/courseai/template/generation_checklist';
-import {activityPlanText} from 'local_coursegen/local/courseai/template/plan_turn';
+import {showPlanSection} from 'local_coursegen/local/courseai/template/plan_list';
 
 /** The sentence of each state of the course map. */
 const MAP_STRINGS = {
@@ -109,7 +108,7 @@ export const tellMap = async(data) => {
  */
 export const tellSection = async(data) => {
     if (data.state === 'done') {
-        (data.activities || []).forEach((activity) => planActivity(activity.uid, activityPlanText(activity)));
+        await showPlanSection(data);
         return;
     }
     const key = SECTION_STRINGS[data.state];
