@@ -43,4 +43,33 @@ export const enableHelpPopovers = (root) => {
         }
         $(icon).popover({container, trigger: 'focus', html: true});
     });
+    closeOnEscape(root, container);
+};
+
+/**
+ * Make Escape close an open help first: the modal only closes when no help of it is open.
+ *
+ * The listener runs in the capture phase on the modal, so it sees the key before the modal's own handler does.
+ *
+ * @param {HTMLElement} root The body (or root) of the modal.
+ * @param {HTMLElement} container The modal, or the body when the root is not in one.
+ */
+const closeOnEscape = (root, container) => {
+    if (container.dataset.helpEscape === '1') {
+        return;
+    }
+    container.dataset.helpEscape = '1';
+    container.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape') {
+            return;
+        }
+        // A shown popover names itself on its icon through aria-describedby.
+        const open = Array.from(container.querySelectorAll('[data-toggle="popover"][aria-describedby]'));
+        if (open.length === 0) {
+            return;
+        }
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        open.forEach((icon) => $(icon).popover('hide'));
+    }, true);
 };

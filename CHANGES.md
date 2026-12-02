@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120111
+
+### Fixed
+- **Escape closes the open help before the window**  
+  In the windows of the spaces, pressing Escape while a help is open closes that help and leaves the window open; a second Escape closes the window.
+
 ## [2.0.16] - 2026120110
 
 ### Changed
