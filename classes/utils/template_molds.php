@@ -27,7 +27,9 @@ use local_coursegen\local\service\template_activity_export;
  * one of the template's texts (its mold) is rebuilt instead: the author's parts are copied from the mold this site
  * holds, never taken from the service's answer, and each part the AI wrote is cleaned like any untrusted HTML (or,
  * inside an attribute, kept only when it cannot leave its value). A text that matches no mold is cleaned whole, as
- * before. The molds are the texts of the template's activities exactly as the template export sends them.
+ * before. The molds are the texts of the template's activities exactly as the template export sends them. The whitespace
+ * around a mold or a text never decides whether they match, since an activity may trim its text before cleaning it:
+ * a text is matched without it and keeps it as it came.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
@@ -80,13 +82,39 @@ final class template_molds {
      * @return string|null
      */
     public static function rebuild(string $text, callable $clean): ?string {
+        $core = trim($text);
+        if ($core === '') {
+            return null;
+        }
+        $start = strpos($text, $core);
+        $leading = substr($text, 0, $start);
+        $trailing = substr($text, $start + strlen($core));
         foreach (self::$current as $program) {
-            $parts = self::parts_of($program, $text);
+            $parts = self::parts_of(self::without_edge_whitespace($program), $core);
             if ($parts !== null) {
-                return self::joined($parts, $clean);
+                return $leading . self::joined($parts, $clean) . $trailing;
             }
         }
         return null;
+    }
+
+    /**
+     * A program without the whitespace that starts its first text or ends its last one.
+     *
+     * @param array $program
+     * @return array
+     */
+    private static function without_edge_whitespace(array $program): array {
+        $first = array_key_first($program);
+        if ($first !== null && $program[$first][0] === 'lit') {
+            $program[$first][1] = ltrim($program[$first][1]);
+        }
+        $last = array_key_last($program);
+        if ($last !== null && $program[$last][0] === 'lit') {
+            $program[$last][1] = rtrim($program[$last][1]);
+        }
+        // Steps are never removed: the blocks of a program jump to their positions.
+        return $program;
     }
 
     /**

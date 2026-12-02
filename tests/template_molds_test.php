@@ -133,6 +133,18 @@ final class template_molds_test extends \advanced_testcase {
     }
 
     /**
+     * A text trimmed before it is cleaned (as an activity does with its page) still matches its mold: the whitespace
+     * around a mold or a text never decides whether they match.
+     */
+    public function test_whitespace_around_the_text_does_not_break_the_match(): void {
+        $mold = "\n<section style=\"border-radius: 14px;\"><p>[[coursegen:aiprompt: a]]</p></section>\n";
+        template_molds::use_programs([template_mold_parser::parse($mold)]);
+        $text = '<section style="border-radius: 14px;"><p>Hola</p></section>';
+        $this->assertSame($text, ai_text_sanitiser::clean_html($text));
+        $this->assertSame("  {$text}\n", ai_text_sanitiser::sanitise_string("  {$text}\n"));
+    }
+
+    /**
      * A block whose marker sits inside a tag cannot move a slot into another attribute: such a mold is never used.
      */
     public function test_block_marker_inside_a_tag_cleans_the_whole_text(): void {
