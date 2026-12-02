@@ -14,8 +14,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Tells in the thread, as it happens, what the AI does with each activity of a template course: the activity it is
- * planning, the plan it wrote, a plan or an activity sent back and tried again (with why), and what could not be made.
+ * Tells, as it happens, what the AI does with each activity of a template course: the activity it is planning (status
+ * bar), the plan it wrote (under the activity, in its section), and in the thread a plan or an activity sent back and
+ * tried again (with why) and what could not be made.
  * Nothing the AI does is kept from the person: a retry or a fallback is a turn of the thread, never only a log line.
  *
  * The service sends stable fields, never sentences; every sentence here is a language string.
@@ -28,6 +29,7 @@
 import {getString} from 'core/str';
 import {turn} from 'local_coursegen/local/courseai/template/thread';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
+import {planActivity} from 'local_coursegen/local/courseai/template/generation_checklist';
 
 /** The sentence of each state of an activity's plan. */
 const PLAN_STRINGS = {
@@ -37,12 +39,6 @@ const PLAN_STRINGS = {
     fallback: 'courseai_template_plan_fallback',
 };
 
-/** How the thread shows each state that becomes a note; the start of a plan only updates the status bar. */
-const PLAN_KINDS = {
-    done: 'neutral',
-    retry: 'info',
-    fallback: 'danger',
-};
 
 /** Why an activity failed, by the code the service sends; an unknown code reads as an unexpected error. */
 const REASON_STRINGS = {
@@ -102,7 +98,12 @@ export const tellPlan = async(data) => {
         showWorkingIndicator({}, text);
         return;
     }
-    note(PLAN_KINDS[data.state], text);
+    if (data.state === 'retry') {
+        note('info', text);
+        return;
+    }
+    // The plan written, or why there is none, goes under the activity in its section, never as a turn of its own.
+    planActivity(data.uid, text);
 };
 
 /**

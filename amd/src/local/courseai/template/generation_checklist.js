@@ -37,9 +37,11 @@ import {notifyCopies, notifyStructure} from 'local_coursegen/local/courseai/temp
 import {progressRatio} from 'local_coursegen/local/courseai/template/progress_ratio';
 import {closeActivitiesPanel} from 'local_coursegen/local/courseai/template/top_bar';
 import {
+    clearPlans,
     finishActivity,
     openSections,
     resetSections,
+    setActivityPlan,
     setActivityRepeat,
     showWrittenSections,
     startActivity,
@@ -201,6 +203,27 @@ export const openChecklist = (progress) => {
         await openSections(document.getElementById(SECTION_LIST_ID));
         await paintCount(progress);
     });
+};
+
+/**
+ * Open the sections as the planning starts: each activity's plan is written under it, section by section, as the AI
+ * writes it, the way free creation shows its plan.
+ *
+ * @param {Object} progress Mutable {total, done} counters.
+ */
+export const openPlanning = (progress) => {
+    clearPlans();
+    openChecklist(progress);
+};
+
+/**
+ * Show the plan the AI wrote for one activity under it, in its section.
+ *
+ * @param {string} uid
+ * @param {string} plan
+ */
+export const planActivity = (uid, plan) => {
+    enqueue(() => setActivityPlan(uid, plan));
 };
 
 /**

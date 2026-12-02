@@ -31,6 +31,7 @@ import {
     closeActivity,
     failActivity,
     openChecklist,
+    openPlanning,
     showAddedStructure,
     showUnitCopies,
     showRepeatProgress,
@@ -174,6 +175,10 @@ const EVENT_HANDLERS = {
     template_stage: (data, progress, paintStage) => {
         resetStatus();
         paintStage(data.stage);
+        // The plan of every activity is written under it, section by section, while the AI plans.
+        if (data.stage === 'planning') {
+            openPlanning(progress);
+        }
         // Once every activity is written no new picture can appear: the images pill shows its final total.
         if (TOTAL_FINAL_STAGES.includes(data.stage)) {
             markImagesTotalKnown();

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120124
+
+### Changed
+- **The plan of a template course is shown section by section, as in free mode**  
+  While the AI plans, the left column lists each section with its activities, and under each activity the plan the AI wrote for it; a long section is clamped with «Ver más». The plan of each activity is no longer a separate message of the thread, which made it hard to read and to tell what each one belonged to. A plan sent back to the AI and a failed activity are still told in the thread.
+
 ## [2.0.16] - 2026120123
 
 ### Fixed

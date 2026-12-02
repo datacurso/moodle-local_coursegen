@@ -38,6 +38,8 @@ const SPINNER = '<span class="courseai-checklist-check">'
 /** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
 let sections = [];
 let labelsPromise = null;
+/** @type {Map<string, string>} The plan the AI wrote for each activity, by uid; kept when the items are rebuilt. */
+const plans = new Map();
 
 /**
  * The words the activity text uses, fetched once.
@@ -144,7 +146,8 @@ const paintSection = async(section) => {
         return;
     }
     const labels = await getLabels();
-    section.detail.innerHTML = renderMarkdown(sectionMarkdown(section.activities, labels));
+    const activities = section.activities.map((activity) => ({...activity, plan: plans.get(activity.uid) || ''}));
+    section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities, labels));
 };
 
 /**
@@ -205,6 +208,33 @@ export const startActivity = async(uid, name) => {
         activity.title = name;
     }
     await paintSection(section);
+};
+
+/**
+ * Forget the plans of a previous run.
+ */
+export const clearPlans = () => {
+    plans.clear();
+};
+
+/**
+ * The plan the AI wrote for an activity, shown under it in its section; once every activity of the section has its
+ * plan, a long text is clamped with "Show more", as free creation does with the plan of a section.
+ *
+ * @param {string} uid
+ * @param {string} plan
+ * @returns {Promise<void>}
+ */
+export const setActivityPlan = async(uid, plan) => {
+    plans.set(String(uid), String(plan || ''));
+    const section = sectionOf(String(uid));
+    if (!section) {
+        return;
+    }
+    await paintSection(section);
+    if (section.activities.every((activity) => plans.has(activity.uid))) {
+        clampDetail(section.detail);
+    }
 };
 
 /**

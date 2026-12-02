@@ -15,7 +15,8 @@
 
 /**
  * The text of one section of the template generation, the way free creation writes the plan of a section: each activity
- * in bold with its type in italics, and under it, when it has repeat blocks, how many items are written and which they are.
+ * in bold with its type in italics, under it the plan the AI wrote for it and, when it has repeat blocks, how many items
+ * are written and which they are.
  *
  * Pure text: nothing here touches the page.
  *
@@ -27,7 +28,8 @@
 /**
  * The Markdown of one activity.
  *
- * @param {Object} activity {title, type, repeat} where repeat is null or {done, total, last, names}.
+ * @param {Object} activity {title, type, plan, repeat} where plan is the AI's plan of the activity (may be empty)
+ *     and repeat is null or {done, total, last, names}.
  * @param {Object} labels {count: (done, total) => string, includes: (names) => string}
  * @returns {string}
  */
@@ -35,6 +37,10 @@ export const activityMarkdown = (activity, labels) => {
     const title = String(activity.title || '').trim() || '-';
     const type = String(activity.type || '').trim();
     const lines = [type ? `**${title}** _(${type})_` : `**${title}**`];
+    const plan = String(activity.plan || '').trim();
+    if (plan) {
+        lines.push('', plan);
+    }
     const repeat = activity.repeat;
     if (repeat && repeat.total > 0) {
         const last = repeat.last && repeat.done < repeat.total ? ` · ${repeat.last}` : '';
