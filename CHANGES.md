@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120116
+
+### Changed
+- **The settings of the whole space sit in a single box**  
+  In step two of the space window, the settings of the whole space are one light box with plain questions inside, instead of a bordered box holding more bordered boxes.
+
 ## [2.0.16] - 2026120115
 
 ### Changed

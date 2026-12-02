@@ -320,7 +320,6 @@
 .tpl-sp-space-card {
     margin-bottom: 16px;
     padding: 16px;
-    border: 1px solid #b8d4ee;
     border-radius: 0.5rem;
     background: #f5f9fd;
 }
@@ -330,9 +329,12 @@
     font-weight: 700;
 }
 
+/* Inside the space card the questions are plain: one box only, no box in a box. */
 .tpl-sp-space-card .tpl-sp-required {
-    margin: 8px 0 0;
-    background: #fff;
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
 }
 
 .tpl-sp[data-step="config"] .tpl-sp-item {
