@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120110
+
+### Changed
+- **The instruction field of a space explains only itself**  
+  The help of the instruction field of a space activity now matches the name the field shows (instruction for the AI, default instruction for the AI, or what the teacher must upload), instead of one help explaining all of them.
+
 ## [2.0.16] - 2026120109
 
 ### Changed

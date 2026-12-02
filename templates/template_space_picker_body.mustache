@@ -120,7 +120,7 @@
                 </div>
                 <div class="tpl-sp-field">
                     <label class="tpl-sp-label" for="{{uniqid}}-{{modname}}-instruction"
-                           data-region="local_coursegen/template/space-picker-label"></label>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_instruction_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
+                           data-region="local_coursegen/template/space-picker-label"></label><span data-region="local_coursegen/template/space-picker-label-help" data-kind="single" hidden>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_instruction_single_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</span><span data-region="local_coursegen/template/space-picker-label-help" data-kind="default" hidden>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_instruction_default_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</span><span data-region="local_coursegen/template/space-picker-label-help" data-kind="teacher" hidden>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_instruction_teacher_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</span>
                     <textarea class="form-control" rows="3" id="{{uniqid}}-{{modname}}-instruction"
                               data-region="local_coursegen/template/space-picker-instruction"></textarea>
                 </div>

@@ -145,6 +145,10 @@ const shapePanels = (rows, text, selection) => {
             kind = 'single';
         }
         label.textContent = text[kind].label;
+        // Only the help of the label shown: each one explains its own field.
+        row.querySelectorAll(region('label-help')).forEach((help) => {
+            help.hidden = help.dataset.kind !== kind;
+        });
         field.placeholder = text[kind].placeholder;
         field.required = kind === 'single';
         row.querySelector(region('name-group')).hidden = mode === 'teacher';
