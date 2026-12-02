@@ -22,8 +22,10 @@ namespace local_coursegen\utils;
  * A slot between tags is text: whatever the AI writes there is cleaned like any untrusted HTML. A slot inside the
  * quoted value of an attribute keeps what the AI wrote only when it cannot leave that value (no quote, no angle
  * bracket, no backtick), never in an attribute that runs code or styles, and in an address only when it is the
- * internal token of an activity link or, for a source, the privacy-enhanced YouTube player. Anywhere else (inside a
- * script, a style block, a comment, an unquoted attribute) a slot is unsafe and its mold is not used.
+ * internal token of an activity link or, for a source, the privacy-enhanced YouTube player. An address the author
+ * starts and the AI completes (a search whose terms the AI writes) is judged whole: what the author wrote before the
+ * slot followed by what the AI wrote must be a web address for a link, or that player for a source. Anywhere else
+ * (inside a script, a style block, a comment, an unquoted attribute) a slot is unsafe and its mold is not used.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
@@ -36,11 +38,20 @@ final class template_mold_context {
     /** @var string A slot where nothing the AI writes can be kept safely. */
     public const UNSAFE = 'unsafe';
 
-    /** @var string The prefix of a slot inside an attribute value, followed by the attribute's name. */
+    /**
+     * @var string The prefix of a slot inside an attribute value, followed by the attribute's name and, for an address
+     * the author starts, by ADDRESS_START and what the author wrote before the slot.
+     */
     private const ATTRIBUTE = 'attr:';
 
+    /** @var string Between the name of an address attribute and the start of the address the author wrote. */
+    private const ADDRESS_START = '=';
+
+    /** @var string[] The attributes whose value is an address the AI may complete. */
+    private const ADDRESS_ATTRIBUTES = ['href', 'src'];
+
     /** @var string An attribute name and an opening quote whose value is still open at the end of the text. */
-    private const OPEN_VALUE = '/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(["\'])[^"\'<>]*$/';
+    private const OPEN_VALUE = '/([a-zA-Z_:][-a-zA-Z0-9_:.]*)\s*=\s*(["\'])([^"\'<>]*)$/';
 
     /**
      * @var string Attributes whose value is never left to the AI: events, styles, embedded documents, and every address
@@ -73,7 +84,8 @@ final class template_mold_context {
      *
      * @param string $mold
      * @param int $offset Where the slot's marker starts.
-     * @return string TEXT, UNSAFE, or the prefix of an attribute followed by its lowercase name.
+     * @return string TEXT, UNSAFE, or the prefix of an attribute followed by its lowercase name (and, for an address
+     *     the author starts, by the start of that address).
      */
     public static function at(string $mold, int $offset): string {
         $before = substr($mold, 0, $offset);
@@ -90,6 +102,10 @@ final class template_mold_context {
             return self::UNSAFE;
         }
         $name = strtolower($attribute[1]);
+        $start = $attribute[3];
+        if ($start !== '' && in_array($name, self::ADDRESS_ATTRIBUTES, true)) {
+            return self::ATTRIBUTE . $name . self::ADDRESS_START . $start;
+        }
         return self::ATTRIBUTE . $name;
     }
 
@@ -110,9 +126,12 @@ final class template_mold_context {
         if (strpos($context, self::ATTRIBUTE) !== 0) {
             return false;
         }
-        $name = substr($context, strlen(self::ATTRIBUTE));
+        [$name, $start] = array_pad(explode(self::ADDRESS_START, substr($context, strlen(self::ATTRIBUTE)), 2), 2, null);
         if (preg_match(self::VALUE_BREAK, $value) || preg_match(self::CODE_ATTRIBUTE, $name)) {
             return false;
+        }
+        if ($start !== null) {
+            return self::accepts_completed_address($name, $start . $value);
         }
         if ($name === 'href') {
             return self::is_link_token($value) || (bool) preg_match(self::WEB_ADDRESS, $value);
@@ -121,6 +140,23 @@ final class template_mold_context {
             return self::is_link_token($value) || (bool) preg_match(self::VIDEO_PLAYER, $value);
         }
         return true;
+    }
+
+    /**
+     * Whether an address the author started and the AI completed is acceptable as a whole.
+     *
+     * A link must be a web address and a source the privacy-enhanced YouTube player; an activity token only stands for
+     * a whole address, so it is never completed.
+     *
+     * @param string $name The attribute, href or src.
+     * @param string $address What the author wrote before the slot followed by what the AI wrote.
+     * @return bool
+     */
+    private static function accepts_completed_address(string $name, string $address): bool {
+        if ($name === 'href') {
+            return (bool) preg_match(self::WEB_ADDRESS, $address);
+        }
+        return (bool) preg_match(self::VIDEO_PLAYER, $address);
     }
 
     /**

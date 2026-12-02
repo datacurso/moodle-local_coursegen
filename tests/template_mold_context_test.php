@@ -55,6 +55,15 @@ final class template_mold_context_test extends \basic_testcase {
             'style' => ['<style>', 'unsafe'],
             'comment' => ['<!-- note ', 'unsafe'],
             'after a closed script' => ['<script>a()</script><p>', 'text'],
+            'link with an address before' => [
+                '<a href="https://www.youtube.com/results?search_query=',
+                'attr:href=https://www.youtube.com/results?search_query=',
+            ],
+            'source with an address before' => [
+                '<iframe src="https://www.youtube-nocookie.com/embed/',
+                'attr:src=https://www.youtube-nocookie.com/embed/',
+            ],
+            'other attribute with text before keeps its name only' => ['<a title="Ver ', 'attr:title'],
         ];
     }
 
@@ -98,6 +107,19 @@ final class template_mold_context_test extends \basic_testcase {
             'relative link' => ['attr:href', '/mod/page/view.php', false],
             'video player source' => ['attr:src', 'https://www.youtube-nocookie.com/embed/abc_D-1?start=5', true],
             'other source' => ['attr:src', 'https://evil.example/x', false],
+            'search terms after the address of the link' => [
+                'attr:href=https://www.youtube.com/results?search_query=', 'carga+el%C3%A9ctrica+electrizaci%C3%B3n', true,
+            ],
+            'accented search terms after the address of the link' => [
+                'attr:href=https://scholar.google.com/scholar?q=', 'carga+eléctrica', true,
+            ],
+            'rest of an address after its scheme' => ['attr:href=https://', 'phet.colorado.edu/es/simulations/balloons', true],
+            'space after the address of the link' => ['attr:href=https://x.org/?q=', 'carga eléctrica', false],
+            'quote after the address of the link' => ['attr:href=https://x.org/?q=', 'a" onclick="x', false],
+            'script scheme completed by the slot' => ['attr:href=java', 'script:alert(1)', false],
+            'relative address completed by the slot' => ['attr:href=/mod/', 'page/view.php', false],
+            'video player completed by the slot' => ['attr:src=https://www.youtube-nocookie.com/embed/', 'abc_D-1', true],
+            'other source completed by the slot' => ['attr:src=https://evil.example/', 'x.js', false],
             'unsafe context' => ['unsafe', 'anything', false],
             'unknown context' => ['other', 'anything', false],
         ];

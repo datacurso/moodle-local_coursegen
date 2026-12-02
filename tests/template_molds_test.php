@@ -107,6 +107,32 @@ final class template_molds_test extends \advanced_testcase {
     }
 
     /**
+     * A link whose address the author starts and the AI completes (a search with the AI's terms) keeps the page whole.
+     */
+    public function test_link_completed_by_the_ai_keeps_the_author_markup(): void {
+        $mold = '<section style="display: flex;"><p>[[coursegen:aiprompt: a sentence]]</p>'
+            . '<a href="https://www.youtube.com/results?search_query=[[coursegen:aiprompt: terms]]" target="_blank">Buscar</a>'
+            . '</section>';
+        template_molds::use_programs([template_mold_parser::parse($mold)]);
+        $text = '<section style="display: flex;"><p>Busca más</p>'
+            . '<a href="https://www.youtube.com/results?search_query=carga+eléctrica" target="_blank">Buscar</a>'
+            . '</section>';
+        $this->assertSame($text, ai_text_sanitiser::sanitise_string($text));
+    }
+
+    /**
+     * Terms that could leave the address of the link make the text match no mold, so it is cleaned whole.
+     */
+    public function test_link_completed_with_a_quote_cleans_the_whole_text(): void {
+        $mold = '<section style="display: flex;"><a href="https://x.org/?q=[[coursegen:aiprompt: terms]]">Buscar</a></section>';
+        template_molds::use_programs([template_mold_parser::parse($mold)]);
+        $text = '<section style="display: flex;"><a href="https://x.org/?q=a" onclick="x">Buscar</a></section>';
+        $cleaned = ai_text_sanitiser::sanitise_string($text);
+        $this->assertStringNotContainsString('onclick', $cleaned);
+        $this->assertStringNotContainsString('<section', $cleaned);
+    }
+
+    /**
      * Author markup added where the mold has none is not kept: the text matches no mold.
      *
      * @dataProvider altered_texts

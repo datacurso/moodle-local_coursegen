@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120121
+
+### Fixed
+- **A link of a template whose address the AI completes keeps the page as the author built it**  
+  A page with a link whose address the author starts and the AI completes (for example `https://www.youtube.com/results?search_query=[[coursegen:aiprompt: ...]]`, a search with the AI's terms) lost its layout once generated: sections, flex boxes, rounded borders and gradients were gone. Only the AI's terms were checked as an address, so the page matched none of the template's texts and was cleaned whole. The address is now checked whole, the author's start followed by the AI's text: a link must be a web address and a source the YouTube player, and anything that could leave the address still makes the page be cleaned whole.
+
 ## [2.0.16] - 2026120120
 
 ### Fixed
