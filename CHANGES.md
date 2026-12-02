@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120129
+
+### Changed
+- **A finished run shows again, after a reload, the text each activity was written with**, section by section under «Actividades generadas», next to its planned activities. A section opened with «Ver más» stays open while the run goes on; a reload shows the sections clamped again.
+
 ## [2.0.16] - 2026120128
 
 ### Fixed

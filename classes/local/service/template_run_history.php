@@ -56,12 +56,23 @@ class template_run_history {
      * @param int $courseid The course built.
      * @param array $generatedcms Activity key (generated_activity_key) => created cmid, for the activities the AI wrote.
      * @param array $plan The sections of the plan the AI wrote before writing them, as the service returns them.
+     * @param array $texts Activity key => what the AI wrote for it, as Markdown.
      */
-    public static function record_completed(int $sessionid, int $courseid, array $generatedcms, array $plan = []): void {
+    public static function record_completed(
+        int $sessionid,
+        int $courseid,
+        array $generatedcms,
+        array $plan = [],
+        array $texts = []
+    ): void {
         $session = new course_session($sessionid);
         $coursedata = self::coursedata($session);
         $coursedata['completed'] = time();
-        $coursedata['written'] = self::written_sections($courseid, array_map('intval', array_values($generatedcms)));
+        $textbycmid = [];
+        foreach ($generatedcms as $key => $cmid) {
+            $textbycmid[(int) $cmid] = (string) ($texts[$key] ?? '');
+        }
+        $coursedata['written'] = self::written_sections($courseid, $textbycmid);
         $coursedata['plan'] = array_values($plan);
         self::save($session, $coursedata);
     }
@@ -95,11 +106,11 @@ class template_run_history {
      * The sections of a course with the given activities in them, in the course's order.
      *
      * @param int $courseid
-     * @param int[] $cmids
-     * @return array [{name, activities: [{title, type}]}]
+     * @param array $textbycmid Cmid => what the AI wrote for that activity, as Markdown.
+     * @return array [{name, activities: [{title, type, text}]}]
      */
-    private static function written_sections(int $courseid, array $cmids): array {
-        if ($courseid <= 0 || empty($cmids)) {
+    private static function written_sections(int $courseid, array $textbycmid): array {
+        if ($courseid <= 0 || empty($textbycmid)) {
             return [];
         }
         $modinfo = get_fast_modinfo($courseid, -1);
@@ -107,11 +118,15 @@ class template_run_history {
         foreach ($modinfo->get_section_info_all() as $section) {
             $activities = [];
             foreach ($modinfo->sections[$section->section] ?? [] as $cmid) {
-                if (!in_array((int) $cmid, $cmids, true)) {
+                if (!array_key_exists((int) $cmid, $textbycmid)) {
                     continue;
                 }
                 $cm = $modinfo->get_cm($cmid);
-                $activities[] = ['title' => $cm->get_formatted_name(), 'type' => (string) $cm->get_module_type_name()];
+                $activities[] = [
+                    'title' => $cm->get_formatted_name(),
+                    'type' => (string) $cm->get_module_type_name(),
+                    'text' => $textbycmid[(int) $cmid],
+                ];
             }
             if ($activities) {
                 $sections[] = ['name' => get_section_name($courseid, $section), 'activities' => $activities];

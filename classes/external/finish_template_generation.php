@@ -283,7 +283,8 @@ class finish_template_generation extends external_api {
                 (int) $params['sessionid'],
                 $courseid,
                 $generatedcms,
-                (array) ($result['content_plan']['sections'] ?? [])
+                (array) ($result['content_plan']['sections'] ?? []),
+                (array) ($result['written_texts'] ?? [])
             );
         }
         space_file_storage::delete_session((int) $session->get('userid'), (int) $session->get('id'));

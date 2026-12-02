@@ -141,7 +141,7 @@ const paintSection = async(section) => {
     if (!section.detail) {
         return;
     }
-    const activities = section.activities.map((activity) => ({...activity, text: texts.get(activity.uid) || ''}));
+    const activities = section.activities.map((activity) => ({...activity, text: texts.get(activity.uid) || activity.text || ''}));
     section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities));
     keepShort(section.detail);
 };
@@ -259,7 +259,7 @@ export const finishActivity = async(uid) => {
  * Build the items of sections that are already written, for a conversation replayed after a reload.
  *
  * @param {Element|null} list
- * @param {Array<Object>} written [{name, activities: [{title, type}]}], as the course got them.
+ * @param {Array<Object>} written [{name, activities: [{title, type, text}]}], as the course got them.
  * @returns {Promise<void>}
  */
 export const showWrittenSections = async(list, written) => {
@@ -273,6 +273,7 @@ export const showWrittenSections = async(list, written) => {
             uid: '',
             title: activity.title || '',
             type: activity.type || '',
+            text: activity.text || '',
             state: 'done',
         })),
         item: null,
