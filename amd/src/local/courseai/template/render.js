@@ -139,6 +139,7 @@ const buildActivityContext = (activity, state, sectionindex, index) => ({
         : activity.iconhtml,
     spacemissing: !!activity.isspace && !!activity.spacerequired && !isSpaceFilled(activity),
     hasspacefile: isSpaceFilled(activity),
+    isconfiguredchoice: activity.spacekind === 'choice' && isSpaceFilled(activity),
     spacefilename: spaceLabel(activity),
 });
 
