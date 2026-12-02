@@ -19,14 +19,13 @@
  * of its activities, clamped with a "Show more" toggle.
  *
  * The sections and their activities are read from the structure on the right. The item of a section is kept in step
- * as the stream says which activity started and which finished, and how far the repeat blocks of an activity are.
+ * as the stream says which activity started and which finished; under each activity, the plan the AI wrote for it.
  *
  * @module     local_coursegen/local/courseai/template/section_progress
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {getStrings} from 'core/str';
 import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
 import {sectionMarkdown} from 'local_coursegen/local/courseai/template/section_markdown';
@@ -37,27 +36,8 @@ const SPINNER = '<span class="courseai-checklist-check">'
 
 /** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
 let sections = [];
-let labelsPromise = null;
 /** @type {Map<string, string>} The plan the AI wrote for each activity, by uid; kept when the items are rebuilt. */
 const plans = new Map();
-
-/**
- * The words the activity text uses, fetched once.
- *
- * @returns {Promise<Object>}
- */
-const getLabels = () => {
-    if (!labelsPromise) {
-        labelsPromise = getStrings([
-            {key: 'courseai_template_repeat_count', component: 'local_coursegen', param: {done: '{DONE}', total: '{TOTAL}'}},
-            {key: 'courseai_template_repeat_includes', component: 'local_coursegen', param: '{NAMES}'},
-        ]).then(([count, includes]) => ({
-            count: (done, total) => count.replace('{DONE}', done).replace('{TOTAL}', total),
-            includes: (names) => includes.replace('{NAMES}', names),
-        }));
-    }
-    return labelsPromise;
-};
 
 /**
  * The text of a node, trimmed.
@@ -99,8 +79,7 @@ const readStructure = () => {
                 title: textOf(row.querySelector('.instancename')),
                 type: textOf(row.querySelector('.cg-activity-desc')),
                 state: 'pending',
-                repeat: null,
-            });
+                });
         }
         if (activities.length > 0) {
             found.push({
@@ -145,9 +124,8 @@ const paintSection = async(section) => {
     if (!section.detail) {
         return;
     }
-    const labels = await getLabels();
     const activities = section.activities.map((activity) => ({...activity, plan: plans.get(activity.uid) || ''}));
-    section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities, labels));
+    section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities));
 };
 
 /**
@@ -238,22 +216,6 @@ export const setActivityPlan = async(uid, plan) => {
 };
 
 /**
- * How far the repeat blocks of an activity are.
- *
- * @param {string} uid
- * @param {Object} summary {done, total, last, names}
- * @returns {Promise<void>}
- */
-export const setActivityRepeat = async(uid, summary) => {
-    const section = sectionOf(uid);
-    if (!section) {
-        return;
-    }
-    section.activities.find((candidate) => candidate.uid === uid).repeat = summary;
-    await paintSection(section);
-};
-
-/**
  * An activity is written; the section turns into a check once every one of its activities is.
  *
  * @param {string} uid
@@ -266,9 +228,6 @@ export const finishActivity = async(uid) => {
     }
     const activity = section.activities.find((candidate) => candidate.uid === uid);
     activity.state = 'done';
-    if (activity.repeat) {
-        activity.repeat = {...activity.repeat, done: activity.repeat.total};
-    }
     await paintSection(section);
     const pending = section.activities.filter((candidate) => candidate.state !== 'done').length;
     section.item.setAttribute('data-remaining', String(pending));
@@ -298,7 +257,6 @@ export const showWrittenSections = async(list, written) => {
             title: activity.title || '',
             type: activity.type || '',
             state: 'done',
-            repeat: null,
         })),
         item: null,
         detail: null,

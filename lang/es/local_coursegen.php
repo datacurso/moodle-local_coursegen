@@ -235,6 +235,8 @@ $string['courseai_template_retry_default_reason'] = 'Se perdió la conexión con
 $string['courseai_template_retry_running'] = 'Reintento {$a->attempt} de {$a->total} · reintentando…';
 $string['courseai_template_retry_status'] = 'Reintento {$a->attempt} de {$a->total} · el próximo en {$a->seconds} s';
 $string['courseai_template_section_plan_failed'] = 'No se pudo planificar la sección {$a->name} después de varios intentos; la generación se detiene y puedes reintentarla.';
+$string['courseai_template_plan_title'] = 'Plan del curso';
+$string['courseai_template_plan_topics'] = 'Temas: {$a}';
 $string['courseai_template_section_plan_retry'] = 'El plan de la sección {$a->name} no tenía el formato esperado y se devolvió a la IA (intento {$a->attempt} de {$a->of}).';
 $string['courseai_template_section_plan_start'] = 'Planificando la sección {$a->name}…';
 $string['courseai_template_service_retry_reason'] = 'Hay un inconveniente con la inteligencia artificial en este momento. Estamos reintentando automáticamente.';
@@ -1148,8 +1150,6 @@ $string['courseai_template_picker_help'] = 'Seleccione una de las plantillas de 
 $string['courseai_template_picker_placeholder'] = 'Buscar plantillas de curso...';
 $string['courseai_template_prompt_placeholder'] = 'Describe cómo adaptar esta plantilla a tu curso…';
 $string['courseai_template_progress_count'] = '{$a->done} de {$a->total} actividades';
-$string['courseai_template_repeat_count'] = '{$a->done} de {$a->total}';
-$string['courseai_template_repeat_includes'] = 'Incluye: {$a}';
 $string['courseai_template_progress_title'] = 'Actividades generadas';
 $string['courseai_template_empty_state'] = 'Seleccione una plantilla arriba para comenzar a crear el curso.';
 

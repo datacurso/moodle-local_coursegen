@@ -34,15 +34,13 @@ import {
     openPlanning,
     showAddedStructure,
     showUnitCopies,
-    showRepeatProgress,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {createRepeatTracker} from 'local_coursegen/local/courseai/template/repeat_progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
+import {resetPlanTurn, showPlan} from 'local_coursegen/local/courseai/template/plan_turn';
 
-const repeats = createRepeatTracker();
 
 /** The status classes the shared generation stylesheet reacts to. */
 export const STATUS_CLASS = {
@@ -155,18 +153,6 @@ const failActivityRow = (data, progress) => {
     return '';
 };
 
-/**
- * Show on the row of an activity how far its repeat blocks have got.
- *
- * @param {string} uid
- */
-const reportRepeats = (uid) => {
-    const summary = repeats.summary(uid);
-    if (summary) {
-        showRepeatProgress(uid, summary);
-    }
-};
-
 /** The stages that start once every activity is written, when the number of pictures is final. */
 const TOTAL_FINAL_STAGES = ['activity_images', 'saving'];
 
@@ -177,6 +163,7 @@ const EVENT_HANDLERS = {
         paintStage(data.stage);
         // The plan of every activity is written under it, section by section, while the AI plans.
         if (data.stage === 'planning') {
+            resetPlanTurn();
             openPlanning(progress);
         }
         // Once every activity is written no new picture can appear: the images pill shows its final total.
@@ -209,7 +196,6 @@ const EVENT_HANDLERS = {
     review_needed: reviewActivities,
     activity_progress_init: (data, progress, paintStage) => {
         resetStatus();
-        repeats.reset();
         resetProgress(progress, data);
         openChecklist(progress);
         paintStage('activities');
@@ -220,16 +206,6 @@ const EVENT_HANDLERS = {
         addActivity(data);
         return '';
     },
-    activity_repeat_plan: (data) => {
-        repeats.plan(data.uid, data.block, data.total, data.names);
-        reportRepeats(data.uid);
-        return '';
-    },
-    activity_repeat_progress: (data) => {
-        repeats.progress(data.uid, data.block, data.done, data.total, data.last);
-        reportRepeats(data.uid);
-        return '';
-    },
     // What the AI plans, section by section, and every plan it had to write again or could not write, is told as it
     // happens, like free mode tells its plan.
     template_plan_map: (data) => {
@@ -238,6 +214,11 @@ const EVENT_HANDLERS = {
     },
     template_plan_section: (data) => {
         tellSection(data).catch(() => undefined);
+        return '';
+    },
+    // The whole plan stays in the thread as a turn of its own; a page opened again receives it first.
+    template_plan: (data) => {
+        showPlan(data.sections).catch(() => undefined);
         return '';
     },
     // An attempt that failed is told with why, and the activity is shown working again while it is tried again.

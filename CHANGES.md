@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120126
+
+### Changed
+- **The plan of a template course stays in the thread, also after a reload**  
+  Once every section is planned, the plan is written in the thread as one message: section by section, each activity with what it covers and, for an activity written in parts, each part by its number and title with what it holds. A page opened again during the run shows it again, and a finished run keeps it in its history.
+
+### Removed
+- **The repeat counters under the activities of the list** («38 de 38», «8 de 8»), which did not say what they counted.
+
 ## [2.0.16] - 2026120125
 
 ### Changed

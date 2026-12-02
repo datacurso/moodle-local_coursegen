@@ -30,6 +30,7 @@ import {getString} from 'core/str';
 import {turn} from 'local_coursegen/local/courseai/template/thread';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {planActivity} from 'local_coursegen/local/courseai/template/generation_checklist';
+import {activityPlanText} from 'local_coursegen/local/courseai/template/plan_turn';
 
 /** The sentence of each state of the course map. */
 const MAP_STRINGS = {
@@ -86,17 +87,6 @@ const values = (data, reason = '') => ({
 const note = (kind, text) => turn('ai', kind, text, false, Date.now(), true);
 
 /**
- * The plan of one activity as it is shown under it: its focus and, when it is written in parts, the topic of each part.
- *
- * @param {Object} activity {focus, parts: [{part, topic}]}.
- * @returns {string} Markdown.
- */
-const planText = (activity) => {
-    const parts = (activity.parts || []).map((part) => `- **${part.part}:** ${part.topic}`);
-    return [activity.focus || '', ...parts].filter((line) => line).join('\n');
-};
-
-/**
  * Say how the course map goes: it is only told when it was sent back or could not be written.
  *
  * @param {Object} data A template_plan_map event: {state, attempt?, of?, reason?}.
@@ -119,7 +109,7 @@ export const tellMap = async(data) => {
  */
 export const tellSection = async(data) => {
     if (data.state === 'done') {
-        (data.activities || []).forEach((activity) => planActivity(activity.uid, planText(activity)));
+        (data.activities || []).forEach((activity) => planActivity(activity.uid, activityPlanText(activity)));
         return;
     }
     const key = SECTION_STRINGS[data.state];

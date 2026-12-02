@@ -42,7 +42,6 @@ import {
     openSections,
     resetSections,
     setActivityPlan,
-    setActivityRepeat,
     showWrittenSections,
     startActivity,
 } from 'local_coursegen/local/courseai/template/section_progress';
@@ -280,39 +279,6 @@ export const failActivity = (uid, progress) => {
             item.classList.add('is-failed');
         }
         await paintCount({done, total});
-    });
-};
-
-/**
- * Show how many items of the repeat blocks of an activity are written, and the last one, in its rows.
- *
- * @param {string} uid
- * @param {Object} summary {done, total, last} from the repeat tracker.
- */
-export const showRepeatProgress = (uid, summary) => {
-    enqueue(() => setActivityRepeat(uid, summary));
-    enqueue(async() => {
-        const text = await getString('courseai_template_repeat_count', 'local_coursegen', {
-            done: summary.done,
-            total: summary.total,
-        });
-        const ratio = summary.total > 0 ? Math.min(1, summary.done / summary.total) : 0;
-        for (const item of document.querySelectorAll(`.courseai-checklist-list [data-progress-uid="${uid}"]`)) {
-            const box = item.querySelector('.courseai-checklist-repeat');
-            if (!box) {
-                continue;
-            }
-            box.hidden = false;
-            box.style.setProperty('--cg-repeat', String(ratio));
-            const countNode = box.querySelector('.courseai-checklist-repeat-count');
-            const lastNode = box.querySelector('.courseai-checklist-repeat-last');
-            if (countNode) {
-                countNode.textContent = text;
-            }
-            if (lastNode) {
-                lastNode.textContent = summary.last || '';
-            }
-        }
     });
 };
 

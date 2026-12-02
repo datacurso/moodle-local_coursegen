@@ -55,12 +55,14 @@ class template_run_history {
      * @param int $sessionid
      * @param int $courseid The course built.
      * @param array $generatedcms Activity key (generated_activity_key) => created cmid, for the activities the AI wrote.
+     * @param array $plan The sections of the plan the AI wrote before writing them, as the service returns them.
      */
-    public static function record_completed(int $sessionid, int $courseid, array $generatedcms): void {
+    public static function record_completed(int $sessionid, int $courseid, array $generatedcms, array $plan = []): void {
         $session = new course_session($sessionid);
         $coursedata = self::coursedata($session);
         $coursedata['completed'] = time();
         $coursedata['written'] = self::written_sections($courseid, array_map('intval', array_values($generatedcms)));
+        $coursedata['plan'] = array_values($plan);
         self::save($session, $coursedata);
     }
 
@@ -68,7 +70,7 @@ class template_run_history {
      * What the page needs to replay the conversation of a session.
      *
      * @param course_session $session
-     * @return array {started, reviews, completed, sections}
+     * @return array {started, reviews, completed, sections, plan}
      */
     public static function for_page(course_session $session): array {
         $coursedata = self::coursedata($session);
@@ -77,6 +79,7 @@ class template_run_history {
             'reviews' => array_values((array) ($coursedata['reviews'] ?? [])),
             'completed' => (int) ($coursedata['completed'] ?? 0),
             'sections' => array_values((array) ($coursedata['written'] ?? [])),
+            'plan' => array_values((array) ($coursedata['plan'] ?? [])),
         ];
         // A course built before its steps were kept: all that is known is that it was approved and then built, when
         // the session was last changed. The activities it got are not known, so they are not listed.
