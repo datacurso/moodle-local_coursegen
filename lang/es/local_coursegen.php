@@ -1219,6 +1219,10 @@ $string['template_space_picker_one_teacher'] = 'El profesor sube el archivo al c
 $string['template_space_picker_one_choice'] = 'Al crear el curso, el profesor sube su archivo o deja que lo genere la IA.';
 $string['template_space_picker_one_teacher_ai'] = 'Al crear el curso, el profesor decide si la añade; la IA la crea.';
 $string['template_space_picker_each'] = 'Al crear el curso, el profesor decide cada actividad.';
+$string['template_space_step_one'] = 'Paso 1 de 2: elige las actividades';
+$string['template_space_step_two'] = 'Paso 2 de 2: configura el espacio';
+$string['template_space_step_two_desc'] = 'Decide cómo se crea cada actividad y qué hace el profesor con ella. Con «Atrás» puedes añadir o quitar actividades sin perder lo que ya escribiste.';
+$string['template_space_step_space_title'] = 'Ajustes de todo el espacio';
 $string['template_space_picker_intro'] = 'Un espacio es un lugar del curso donde irán una o varias actividades. Aquí decides si la IA las crea sola o si el profesor interviene al crear el curso: añadirlas o no, ajustar la instrucción que dejas por defecto o subir su propio archivo.';
 
 $string['template_space_mode_teacher_desc'] = 'Al crear el curso, el profesor sube su propio archivo en este lugar.';

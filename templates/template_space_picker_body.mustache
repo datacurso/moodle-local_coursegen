@@ -37,6 +37,10 @@
       add it), "space-picker-asks-group" with "space-picker-asks" (radios: must they write their instruction) and
       "space-picker-hint-group" with "space-picker-hint" (what the teacher is told).
     * data-region="local_coursegen/template/space-picker-empty" on what shows when a search finds nothing.
+    * data-region="local_coursegen/template/space-picker-steps" (data-step: list or config) around the two steps:
+      "space-picker-step-list" and "space-picker-list-tools" (the search and the tabs) show in the step of the list,
+      "space-picker-step-config" (with "space-picker-space-card", the settings of the whole space) in the step that
+      sets up the activities selected, whose rows become cards with their panel open.
     * data-region="local_coursegen/template/space-picker-selection-group" and "space-picker-selection" (radios): with
       several activities, whether the teacher picks one or decides on each.
     * data-region="local_coursegen/template/space-picker-required-group" and "space-picker-required" (radios): whether
@@ -52,18 +56,72 @@
             "icon": "", "purpose": "assessment", "kind": "activity", "uploadable": false}]
     }
 }}
-<div class="tpl-sp">
-    <p class="text-muted mb-3">{{#str}} template_space_picker_intro, local_coursegen {{/str}}</p>
-    <input type="search" class="form-control" id="{{uniqid}}-search" autocomplete="off"
-           data-region="local_coursegen/template/space-picker-search"
-           placeholder="{{#str}} search, core {{/str}}" aria-label="{{#str}} search, core {{/str}}">
-    <div class="nav nav-tabs mt-3" role="tablist">
-        <button type="button" class="nav-link active" role="tab" aria-selected="true" data-tab="all"
-                data-region="local_coursegen/template/space-picker-tab">{{#str}} all, core {{/str}}</button>
-        <button type="button" class="nav-link" role="tab" aria-selected="false" data-tab="activity"
-                data-region="local_coursegen/template/space-picker-tab">{{#str}} activities, core {{/str}}</button>
-        <button type="button" class="nav-link" role="tab" aria-selected="false" data-tab="resource"
-                data-region="local_coursegen/template/space-picker-tab">{{#str}} resources, core {{/str}}</button>
+<div class="tpl-sp" data-region="local_coursegen/template/space-picker-steps" data-step="list">
+    <div data-region="local_coursegen/template/space-picker-step-list">
+        <p class="tpl-sp-step">{{#str}} template_space_step_one, local_coursegen {{/str}}</p>
+        <p class="text-muted mb-3">{{#str}} template_space_picker_intro, local_coursegen {{/str}}</p>
+    </div>
+    <div data-region="local_coursegen/template/space-picker-step-config" hidden>
+        <p class="tpl-sp-step">{{#str}} template_space_step_two, local_coursegen {{/str}}</p>
+        <p class="text-muted mb-3">{{#str}} template_space_step_two_desc, local_coursegen {{/str}}</p>
+        <div class="tpl-sp-space-card" data-region="local_coursegen/template/space-picker-space-card" hidden>
+            <h6 class="tpl-sp-space-card-title">{{#str}} template_space_step_space_title, local_coursegen {{/str}}</h6>
+            <fieldset class="tpl-sp-required" data-region="local_coursegen/template/space-picker-selection-group" hidden>
+                <legend class="tpl-sp-required-title">{{#str}} template_space_selection_label, local_coursegen {{/str}}{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_selection_label_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="{{uniqid}}-selection" id="{{uniqid}}-selection-one" value="one" checked
+                           data-region="local_coursegen/template/space-picker-selection">
+                    <label class="form-check-label" for="{{uniqid}}-selection-one">
+                        <strong>{{#str}} template_space_selection_one, local_coursegen {{/str}}</strong>
+                    </label>
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="radio" name="{{uniqid}}-selection" id="{{uniqid}}-selection-each" value="each"
+                           data-region="local_coursegen/template/space-picker-selection">
+                    <label class="form-check-label" for="{{uniqid}}-selection-each">
+                        <strong>{{#str}} template_space_selection_each, local_coursegen {{/str}}</strong>
+                    </label>
+                </div>
+            </fieldset>
+            <fieldset class="tpl-sp-required" data-region="local_coursegen/template/space-picker-required-group" hidden>
+                <legend class="tpl-sp-required-title"><span data-region="local_coursegen/template/space-picker-required-label"
+                        data-choice="{{#str}} template_space_choice_required_label, local_coursegen {{/str}}">{{#str}} template_space_choice_required_label, local_coursegen {{/str}}</span>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_choice_required_label_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="{{uniqid}}-required" id="{{uniqid}}-required-yes" value="1" checked
+                           data-region="local_coursegen/template/space-picker-required">
+                    <label class="form-check-label" for="{{uniqid}}-required-yes">
+                        <strong>{{#str}} template_space_required, local_coursegen {{/str}}</strong>
+                        <span class="d-block text-muted small" data-region="local_coursegen/template/space-picker-required-desc"
+                              data-choice="{{#str}} template_space_choice_required_desc, local_coursegen {{/str}}"
+                              data-choiceupload="{{#str}} template_space_choice_upload_required_desc, local_coursegen {{/str}}"
+                              data-file="{{#str}} template_space_file_required_desc, local_coursegen {{/str}}">{{#str}} template_space_choice_required_desc, local_coursegen {{/str}}</span>
+                    </label>
+                </div>
+                <div class="form-check mt-2">
+                    <input class="form-check-input" type="radio" name="{{uniqid}}-required" id="{{uniqid}}-required-no" value="0"
+                           data-region="local_coursegen/template/space-picker-required">
+                    <label class="form-check-label" for="{{uniqid}}-required-no">
+                        <strong>{{#str}} template_space_optional, local_coursegen {{/str}}</strong>
+                        <span class="d-block text-muted small" data-region="local_coursegen/template/space-picker-optional-desc"
+                              data-choice="{{#str}} template_space_choice_optional_desc, local_coursegen {{/str}}"
+                              data-file="{{#str}} template_space_file_optional_desc, local_coursegen {{/str}}">{{#str}} template_space_choice_optional_desc, local_coursegen {{/str}}</span>
+                    </label>
+                </div>
+            </fieldset>
+        </div>
+    </div>
+    <div data-region="local_coursegen/template/space-picker-list-tools">
+        <input type="search" class="form-control" id="{{uniqid}}-search" autocomplete="off"
+               data-region="local_coursegen/template/space-picker-search"
+               placeholder="{{#str}} search, core {{/str}}" aria-label="{{#str}} search, core {{/str}}">
+        <div class="nav nav-tabs mt-3" role="tablist">
+            <button type="button" class="nav-link active" role="tab" aria-selected="true" data-tab="all"
+                    data-region="local_coursegen/template/space-picker-tab">{{#str}} all, core {{/str}}</button>
+            <button type="button" class="nav-link" role="tab" aria-selected="false" data-tab="activity"
+                    data-region="local_coursegen/template/space-picker-tab">{{#str}} activities, core {{/str}}</button>
+            <button type="button" class="nav-link" role="tab" aria-selected="false" data-tab="resource"
+                    data-region="local_coursegen/template/space-picker-tab">{{#str}} resources, core {{/str}}</button>
+        </div>
     </div>
     <ul class="tpl-sp-list" role="list">
         {{#options}}
@@ -173,46 +231,4 @@
         {{/options}}
     </ul>
     <p class="text-muted mt-3 mb-0" data-region="local_coursegen/template/space-picker-empty" hidden>{{#str}} noresults, core {{/str}}</p>
-    <fieldset class="tpl-sp-required" data-region="local_coursegen/template/space-picker-selection-group" hidden>
-        <legend class="tpl-sp-required-title">{{#str}} template_space_selection_label, local_coursegen {{/str}}{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_selection_label_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="{{uniqid}}-selection" id="{{uniqid}}-selection-one" value="one" checked
-                   data-region="local_coursegen/template/space-picker-selection">
-            <label class="form-check-label" for="{{uniqid}}-selection-one">
-                <strong>{{#str}} template_space_selection_one, local_coursegen {{/str}}</strong>
-            </label>
-        </div>
-        <div class="form-check mt-2">
-            <input class="form-check-input" type="radio" name="{{uniqid}}-selection" id="{{uniqid}}-selection-each" value="each"
-                   data-region="local_coursegen/template/space-picker-selection">
-            <label class="form-check-label" for="{{uniqid}}-selection-each">
-                <strong>{{#str}} template_space_selection_each, local_coursegen {{/str}}</strong>
-            </label>
-        </div>
-    </fieldset>
-    <fieldset class="tpl-sp-required" data-region="local_coursegen/template/space-picker-required-group" hidden>
-        <legend class="tpl-sp-required-title"><span data-region="local_coursegen/template/space-picker-required-label"
-                data-choice="{{#str}} template_space_choice_required_label, local_coursegen {{/str}}">{{#str}} template_space_choice_required_label, local_coursegen {{/str}}</span>{{< local_coursegen/space_help}}{{$text}}{{#str}} template_space_choice_required_label_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
-        <div class="form-check">
-            <input class="form-check-input" type="radio" name="{{uniqid}}-required" id="{{uniqid}}-required-yes" value="1" checked
-                   data-region="local_coursegen/template/space-picker-required">
-            <label class="form-check-label" for="{{uniqid}}-required-yes">
-                <strong>{{#str}} template_space_required, local_coursegen {{/str}}</strong>
-                <span class="d-block text-muted small" data-region="local_coursegen/template/space-picker-required-desc"
-                      data-choice="{{#str}} template_space_choice_required_desc, local_coursegen {{/str}}"
-                      data-choiceupload="{{#str}} template_space_choice_upload_required_desc, local_coursegen {{/str}}"
-                      data-file="{{#str}} template_space_file_required_desc, local_coursegen {{/str}}">{{#str}} template_space_choice_required_desc, local_coursegen {{/str}}</span>
-            </label>
-        </div>
-        <div class="form-check mt-2">
-            <input class="form-check-input" type="radio" name="{{uniqid}}-required" id="{{uniqid}}-required-no" value="0"
-                   data-region="local_coursegen/template/space-picker-required">
-            <label class="form-check-label" for="{{uniqid}}-required-no">
-                <strong>{{#str}} template_space_optional, local_coursegen {{/str}}</strong>
-                <span class="d-block text-muted small" data-region="local_coursegen/template/space-picker-optional-desc"
-                      data-choice="{{#str}} template_space_choice_optional_desc, local_coursegen {{/str}}"
-                      data-file="{{#str}} template_space_file_optional_desc, local_coursegen {{/str}}">{{#str}} template_space_choice_optional_desc, local_coursegen {{/str}}</span>
-            </label>
-        </div>
-    </fieldset>
 </div>

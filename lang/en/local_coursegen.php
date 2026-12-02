@@ -1264,6 +1264,10 @@ $string['template_space_picker_one_teacher'] = 'The teacher uploads the file whe
 $string['template_space_picker_one_choice'] = 'When creating the course, the teacher uploads their file or lets the AI create it.';
 $string['template_space_picker_one_teacher_ai'] = 'When creating the course, the teacher decides whether to add it; the AI creates it.';
 $string['template_space_picker_each'] = 'When creating the course, the teacher decides on each activity.';
+$string['template_space_step_one'] = 'Step 1 of 2: choose the activities';
+$string['template_space_step_two'] = 'Step 2 of 2: set up the space';
+$string['template_space_step_two_desc'] = 'Decide how each activity is created and what the teacher does with it. With «Back» you can add or remove activities without losing what you already wrote.';
+$string['template_space_step_space_title'] = 'Settings of the whole space';
 $string['template_space_picker_intro'] = 'A space is a place in the course where one or more activities will go. Here you decide whether the AI creates them alone or the teacher takes part when creating the course: adding them or not, adjusting the default instruction you leave, or uploading their own file.';
 
 $string['template_space_mode_teacher_desc'] = 'When the course is created, the teacher uploads their own file in this place.';

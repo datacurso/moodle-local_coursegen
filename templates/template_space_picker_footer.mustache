@@ -18,12 +18,13 @@
     @template local_coursegen/template_space_picker_footer
 
     The footer of the modal of "Add space for an activity": a badge with how many activities are selected, what the
-    selection makes, Cancel and Save.
+    selection makes, and the buttons of the two steps: Cancel and Next in the list; Back, Cancel and Save in the step
+    that sets up the activities.
 
     Data attributes required for JS:
     * data-region="local_coursegen/template/space-picker-badge" on how many are selected.
     * data-region="local_coursegen/template/space-picker-summary" on what the selection makes.
-    * data-action="cancel" and data-action="save" on the two buttons.
+    * data-action="back", "cancel", "next" and "save" on the buttons.
 
     Context variables required for this template:
     * none
@@ -37,7 +38,9 @@
         <span data-region="local_coursegen/template/space-picker-summary"></span>
     </div>
     <div class="tpl-sp-actions">
+        <button type="button" class="btn btn-outline-secondary" data-action="back" hidden>{{#str}} back, core {{/str}}</button>
         <button type="button" class="btn btn-secondary" data-action="cancel">{{#str}} cancel, core {{/str}}</button>
-        <button type="button" class="btn btn-primary" data-action="save" disabled>{{#str}} savechanges, core {{/str}}</button>
+        <button type="button" class="btn btn-primary" data-action="next" disabled>{{#str}} next, core {{/str}}</button>
+        <button type="button" class="btn btn-primary" data-action="save" hidden>{{#str}} savechanges, core {{/str}}</button>
     </div>
 </div>

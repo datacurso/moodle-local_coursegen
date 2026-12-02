@@ -57,7 +57,70 @@ export const selectedRows = (root) => [...root.querySelectorAll(region('option')
 export const setSelected = (row, selected) => {
     row.querySelector(region('toggle')).setAttribute('aria-checked', String(selected));
     row.classList.toggle('is-selected', selected);
-    row.querySelector(region('panel')).hidden = !selected;
+    const config = row.closest(region('steps'))?.dataset.step === 'config';
+    row.querySelector(region('panel')).hidden = !(selected && config);
+};
+
+/**
+ * Put back the fields of a row as a new one has them: an activity taken out of the selection forgets what it said.
+ *
+ * @param {HTMLElement} row
+ */
+export const resetRow = (row) => {
+    ['instruction', 'name', 'hint'].forEach((name) => {
+        row.querySelector(region(name)).value = '';
+    });
+    [['mode', 'ai'], ['option-required', '1'], ['asks', 'optional']].forEach(([name, value]) => {
+        const radio = row.querySelector(`${region(name)}[value="${value}"]`);
+        if (radio) {
+            radio.checked = true;
+        }
+    });
+};
+
+/**
+ * Show one of the two steps of the modal: "list", where the admin selects the activities, or "config", where each
+ * activity selected is a card with its settings, under the settings of the whole space. The values are kept.
+ *
+ * @param {HTMLElement} root The modal.
+ * @param {string} step list or config.
+ */
+export const setStep = (root, step) => {
+    const config = step === 'config';
+    root.querySelector(region('steps')).dataset.step = config ? 'config' : 'list';
+    root.querySelector(region('step-list')).hidden = config;
+    root.querySelector(region('list-tools')).hidden = config;
+    root.querySelector(region('step-config')).hidden = !config;
+    root.querySelector(region('empty')).hidden = true;
+    root.querySelectorAll(region('option')).forEach((row) => {
+        const selected = row.classList.contains('is-selected');
+        if (config) {
+            row.hidden = !selected;
+        }
+        row.querySelector(region('panel')).hidden = !(selected && config);
+        // In the step of the settings a card is not taken out by clicking its name: "Back" is the way.
+        row.querySelector(region('toggle')).disabled = config;
+        row.querySelector(region('info')).hidden = config;
+        if (config) {
+            row.querySelector(region('helptext')).hidden = true;
+        }
+    });
+    root.querySelector('[data-action="back"]').hidden = !config;
+    root.querySelector('[data-action="next"]').hidden = config;
+    root.querySelector('[data-action="save"]').hidden = !config;
+};
+
+/**
+ * The first field that keeps the space from being saved, or null: the instruction of an activity the AI always
+ * creates, which it needs.
+ *
+ * @param {HTMLElement} root The modal.
+ * @returns {HTMLElement|null}
+ */
+export const firstInvalid = (root) => {
+    const row = selectedRows(root).find((entry) => rowMode(entry) === 'ai'
+        && entry.querySelector(region('instruction')).value.trim() === '');
+    return row ? row.querySelector(region('instruction')) : null;
 };
 
 /**
@@ -186,6 +249,9 @@ export const refresh = (root, text) => {
     badge.hidden = rows.length === 0;
     badge.textContent = rows.length === 1 ? text.badge.one : text.badge.many.replace('{$a}', String(rows.length));
     root.querySelector(region('selection-group')).hidden = rows.length < 2;
+    // The settings of the whole space, a card at the top of the step of the settings, with several activities.
+    const config = root.querySelector(region('steps')).dataset.step === 'config';
+    root.querySelector(region('space-card')).hidden = !config || rows.length < 2;
     // Where the teacher picks one of several, whether they must pick one; otherwise each activity says it.
     root.querySelector(region('required-group')).hidden = !(rows.length > 1 && selection === 'one');
     ['required-label', 'required-desc', 'optional-desc'].forEach((name) => {
@@ -194,9 +260,8 @@ export const refresh = (root, text) => {
         const upload = rows.some(rowUploads) && element.dataset.choiceupload;
         element.textContent = upload || element.dataset.choice;
     });
-    const aiAlone = mode === 'ai';
-    const missing = aiAlone && rows[0].querySelector(region('instruction')).value.trim() === '';
-    root.querySelector('[data-action="save"]').disabled = rows.length === 0 || missing;
+    root.querySelector('[data-action="next"]').disabled = rows.length === 0;
+    root.querySelector('[data-action="save"]').disabled = rows.length === 0;
 };
 
 /**

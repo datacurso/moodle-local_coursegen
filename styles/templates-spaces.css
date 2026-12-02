@@ -306,3 +306,62 @@
     color: #6a737b;
     font-size: 14px;
 }
+
+/* The two steps of the space window: which step this is, the settings of the whole space, and one card per activity. */
+.tpl-sp-step {
+    margin-bottom: 4px;
+    color: #0f6cbf;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.tpl-sp-space-card {
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid #b8d4ee;
+    border-radius: 0.5rem;
+    background: #f5f9fd;
+}
+
+.tpl-sp-space-card-title {
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.tpl-sp-space-card .tpl-sp-required {
+    margin: 8px 0 0;
+    background: #fff;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-item {
+    margin-bottom: 16px;
+    border: 1px solid #dee2e6;
+    border-radius: 0.5rem;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-item:hover {
+    background: transparent;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-head {
+    border-bottom: 1px solid #eef0f2;
+    background: #f8f9fa;
+    border-top-left-radius: 0.5rem;
+    border-top-right-radius: 0.5rem;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-toggle {
+    cursor: default;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-check,
+.tpl-sp[data-step="config"] .tpl-sp-desc {
+    display: none;
+}
+
+.tpl-sp[data-step="config"] .tpl-sp-panel {
+    padding-top: 14px;
+    padding-left: 14px;
+}

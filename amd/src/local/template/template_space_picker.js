@@ -14,9 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The modal of "Add space for an activity": one activity per row at full width, with the search and the tabs of the
- * activity chooser. Selecting a row opens its instruction right under it, with the cursor in it; the footer says what
- * the selection makes and, when it applies, whether the space is required.
+ * The modal of "Add space for an activity", in two steps. First the activities: one per row at full width, with the
+ * search and the tabs of the activity chooser, and Next. Then the settings: the settings of the whole space on top
+ * (with several activities) and a card per activity selected with its own, Back (the values are kept) and Save, which
+ * points to the first field still missing. Editing a space opens on the settings.
  *
  * @module     local_coursegen/local/template/template_space_picker
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -30,7 +31,7 @@ import {enableHelpPopovers} from 'local_coursegen/local/help_popovers';
 import {get_strings as getStrings} from 'core/str';
 import {fetchSupportedItems} from 'local_coursegen/local/template/template_space_chooser';
 import {
-    applyPreset, filterRows, readPicker, refresh, region, selectedRows, setSelected,
+    applyPreset, filterRows, firstInvalid, readPicker, refresh, region, resetRow, selectedRows, setSelected, setStep,
 } from 'local_coursegen/local/template/template_space_picker_form';
 import {COMPONENT} from 'local_coursegen/local/template/constants';
 
@@ -83,20 +84,18 @@ const loadTexts = async() => {
  *
  * @param {HTMLElement} root The modal.
  * @param {Object} text What loadTexts returns.
+ * @param {Object} view {tab, query}: what the list shows, kept for the way back from the settings.
  */
-const bindList = (root, text) => {
+const bindList = (root, text, view) => {
     const update = () => refresh(root, text);
-    const view = {tab: 'all', query: ''};
     root.querySelectorAll(region('toggle')).forEach((toggle) => toggle.addEventListener('click', () => {
         const row = toggle.closest(region('option'));
         const selected = toggle.getAttribute('aria-checked') !== 'true';
         setSelected(row, selected);
-        update();
-        if (selected) {
-            // The cursor in its instruction, and the whole panel in view above the footer.
-            row.querySelector(region('instruction')).focus({preventScroll: true});
-            row.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+        if (!selected) {
+            resetRow(row);
         }
+        update();
     }));
     root.querySelectorAll(region('info')).forEach((info) => info.addEventListener('click', () => {
         const help = info.closest(region('option')).querySelector(region('helptext'));
@@ -159,13 +158,35 @@ export const pickSpace = async({courseId, supportedTypes, preset = null}) => {
     });
     const rootList = modal.getRoot();
     const root = rootList[0];
+    const view = {tab: 'all', query: ''};
     if (preset) {
         applyPreset(root, preset);
+        // Editing, the settings first: "Back" adds or takes out activities.
+        setStep(root, 'config');
     }
-    bindList(root, text);
+    bindList(root, text, view);
+    const showSettings = () => {
+        setStep(root, 'config');
+        refresh(root, text);
+        enableHelpPopovers(root);
+        root.querySelector('.modal-body').scrollTop = 0;
+        const first = selectedRows(root)[0];
+        first?.querySelector(`${region('mode')}:checked`)?.focus({preventScroll: true});
+    };
+    rootList.on('click', '[data-action="next"]', (event) => {
+        if (!event.currentTarget.disabled && selectedRows(root).length) {
+            showSettings();
+        }
+    });
+    rootList.on('click', '[data-action="back"]', () => {
+        setStep(root, 'list');
+        filterRows(root, view.tab, view.query);
+        refresh(root, text);
+        root.querySelector(region('search')).focus();
+    });
     return new Promise((resolve) => {
         let settled = false;
-        // Editing, the cursor goes to the instruction of the first activity selected; a new space starts at the search.
+        // Editing, the cursor goes to the first activity of the settings; a new space starts at the search.
         rootList.on(ModalEvents.shown, () => {
             enableHelpPopovers(rootList[0]);
             const first = preset ? selectedRows(root)[0] : null;
@@ -173,14 +194,19 @@ export const pickSpace = async({courseId, supportedTypes, preset = null}) => {
                 root.querySelector(region('search')).focus();
                 return;
             }
-            first.scrollIntoView({block: 'center'});
-            first.querySelector(region('instruction')).focus({preventScroll: true});
+            first.querySelector(`${region('mode')}:checked`)?.focus({preventScroll: true});
         });
         rootList.on('click', '[data-action="cancel"]', () => modal.hide());
         rootList.on('click', '[data-action="save"]', (event) => {
-            // Nothing selected, or one activity of the AI with no instruction: Save does nothing, whatever enabled it.
+            // Nothing selected does nothing; a field still missing gets the cursor, in view.
             refresh(root, text);
             if (settled || event.currentTarget.disabled || !selectedRows(root).length) {
+                return;
+            }
+            const invalid = firstInvalid(root);
+            if (invalid) {
+                invalid.scrollIntoView({block: 'center'});
+                invalid.focus({preventScroll: true});
                 return;
             }
             settled = true;

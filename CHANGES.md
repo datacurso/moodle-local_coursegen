@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120115
+
+### Changed
+- **The space window has two steps**  
+  The window where the author adds a space now shows first only the list of activities («Step 1 of 2»), with «Next». The second step («Step 2 of 2: set up the space») shows, with several activities, a card with the settings of the whole space at the top (how the teacher chooses and whether they must choose), and then one card per activity with all its settings, so none of them is hidden under the list. «Back» returns to the list keeping what was already written; an activity taken out of the selection forgets its settings. «Save changes» points to the first field still missing. Editing a space opens on the second step. What a space stores does not change.
+
 ## [2.0.16] - 2026120113
 
 ### Fixed
