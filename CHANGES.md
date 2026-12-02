@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120201
+
+### Fixed
+- **Exporting and importing a template keeps whether it is offered**  
+  A template hidden from «Gestionar plantillas» came back visible when its configuration was imported. The configuration file now carries the visibility, and a file written by an older version keeps the visibility the template already has.
+
 ## [2.0.16-wp] - 2026120200
 
 ### Changed

@@ -101,6 +101,41 @@ final class template_config_transfer_test extends \advanced_testcase {
     }
 
     /**
+     * Whether the template is offered when creating a course travels with it.
+     */
+    public function test_the_visibility_of_the_template_travels_with_it(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $DB->set_field('local_coursegen_template', 'visible', 0, ['id' => $templateid]);
+        $data = template_config_transfer::export($templateid);
+        $this->assertSame(0, $data['template']['visible']);
+
+        $DB->set_field('local_coursegen_template', 'visible', 1, ['id' => $templateid]);
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+
+        $this->assertTrue($result['ok']);
+        $this->assertEquals(0, $DB->get_field('local_coursegen_template', 'visible', ['id' => $result['templateid']]));
+    }
+
+    /**
+     * A file written before the visibility travelled keeps the visibility the template already has.
+     */
+    public function test_a_file_without_the_visibility_keeps_the_one_of_the_template(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $data = template_config_transfer::export($templateid);
+        unset($data['template']['visible']);
+        $DB->set_field('local_coursegen_template', 'visible', 0, ['id' => $templateid]);
+
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+
+        $this->assertTrue($result['ok']);
+        $this->assertEquals(0, $DB->get_field('local_coursegen_template', 'visible', ['id' => $result['templateid']]));
+    }
+
+    /**
      * A file whose activities have empty fields, as one exported from a site where they were empty, still imports.
      */
     public function test_a_file_with_empty_fields_imports(): void {
