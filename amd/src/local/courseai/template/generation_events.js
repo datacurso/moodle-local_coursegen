@@ -40,7 +40,7 @@ import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-p
 import {createRepeatTracker} from 'local_coursegen/local/courseai/template/repeat_progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
-import {tellFailure, tellPlan, tellRetry} from 'local_coursegen/local/courseai/template/generation_narration';
+import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
 
 const repeats = createRepeatTracker();
 
@@ -230,10 +230,14 @@ const EVENT_HANDLERS = {
         reportRepeats(data.uid);
         return '';
     },
-    // What the AI plans for each activity, and every plan it had to write again or could not write, is told as it
+    // What the AI plans, section by section, and every plan it had to write again or could not write, is told as it
     // happens, like free mode tells its plan.
-    template_plan_activity: (data) => {
-        tellPlan(data).catch(() => undefined);
+    template_plan_map: (data) => {
+        tellMap(data).catch(() => undefined);
+        return '';
+    },
+    template_plan_section: (data) => {
+        tellSection(data).catch(() => undefined);
         return '';
     },
     // An attempt that failed is told with why, and the activity is shown working again while it is tried again.

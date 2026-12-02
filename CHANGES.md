@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120125
+
+### Changed
+- **A template course is planned in two short phases, told section by section**  
+  The AI first writes a map of the course (what each section is for and the topics it covers), then plans every section at once: under each activity it shows what the activity covers and, for an activity written in parts, the topic of each part. The status bar names the section being planned; a section plan sent back to the AI, or one that could not be written, is told in the thread.
+
 ## [2.0.16] - 2026120124
 
 ### Changed

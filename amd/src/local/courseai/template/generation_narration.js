@@ -14,10 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Tells, as it happens, what the AI does with each activity of a template course: the activity it is planning (status
- * bar), the plan it wrote (under the activity, in its section), and in the thread a plan or an activity sent back and
- * tried again (with why) and what could not be made.
- * Nothing the AI does is kept from the person: a retry or a fallback is a turn of the thread, never only a log line.
+ * Tells, as it happens, what the AI does with a template course: the course map and the section it is planning (status
+ * bar), the plan it wrote for each activity (under the activity, in its section), and in the thread a plan or an
+ * activity sent back and tried again (with why) and what could not be made.
+ * Nothing the AI does is kept from the person: a retry or a failure is a turn of the thread, never only a log line.
  *
  * The service sends stable fields, never sentences; every sentence here is a language string.
  *
@@ -31,14 +31,18 @@ import {turn} from 'local_coursegen/local/courseai/template/thread';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {planActivity} from 'local_coursegen/local/courseai/template/generation_checklist';
 
-/** The sentence of each state of an activity's plan. */
-const PLAN_STRINGS = {
-    start: 'courseai_template_plan_start',
-    done: 'courseai_template_plan_done',
-    retry: 'courseai_template_plan_retry',
-    fallback: 'courseai_template_plan_fallback',
+/** The sentence of each state of the course map. */
+const MAP_STRINGS = {
+    retry: 'courseai_template_map_retry',
+    failed: 'courseai_template_map_failed',
 };
 
+/** The sentence of each state of a section's plan. */
+const SECTION_STRINGS = {
+    start: 'courseai_template_section_plan_start',
+    retry: 'courseai_template_section_plan_retry',
+    failed: 'courseai_template_section_plan_failed',
+};
 
 /** Why an activity failed, by the code the service sends; an unknown code reads as an unexpected error. */
 const REASON_STRINGS = {
@@ -67,7 +71,7 @@ const reasonOf = (data) => getString(REASON_STRINGS[data.code] || REASON_STRINGS
  */
 const values = (data, reason = '') => ({
     title: data.title || data.name || '',
-    description: data.description || '',
+    name: data.name || '',
     attempt: data.attempt || '',
     of: data.of || '',
     reason,
@@ -82,28 +86,52 @@ const values = (data, reason = '') => ({
 const note = (kind, text) => turn('ai', kind, text, false, Date.now(), true);
 
 /**
- * Say how the plan of one activity goes.
+ * The plan of one activity as it is shown under it: its focus and, when it is written in parts, the topic of each part.
  *
- * @param {Object} data A template_plan_activity event: {uid, title, activity_type, state, description?, attempt?,
- *     of?, reason?}.
+ * @param {Object} activity {focus, parts: [{part, topic}]}.
+ * @returns {string} Markdown.
+ */
+const planText = (activity) => {
+    const parts = (activity.parts || []).map((part) => `- **${part.part}:** ${part.topic}`);
+    return [activity.focus || '', ...parts].filter((line) => line).join('\n');
+};
+
+/**
+ * Say how the course map goes: it is only told when it was sent back or could not be written.
+ *
+ * @param {Object} data A template_plan_map event: {state, attempt?, of?, reason?}.
  * @returns {Promise<void>}
  */
-export const tellPlan = async(data) => {
-    const key = PLAN_STRINGS[data.state];
+export const tellMap = async(data) => {
+    const key = MAP_STRINGS[data.state];
     if (!key) {
         return;
     }
-    const text = await getString(key, 'local_coursegen', values(data));
+    note(data.state === 'failed' ? 'danger' : 'info', await getString(key, 'local_coursegen', values(data, data.reason)));
+};
+
+/**
+ * Say how the plan of one section goes; once written, every activity of it shows its plan under it.
+ *
+ * @param {Object} data A template_plan_section event: {section, name, state, attempt?, of?, reason?,
+ *     activities?: [{uid, title, focus, parts}]}.
+ * @returns {Promise<void>}
+ */
+export const tellSection = async(data) => {
+    if (data.state === 'done') {
+        (data.activities || []).forEach((activity) => planActivity(activity.uid, planText(activity)));
+        return;
+    }
+    const key = SECTION_STRINGS[data.state];
+    if (!key) {
+        return;
+    }
+    const text = await getString(key, 'local_coursegen', values(data, data.reason));
     if (data.state === 'start') {
         showWorkingIndicator({}, text);
         return;
     }
-    if (data.state === 'retry') {
-        note('info', text);
-        return;
-    }
-    // The plan written, or why there is none, goes under the activity in its section, never as a turn of its own.
-    planActivity(data.uid, text);
+    note(data.state === 'failed' ? 'danger' : 'info', text);
 };
 
 /**
