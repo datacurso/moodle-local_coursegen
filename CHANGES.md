@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120107
+
+### Fixed
+- **Help icons in the windows of the spaces open**  
+  The help icons inside the windows of the spaces (the author's window and the teacher's windows) now open their help when clicked, drawn on top of the window. The teacher's windows no longer repeat, at the top, the line about the instruction that already sits under its field.
+
 ## [2.0.16] - 2026120106
 
 ### Changed

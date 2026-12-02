@@ -28,6 +28,7 @@
 import ModalSaveCancel from 'core/modal_save_cancel';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
+import {enableHelpPopovers} from 'local_coursegen/local/help_popovers';
 import {get_string as getString} from 'core/str';
 import Notification from 'core/notification';
 import YUI from 'core/yui';
@@ -191,7 +192,10 @@ const pickEachChoices = async(tplState, sectionIndex, activityIndex, onChange) =
         }
         fitNotes(root);
     };
-    modal.getRoot().on(ModalEvents.shown, () => fitNotes(root));
+    modal.getRoot().on(ModalEvents.shown, () => {
+        fitNotes(root);
+        enableHelpPopovers(root);
+    });
     modal.getRoot().on(ModalEvents.bodyRendered, () => {
         root.addEventListener('change', refresh);
         root.addEventListener('input', refresh);
@@ -327,7 +331,10 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         showFile();
     });
     // The notes are measured once they can be seen.
-    root.on(ModalEvents.shown, () => fitNotes(root[0]));
+    root.on(ModalEvents.shown, () => {
+        fitNotes(root[0]);
+        enableHelpPopovers(root[0]);
+    });
     root.on(ModalEvents.bodyRendered, () => {
         root[0].querySelectorAll(HOW).forEach((radio) => radio.addEventListener('change', refresh));
         root[0].querySelectorAll(OPTION).forEach((radio) => radio.addEventListener('change', () => {

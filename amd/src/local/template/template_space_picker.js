@@ -26,6 +26,7 @@
 import Modal from 'core/modal';
 import ModalEvents from 'core/modal_events';
 import Templates from 'core/templates';
+import {enableHelpPopovers} from 'local_coursegen/local/help_popovers';
 import {get_strings as getStrings} from 'core/str';
 import {fetchSupportedItems} from 'local_coursegen/local/template/template_space_chooser';
 import {
@@ -166,6 +167,7 @@ export const pickSpace = async({courseId, supportedTypes, preset = null}) => {
         let settled = false;
         // Editing, the cursor goes to the instruction of the first activity selected; a new space starts at the search.
         rootList.on(ModalEvents.shown, () => {
+            enableHelpPopovers(rootList[0]);
             const first = preset ? selectedRows(root)[0] : null;
             if (!first) {
                 root.querySelector(region('search')).focus();
