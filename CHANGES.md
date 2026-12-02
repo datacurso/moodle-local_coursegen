@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120200
+
+### Fixed
+- **The guideline preview shows its formatting instead of its HTML tags**  
+  The dialogue that opens from the guideline chip on the course creation page printed the guideline as it is saved, so `<p>` and `<br>` appeared as text. It now shows the paragraphs and line breaks, and the content is cleaned by the server before it reaches the browser.
+
 ## [2.0.16] - 2026120120
 
 ### Fixed
