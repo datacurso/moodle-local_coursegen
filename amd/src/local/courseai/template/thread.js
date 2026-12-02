@@ -28,6 +28,7 @@
 
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
+import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
 import {createLog} from 'local_coursegen/local/courseai/ui/log';
 import {resetChecklist} from 'local_coursegen/local/courseai/template/generation_checklist';
 import {listIsShown} from 'local_coursegen/local/courseai/template/thread_feed';
@@ -139,7 +140,8 @@ export const milestone = async(key, actor = 'ai', kind = 'ai', createdAt = Date.
  * the conversation, which is where the rest of the run is recorded anyway.
  * A course reopened later shows the same message, rendered by the page.
  *
- * @param {Object} summary {template, language, syllabus, instruction}.
+ * @param {Object} summary What the run is generated with: the context of the summary the server gives
+ *     (instructionsknown), or {template, language, syllabus, images, instruction} drawn at the click.
  * @returns {Promise<void>}
  */
 export const announceTemplate = async(summary) => {
@@ -151,15 +153,27 @@ export const announceTemplate = async(summary) => {
     if (!node) {
         return;
     }
-    const {html, js} = await Templates.renderForPromise('local_coursegen/template_run_summary', {
+    // The summary the server gives once the run is started replaces the one drawn at the click.
+    node.querySelector('.cg-run-summary')?.remove();
+    const context = summary.instructionsknown ? summary : {
         template: summary.template || '',
         language: summary.language || '',
         syllabusknown: true,
         syllabus: summary.syllabus || '',
         images: Boolean(summary.images),
-        instruction: String(summary.instruction || '').trim(),
-    });
+        teacherknown: true,
+        teacherinstruction: String(summary.instruction || '').trim(),
+    };
+    const {html, js} = await Templates.renderForPromise('local_coursegen/template_run_summary', context);
     Templates.prependNodeContents(node, html, js);
+    clampRunSummary();
+};
+
+/**
+ * Clamp each long text of the summary of the run with "Show more", as the sections of the thread are.
+ */
+export const clampRunSummary = () => {
+    document.querySelectorAll('#cgLog .cg-run-summary-text').forEach((text) => clampDetail(text));
 };
 
 /**

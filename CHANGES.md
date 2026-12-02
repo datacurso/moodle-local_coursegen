@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120130
+
+### Changed
+- **The summary of a template run tells its three instructions apart**  
+  «Instrucción del sistema» shows the system instruction the run followed: the one tied to the template, or the one the professor chose when the template lets them. «Instrucción general» shows the template's own instruction, and «Instrucción del profesor» shows what the professor typed in the composer. A long instruction is clamped with «Ver más». A session started before they were kept apart shows the whole instruction as the general one and says the professor's text was not recorded.
+
 ## [2.0.16] - 2026120129
 
 ### Changed

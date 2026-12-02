@@ -447,3 +447,21 @@ body:has(#cgNoticeDock > *) .cg-log-spin {
 .tpl-left-panel .cg-log-md ol > li::before {
   color: var(--fg);
 }
+
+/* A long instruction in the summary of the run is clamped with "Show more", as the sections of the thread are. */
+.cg-run-summary-text {
+  position: relative;
+}
+.cg-run-summary-text.cg-detail-clamped {
+  max-height: 120px;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 55%, transparent 100%);
+}
+.cg-run-summary-text.cg-detail-clamped.is-expanded {
+  max-height: none;
+  cursor: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+}

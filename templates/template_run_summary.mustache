@@ -25,7 +25,12 @@
     * syllabusknown - Whether the syllabus is known (sessions started before it was kept do not know it)
     * syllabus - Attached syllabus file name, empty for none
     * images - Whether the pictures are made
-    * instruction - General instruction typed by the professor, empty for none
+    * instructionsknown - Whether the instructions are known yet (false while the run is being started)
+    * systemname - Name of the system instruction the run followed, empty for none
+    * systemtext - Text of that system instruction
+    * generalinstruction - The template's own general instruction, empty for none
+    * teacherknown - Whether what the professor typed was recorded (older sessions did not keep it apart)
+    * teacherinstruction - What the professor typed, empty for nothing
 
     Example context (json):
     {
@@ -34,7 +39,12 @@
         "syllabusknown": true,
         "syllabus": "silabo.pdf",
         "images": true,
-        "instruction": "Curso de seguridad industrial para operarios."
+        "instructionsknown": true,
+        "systemname": "Directriz institucional",
+        "systemtext": "Usa un lenguaje claro.",
+        "generalinstruction": "Explica cada concepto con un ejemplo.",
+        "teacherknown": true,
+        "teacherinstruction": "Curso de seguridad industrial para operarios."
     }
 }}
 <div class="cg-log-entry cg-log-entry--user cg-log-entry--turn-user cg-run-summary" role="status">
@@ -50,8 +60,14 @@
                 <dd>{{#syllabusknown}}{{#syllabus}}{{.}}{{/syllabus}}{{^syllabus}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_nosyllabus, local_coursegen {{/str}}</span>{{/syllabus}}{{/syllabusknown}}{{^syllabusknown}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_notrecorded, local_coursegen {{/str}}</span>{{/syllabusknown}}</dd>
                 <dt>{{#str}} courseai_template_summary_images, local_coursegen {{/str}}</dt>
                 <dd data-region="run-summary-images">{{#images}}{{#str}} courseai_template_summary_images_on, local_coursegen {{/str}}{{/images}}{{^images}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_images_off, local_coursegen {{/str}}</span>{{/images}}</dd>
+                {{#instructionsknown}}
+                <dt>{{#str}} courseai_template_summary_system, local_coursegen {{/str}}</dt>
+                <dd><div class="cg-run-summary-text">{{#systemtext}}{{#systemname}}<strong>{{.}}</strong> {{/systemname}}{{.}}{{/systemtext}}{{^systemtext}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/systemtext}}</div></dd>
                 <dt>{{#str}} courseai_template_summary_instruction, local_coursegen {{/str}}</dt>
-                <dd>{{#instruction}}{{.}}{{/instruction}}{{^instruction}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/instruction}}</dd>
+                <dd><div class="cg-run-summary-text">{{#generalinstruction}}{{.}}{{/generalinstruction}}{{^generalinstruction}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/generalinstruction}}</div></dd>
+                {{/instructionsknown}}
+                <dt>{{#str}} courseai_template_summary_teacher, local_coursegen {{/str}}</dt>
+                <dd><div class="cg-run-summary-text">{{#teacherknown}}{{#teacherinstruction}}{{.}}{{/teacherinstruction}}{{^teacherinstruction}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/teacherinstruction}}{{/teacherknown}}{{^teacherknown}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_notrecorded, local_coursegen {{/str}}</span>{{/teacherknown}}</div></dd>
             </dl>
         </div>
     </div>
