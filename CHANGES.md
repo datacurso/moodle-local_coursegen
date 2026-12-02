@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120201
+
+### Fixed
+- **Every generated activity shows as done in the preview once the course is generated**  
+  On the page that creates a course from a template, the activity cards of the preview lost their progress state whenever the preview was drawn again, so after the generation only a few of them, or none, showed the done mark. The state of each card is now kept and restored after every redraw, and the review step marks all the generated activities as done.
+
 ## [2.0.16] - 2026120200
 
 ### Fixed
