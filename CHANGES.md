@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120113
+
+### Fixed
+- **The button of a space card is centred**  
+  On the course creation screen, the add, change and remove buttons of a space card are centred vertically in the card instead of sitting on its top edge.
+
 ## [2.0.16] - 2026120112
 
 ### Fixed
