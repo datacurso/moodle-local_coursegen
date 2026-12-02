@@ -2,7 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
-## [2.0.16] - 2026120201
+## [2.0.16] - 2026120122
+
+### Changed
+- **A space the teacher already configured says so, and shows only its type**  
+  On the page that creates a course from a template, a space where the teacher chose an activity showed the badge «Por elegir» and two long paragraphs with the instructions. It now shows the badge «Configurada por el profesor» and the type of the activity under its name, like the other cards, and the full text stays in the tooltip of the card.
 
 ### Fixed
 - **Every generated activity shows as done in the preview once the course is generated**  
