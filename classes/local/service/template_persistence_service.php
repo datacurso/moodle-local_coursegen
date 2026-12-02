@@ -16,6 +16,7 @@
 
 namespace local_coursegen\local\service;
 
+use local_coursegen\local\models\template;
 use local_coursegen\local\models\template_activity;
 use local_coursegen\local\models\template_instance;
 use local_coursegen\local\models\template_section;
@@ -50,6 +51,50 @@ class template_persistence_service {
         foreach ($sections as $sectiondata) {
             self::save_section($templateid, $sectiondata);
         }
+    }
+
+    /**
+     * Set how the template brings an instruction, without saving it: the caller creates or updates the template.
+     *
+     * The system instruction is kept only in the system mode and the general instruction only in the general
+     * mode, so a template never keeps a value its mode does not use.
+     *
+     * @param template $template
+     * @param string $mode One of the template::INSTRUCTION_MODE_* values.
+     * @param int $systeminstructionid The system instruction tied in the system mode.
+     * @param string $instruction The general instruction of the general mode.
+     * @param int $format The format of the general instruction.
+     * @param bool $allowchange Whether the course creator may change the guideline of a run.
+     * @throws \moodle_exception When the mode is unknown, or the system mode has no existing instruction.
+     */
+    public static function apply_instruction_settings(
+        template $template,
+        string $mode,
+        int $systeminstructionid,
+        string $instruction,
+        int $format,
+        bool $allowchange
+    ): void {
+        $modes = [template::INSTRUCTION_MODE_NONE, template::INSTRUCTION_MODE_SYSTEM, template::INSTRUCTION_MODE_GENERAL];
+        if (!in_array($mode, $modes, true)) {
+            throw new \moodle_exception('template_instruction_mode_invalid', 'local_coursegen');
+        }
+        $issystem = $mode === template::INSTRUCTION_MODE_SYSTEM;
+        if ($issystem && !system_instruction_service::get_by_id($systeminstructionid)) {
+            throw new \moodle_exception('template_instruction_system_required', 'local_coursegen');
+        }
+        if (!$issystem) {
+            $systeminstructionid = 0;
+        }
+        $storedtext = null;
+        if ($mode === template::INSTRUCTION_MODE_GENERAL) {
+            $storedtext = $instruction;
+        }
+        $template->set('instructionmode', $mode);
+        $template->set('systeminstructionid', $systeminstructionid);
+        $template->set('instruction', $storedtext);
+        $template->set('instructionformat', $format);
+        $template->set('allowguidelinechange', (int) $allowchange);
     }
 
     /**

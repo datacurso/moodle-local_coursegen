@@ -612,6 +612,25 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026112018, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026113000) {
+        // A template can tie a system instruction or hold a general instruction of its own, and says whether
+        // the course creator may change the guideline of a run.
+        $table = new xmldb_table('local_coursegen_template');
+        $fields = [
+            new xmldb_field('instructionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'visible'),
+            new xmldb_field('systeminstructionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructionmode'),
+            new xmldb_field('instruction', XMLDB_TYPE_TEXT, null, null, null, null, null, 'systeminstructionid'),
+            new xmldb_field('instructionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'instruction'),
+            new xmldb_field('allowguidelinechange', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'instructionformat'),
+        ];
+        $added = local_coursegen_upgrade_add_missing_fields($dbman, $table, $fields);
+        if (in_array('allowguidelinechange', $added, true)) {
+            // Templates made before the setting existed keep letting the course creator pick any guideline.
+            $DB->set_field('local_coursegen_template', 'allowguidelinechange', 1);
+        }
+        upgrade_plugin_savepoint(true, 2026113000, 'local', 'coursegen');
+    }
+
     if ($oldversion < 2026120100) {
         // A kept file resource of a template can be replaced with the syllabus the professor uploads.
         $table = new xmldb_table('local_coursegen_tpl_activity');
@@ -620,6 +639,29 @@ function xmldb_local_coursegen_upgrade($oldversion) {
             $dbman->add_field($table, $field);
         }
         upgrade_plugin_savepoint(true, 2026120100, 'local', 'coursegen');
+    }
+
+    if ($oldversion < 2026120117) {
+        // The two lines of work were merged: a site upgraded on one of them skipped the other's step, so both are
+        // made sure here (each add only creates what is missing).
+        $table = new xmldb_table('local_coursegen_template');
+        $fields = [
+            new xmldb_field('instructionmode', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, '', 'visible'),
+            new xmldb_field('systeminstructionid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'instructionmode'),
+            new xmldb_field('instruction', XMLDB_TYPE_TEXT, null, null, null, null, null, 'systeminstructionid'),
+            new xmldb_field('instructionformat', XMLDB_TYPE_INTEGER, '4', null, XMLDB_NOTNULL, null, '1', 'instruction'),
+            new xmldb_field('allowguidelinechange', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'instructionformat'),
+        ];
+        $added = local_coursegen_upgrade_add_missing_fields($dbman, $table, $fields);
+        if (in_array('allowguidelinechange', $added, true)) {
+            $DB->set_field('local_coursegen_template', 'allowguidelinechange', 1);
+        }
+        $table = new xmldb_table('local_coursegen_tpl_activity');
+        $field = new xmldb_field('syllabusfile', XMLDB_TYPE_INTEGER, '1', null, XMLDB_NOTNULL, null, '0', 'useasreference');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026120117, 'local', 'coursegen');
     }
 
     return true;
@@ -742,4 +784,23 @@ function local_coursegen_upgrade_repair_course_sessions(database_manager $dbman)
     if (!$dbman->field_exists($table, $field)) {
         $dbman->add_field($table, $field);
     }
+}
+
+/**
+ * Add the fields a table does not have yet.
+ *
+ * @param database_manager $dbman Database manager.
+ * @param xmldb_table $table The table.
+ * @param xmldb_field[] $fields The fields, in the order they are added.
+ * @return string[] The names of the fields that were added.
+ */
+function local_coursegen_upgrade_add_missing_fields(database_manager $dbman, xmldb_table $table, array $fields): array {
+    $added = [];
+    foreach ($fields as $field) {
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+            $added[] = $field->getName();
+        }
+    }
+    return $added;
 }

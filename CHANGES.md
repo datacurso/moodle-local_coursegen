@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120119
+
+### Changed
+- **The help of the template instruction uses the plugin's own words**  
+  The help of «Instrucción de la plantilla» and «Instrucción general» speaks of an instruction and of the site's guidelines, the terms the plugin shows everywhere else.
+
+## [2.0.16] - 2026120118
+
+### Changed
+- **The help of the template instruction speaks of the course, not of the AI requests**  
+  The help of «Instrucción de la plantilla», «Instrucción general» and «Permitir cambiar la directriz desde el creador de cursos» now says what the author decides (which guidelines the courses of the template follow, and whether the teacher can change them) instead of how the instruction reaches the AI.
+
+## [2.0.16] - 2026120117
+
+### Changed
+- **The template instructions and the spaces work of dev are together**  
+  The line that ties a system or general instruction to a template and the line of the spaces and the syllabus as a file are merged. One upgrade step makes sure every site has the fields of both, whichever line it was upgraded on.
+
 ## [2.0.16] - 2026120116
 
 ### Changed
@@ -106,6 +124,23 @@ All notable changes to this project will be documented in this file. Each change
 ### Fixed
 - **Units are numbered when the template section was saved without a naming pattern**  
   A template section with no saved naming pattern showed the first preset in its select, but the plugin sent an empty pattern to the service, so the generated units came out without "Unit N". The section is now sent with the pattern its select shows, and a pattern the teacher saved is sent unchanged.
+## [2.0.16] - 2026113001
+
+### Added
+- **Open the selected system instruction from the template**  
+  When the template's instruction is «System instruction», a link «View and edit this guideline» under the select opens the chosen instruction in its edit page, in a new tab so the template being edited is not left. The link follows the select and is hidden while no instruction is chosen; only users who may edit system instructions see it.
+
+## [2.0.16] - 2026113000
+
+### Added
+- **An instruction tied to the template**  
+  The template settings have a «Template instruction» select. Left empty, nothing changes. «System instruction» ties one of the site's system instructions to the template, and a warning card with a link to create one shows when the site has none yet. «General instruction» stores a short rich-text instruction that is put before the teacher's own general instruction of every run made from the template.
+- **The template decides whether the guideline can be changed**  
+  A checkbox «Allow changing the guideline from the course creator» (unchecked for new templates, checked for the templates that already existed) shows or hides the guideline button of the course creator. With a tied system instruction, the button opens with it already chosen, and without the button that instruction is always applied. The server applies the same rule when the run starts, whatever the page sends.
+- **Deleting a system instruction says which templates use it**  
+  The confirmation lists each template tied to the instruction with a link to its settings, and warns that deleting it leaves them without an instruction. Those templates go back to the empty mode.
+- **The template instruction travels with the template export**  
+  The export carries the mode, the general instruction and the checkbox, and the system instruction by its name. The import ties the instruction of the same name, or leaves the template in the empty mode when the site has none, and a file exported before this version imports with the defaults.
 
 ## [2.0.16] - 2026112701
 
