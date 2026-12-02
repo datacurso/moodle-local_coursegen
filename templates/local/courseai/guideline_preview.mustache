@@ -30,7 +30,8 @@
     Context variables required for this template:
     * category string        - Guideline category label (falls back to "General" in the caller)
     * fullcontexttext string - Subtitle explaining that the full content is sent to the AI
-    * description string     - Full guideline content, rendered as plain text
+    * description string     - Full guideline content as plain text, used when there is no cleaned markup
+    * descriptionhtml string  - Full guideline content as cleaned HTML (already cleaned by the server)
 
     Example context (json):
     {
@@ -45,6 +46,7 @@
         <span class="preview-subtitle-text">{{fullcontexttext}}</span>
     </div>
     <div class="preview-desc-box">
-        <p>{{description}}</p>
+        {{#descriptionhtml}}{{{descriptionhtml}}}{{/descriptionhtml}}
+        {{^descriptionhtml}}<p>{{description}}</p>{{/descriptionhtml}}
     </div>
 </div>
