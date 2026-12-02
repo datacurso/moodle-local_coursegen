@@ -442,3 +442,8 @@ body #tplModeStructure .cg-space-row--flash {
 #tplModeStructure .cg-space-row .cg-item-actions {
     align-self: center !important;
 }
+
+/* Moodle gives every icon a right margin; inside the small square button it pushes the sign off its centre. */
+#tplModeStructure .cg-space-action .icon {
+    margin: 0;
+}

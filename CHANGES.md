@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file. Each change
 
 ### Fixed
 - **The button of a space card is centred**  
-  On the course creation screen, the add, change and remove buttons of a space card are centred vertically in the card instead of sitting on its top edge.
+  On the course creation screen, the add, change and remove buttons of a space card are centred vertically in the card instead of sitting on its top edge, and their sign sits in the middle of the button.
 
 ## [2.0.16] - 2026120112
 
