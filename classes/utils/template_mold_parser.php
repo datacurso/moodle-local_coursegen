@@ -95,6 +95,12 @@ final class template_mold_parser {
         $before = substr($mold, $state['position'], $offset - $state['position']);
         $state['program'] = self::with_literal($state['program'], $before);
         $state['position'] = $offset + strlen($whole);
+        if (self::is_block_marker($label) && !template_mold_context::is_text(template_mold_context::at($mold, $offset))) {
+            // A block that opens or closes inside a tag could be skipped and move a slot into another attribute
+            // than the one it was judged for, so such a mold is never used.
+            $state['valid'] = false;
+            return $state;
+        }
         if (preg_match(self::REPEAT_CLOSE, $label)) {
             return self::close_block($state, 'repeat');
         }
@@ -114,6 +120,17 @@ final class template_mold_parser {
         }
         $state['program'][] = ['gap', $context];
         return $state;
+    }
+
+    /**
+     * Whether a marker opens or closes a repeat or an optional block.
+     *
+     * @param string $label
+     * @return bool
+     */
+    private static function is_block_marker(string $label): bool {
+        return preg_match(self::REPEAT_CLOSE, $label) || preg_match(self::OPTIONAL_CLOSE, $label)
+            || preg_match(self::REPEAT_OPEN, $label) || preg_match(self::OPTIONAL_OPEN, $label);
     }
 
     /**

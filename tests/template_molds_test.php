@@ -133,6 +133,17 @@ final class template_molds_test extends \advanced_testcase {
     }
 
     /**
+     * A block whose marker sits inside a tag cannot move a slot into another attribute: such a mold is never used.
+     */
+    public function test_block_marker_inside_a_tag_cleans_the_whole_text(): void {
+        $mold = '<a onclick="[[coursegen:optional: o]]" href="https://x.com/?q=[[/coursegen:optional]]'
+            . '[[coursegen:aiprompt: t]]">v</a>';
+        template_molds::use_programs(array_filter([template_mold_parser::parse($mold)]));
+        $cleaned = ai_text_sanitiser::sanitise_string('<a onclick="alert(document.cookie)">v</a>');
+        $this->assertStringNotContainsString('onclick', $cleaned);
+    }
+
+    /**
      * Author markup added where the mold has none is not kept: the text matches no mold.
      *
      * @dataProvider altered_texts

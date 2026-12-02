@@ -157,6 +157,21 @@ final class template_mold_parser_test extends \basic_testcase {
             'slot in a comment' => ['<!-- [[x]] -->'],
             'slot in an unquoted attribute' => ['<div title=[[x]]>a</div>'],
             'slot as an attribute name' => ['<div [[x]]="1">a</div>'],
+            'optional opened inside a tag' => [
+                '<a onclick="[[coursegen:optional: o]]" href="https://x.com/?q=[[/coursegen:optional]]'
+                    . '[[coursegen:aiprompt: t]]">v</a>',
+            ],
+            'repeat opened inside a tag' => [
+                '<a onclick="[[coursegen:repeat: r]]" href="https://x.com/?q=[[/coursegen:repeat]]'
+                    . '[[coursegen:aiprompt: t]]">v</a>',
+            ],
+            'optional closed inside a tag' => [
+                '[[coursegen:optional: o]]<p>x</p><a title="[[/coursegen:optional]]">v</a>',
+            ],
+            'block across two attributes' => [
+                '<a href="[[coursegen:optional: o]]https://x.com/" title="[[/coursegen:optional]]'
+                    . '[[coursegen:aiprompt: t]]">v</a>',
+            ],
         ];
     }
 

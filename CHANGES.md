@@ -7,6 +7,8 @@ All notable changes to this project will be documented in this file. Each change
 ### Fixed
 - **A link of a template whose address the AI completes keeps the page as the author built it**  
   A page with a link whose address the author starts and the AI completes (for example `https://www.youtube.com/results?search_query=[[coursegen:aiprompt: ...]]`, a search with the AI's terms) lost its layout once generated: sections, flex boxes, rounded borders and gradients were gone. Only the AI's terms were checked as an address, so the page matched none of the template's texts and was cleaned whole. The address is now checked whole, the author's start followed by the AI's text: a link must be a web address and a source the YouTube player, and anything that could leave the address still makes the page be cleaned whole.
+- **A template whose repeat or optional block starts or ends inside a tag is cleaned like any AI text**  
+  Such a block could be skipped and move a slot into another attribute than the one it was checked for (an `onclick`, an address), so the AI's text could land there as it is. A mold with a block marker inside a tag is no longer used: its texts are cleaned whole, as a text that matches no mold always was. Every existing template still matches as before.
 
 ## [2.0.16] - 2026120120
 
