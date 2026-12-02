@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120112
+
+### Fixed
+- **Help icons open in the teacher's windows of the spaces**  
+  On the course creation screen, whose layout does not load the theme's popovers, the help icons of the space windows did nothing; they now load what they need and open.
+
 ## [2.0.16] - 2026120111
 
 ### Fixed

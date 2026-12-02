@@ -26,6 +26,8 @@
  */
 
 import $ from 'jquery';
+// The popover plugin of jQuery: pages with a layout that does not load the theme's loader do not have it.
+import 'theme_boost/bootstrap/popover';
 
 /**
  * Give every help icon of a root its popover, drawn inside the modal that holds it.
