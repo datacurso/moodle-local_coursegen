@@ -147,7 +147,7 @@
                   <div class="activitytitle modtype_{{modname}} position-relative align-self-start">
                     <div class="activityname"><span class="instancename">{{name}}</span>
                       <span class="badge badge-light border cg-tpl-instance-badge cg-space-badge">
-                        {{#str}}courseai_template_space_eyebrow, local_coursegen{{/str}} ·
+                        {{#ischoicespace}}{{#str}}courseai_template_space_eyebrow_choice, local_coursegen{{/str}}{{/ischoicespace}}{{^ischoicespace}}{{#str}}courseai_template_space_eyebrow, local_coursegen{{/str}}{{/ischoicespace}} ·
                         {{#spacerequired}}{{#str}}courseai_template_space_required, local_coursegen{{/str}}{{/spacerequired}}{{^spacerequired}}{{#str}}courseai_template_space_optional, local_coursegen{{/str}}{{/spacerequired}}
                       </span>
                     </div>

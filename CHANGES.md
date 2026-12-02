@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120105
+
+### Changed
+- **The badge of a space says what is missing**  
+  On the course creation screen, a space the teacher still has to fill shows «Por elegir» when they pick activities and «Por subir» when they upload a file, instead of «Por completar».
+
 ## [2.0.16] - 2026120104
 
 ### Changed
