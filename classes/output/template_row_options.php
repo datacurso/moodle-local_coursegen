@@ -310,6 +310,7 @@ class template_row_options {
         $required = (bool) $space->get('required');
         $instruction = (string) $space->get('instruction');
         $typename = self::module_type_name($modname);
+        $typelabel = $typename;
         $iconurl = self::instance_icon_url($modname);
         $badge = self::space_badge_label($required);
         $options = teacher_space_options::decode($space->get('options'));
@@ -317,12 +318,17 @@ class template_row_options {
         if ($options) {
             // A space for the teacher: what they can add there.
             $titles = array_map(fn($option) => self::module_type_name($option['modname']), $options);
-            $typename = get_string('template_teacher_space_name', 'local_coursegen', implode(', ', $titles));
+            $typelabel = implode(', ', $titles);
+            $typename = get_string('template_teacher_space_name', 'local_coursegen', $typelabel);
+            if (count($options) === 1) {
+                // One activity to choose from: it shows that type's own icon, like an activity the AI creates.
+                $iconurl = self::instance_icon_url((string) reset($options)['modname']);
+            }
         }
         return [
             'spaceid' => (int) $space->get('id'),
             'name' => $typename,
-            'typelabel' => $typename,
+            'typelabel' => $typelabel,
             'modname' => $modname,
             'iconurl' => $iconurl,
             'required' => $required,
@@ -331,7 +337,7 @@ class template_row_options {
             'instruction' => $instruction,
             'hasinstruction' => $instruction !== '',
             'options' => $options ? teacher_space_options::encode($options, $selection) : '',
-            'ismulti' => !empty($options),
+            'ismulti' => count($options) > 1,
         ];
     }
 

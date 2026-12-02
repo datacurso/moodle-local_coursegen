@@ -16,6 +16,9 @@
 
 namespace local_coursegen\output;
 
+use local_coursegen\local\models\template_space;
+use local_coursegen\local\service\teacher_space_options;
+
 /**
  * Unit tests for template_row_options — no course/modinfo involved, just the
  * option-array builders in isolation.
@@ -220,5 +223,65 @@ final class template_row_options_test extends \advanced_testcase {
 
         $this->assertSame(['aimodify', 'keep', 'template'], array_column($items, 'value'));
         $this->assertSame('template', template_row_options::active_action($items));
+    }
+
+    /**
+     * Build an unsaved space with the given options, enough for its row context.
+     *
+     * @param string $modname
+     * @param array $options
+     * @return template_space
+     */
+    private function space_with(string $modname, array $options): template_space {
+        return new template_space(0, (object) [
+            'uid' => 'space-x',
+            'modname' => $modname,
+            'required' => 0,
+            'instruction' => '',
+            'options' => $options ? teacher_space_options::clean(json_encode($options)) : '',
+        ]);
+    }
+
+    /**
+     * A space with one activity shows only that type in the Type column and keeps that type's own icon.
+     */
+    public function test_one_type_space_shows_only_the_type_and_its_icon(): void {
+        $this->resetAfterTest();
+        $context = template_row_options::space_row_context($this->space_with('h5pactivity', [['modname' => 'h5pactivity']]));
+
+        $this->assertSame(template_row_options::module_type_name('h5pactivity'), $context['typelabel']);
+        $this->assertFalse($context['ismulti']);
+        $this->assertNotSame('', $context['iconurl']);
+        $this->assertSame(
+            get_string('template_teacher_space_name', 'local_coursegen', $context['typelabel']),
+            $context['name']
+        );
+    }
+
+    /**
+     * A space with several activities lists the type titles and keeps the generic icon.
+     */
+    public function test_several_types_space_lists_the_titles_with_the_generic_icon(): void {
+        $this->resetAfterTest();
+        $context = template_row_options::space_row_context(
+            $this->space_with('h5pactivity', [['modname' => 'h5pactivity'], ['modname' => 'book']])
+        );
+
+        $this->assertSame(
+            template_row_options::module_type_name('h5pactivity') . ', ' . template_row_options::module_type_name('book'),
+            $context['typelabel']
+        );
+        $this->assertTrue($context['ismulti']);
+    }
+
+    /**
+     * A plain space on one type keeps its type name and icon.
+     */
+    public function test_plain_space_keeps_its_type_name(): void {
+        $this->resetAfterTest();
+        $context = template_row_options::space_row_context($this->space_with('resource', []));
+
+        $this->assertSame(template_row_options::module_type_name('resource'), $context['typelabel']);
+        $this->assertFalse($context['ismulti']);
     }
 }
