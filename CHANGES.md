@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120123
+
+### Changed
+- **A space for the professor looks like the other rows of the template**  
+  In the editor of a template, the row of a space where the professor chooses the activity looked different from the rows of the activities the AI creates: its icon was smaller, its badge larger, its Type column repeated the name, and it had no selection box. It now has the same icon, badge size, name cell and selection box, and the Type column shows only the activity types. The text of the badge does not change.
+
 ## [2.0.16] - 2026120122
 
 ### Changed
