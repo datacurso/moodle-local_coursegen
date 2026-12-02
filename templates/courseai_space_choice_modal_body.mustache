@@ -51,6 +51,7 @@
         "filename": ""
     }
 }}
+<p class="text-muted">{{#str}} courseai_template_choice_space_intro, local_coursegen {{/str}}</p>
 <fieldset class="mb-3">
     <legend class="h6">{{#str}} courseai_template_choice_space_which, local_coursegen {{/str}}</legend>
     {{#options}}
@@ -70,7 +71,7 @@
     {{/options}}
 </fieldset>
 <fieldset class="mb-3" data-region="local_coursegen/template/space-choice-how-group" hidden>
-    <legend class="h6">{{#str}} courseai_template_choice_space_file_how, local_coursegen {{/str}}</legend>
+    <legend class="h6">{{#str}} courseai_template_choice_space_file_how, local_coursegen {{/str}}{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_choice_space_file_how_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
     <div class="form-check">
         <input class="form-check-input" type="radio" name="{{uniqid}}-how" id="{{uniqid}}-how-teacher" value="teacher"
                data-region="local_coursegen/template/space-choice-how"{{^howai}} checked{{/howai}}>
@@ -82,9 +83,9 @@
         <label class="form-check-label" for="{{uniqid}}-how-ai">{{#str}} courseai_template_choice_space_file_ai, local_coursegen {{/str}}</label>
     </div>
 </fieldset>
-<p class="mb-2 font-weight-bold" data-region="local_coursegen/template/space-choice-hint" hidden></p>
+<p class="mb-2 font-weight-bold" style="white-space: pre-line;" data-region="local_coursegen/template/space-choice-hint" hidden></p>
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-upload" hidden>
-    <p class="mb-2" data-region="local_coursegen/template/space-choice-file-instruction" hidden></p>
+    <p class="mb-2" style="white-space: pre-line;" data-region="local_coursegen/template/space-choice-file-instruction" hidden></p>
     <div class="d-flex flex-wrap align-items-center">
         <button type="button" class="btn btn-outline-secondary mr-3" data-region="local_coursegen/template/space-choice-upload-button"
                 data-label-upload="{{#str}} courseai_template_space_upload, local_coursegen {{/str}}"
@@ -96,7 +97,7 @@
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-own-group">
     <label for="{{uniqid}}-own" data-region="local_coursegen/template/space-choice-own-label"
            data-optional="{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}"
-           data-required="{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}">{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}</label>
+           data-required="{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}">{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}</label>{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_choice_space_own_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
     <textarea class="form-control" id="{{uniqid}}-own" rows="3" data-region="local_coursegen/template/space-choice-instruction"
               placeholder="{{#str}} courseai_template_choice_space_own_placeholder, local_coursegen {{/str}}">{{instruction}}</textarea>
 </div>

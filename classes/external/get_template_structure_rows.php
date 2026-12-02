@@ -337,6 +337,23 @@ trait get_template_structure_rows {
     }
 
     /**
+     * The name a space with options shows to the teacher: the name the admin gave every option, or, without one, what
+     * the teacher does there (choose one activity, or decide on the activities of the space).
+     *
+     * @param array[] $options
+     * @param string $selection one or each.
+     * @return string
+     */
+    private static function choice_space_name(array $options, string $selection): string {
+        $name = teacher_space_choices::display_name($options);
+        $generic = get_string('courseai_template_choice_space_name', 'local_coursegen');
+        if ($name === $generic && $selection === teacher_space_options::SELECTION_EACH) {
+            return get_string('courseai_template_each_space_title', 'local_coursegen');
+        }
+        return $name;
+    }
+
+    /**
      * One space where the teacher adds one of the activities the admin allowed, which the AI then writes.
      *
      * Its id, and the id its progress answers to, is the space's uid: the activity the teacher chooses is generated
@@ -372,7 +389,7 @@ trait get_template_structure_rows {
         $titles = implode(', ', array_column($choices, 'title'));
         return [
             'id' => (string) $space->get('uid'),
-            'name' => teacher_space_choices::display_name($options),
+            'name' => self::choice_space_name($options, $selection),
             'modname' => $options[0]['modname'],
             'purpose' => self::get_purpose($options[0]['modname']),
             'typelabel' => $titles,

@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120104
+
+### Changed
+- **Help texts in the windows of the spaces**  
+  The window where the author adds a space opens with a short explanation of what a space is, and every option has a help icon that says what it does at course creation, who does what, and an example: each behaviour, how the teacher chooses and its two rules, whether the teacher must pick or add an activity, whether they must write their instruction, the note for the teacher, the instruction for the AI and the name. The note for the teacher is now a text box of several lines, and the teacher sees it with its line breaks. The teacher's windows at course creation open with a line that says what to do, with help for «Add», «Required», «The AI always creates it», the instruction box and the choice between uploading the file and letting the AI create it. A space where the teacher decides on each activity is now called «Activities of this space» instead of «Activity to choose».
+
 ## [2.0.16] - 2026120103
 
 ### Added
