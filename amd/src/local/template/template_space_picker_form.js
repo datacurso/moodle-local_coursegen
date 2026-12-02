@@ -136,7 +136,9 @@ const shapePanels = (rows, text, selection) => {
         const mode = rowMode(row);
         const label = row.querySelector(region('label'));
         const field = row.querySelector(region('instruction'));
-        let kind = 'several';
+        // The AI alone: the instruction it uses. The teacher who uploads: what to upload. Otherwise the default the
+        // teacher sees written in their field and may change.
+        let kind = 'default';
         if (mode === 'teacher') {
             kind = 'teacher';
         } else if (mode === 'ai') {
@@ -159,7 +161,7 @@ const shapePanels = (rows, text, selection) => {
  * Bring the modal up to date with the selection: the panels, the summary, the requirement and Save.
  *
  * @param {HTMLElement} root The modal.
- * @param {Object} text {single, several, teacher: {label, placeholder}, summary: {none, ai, teacher, teacherai, choice,
+ * @param {Object} text {single, default, teacher: {label, placeholder}, summary: {none, ai, teacher, teacherai, choice,
  *     several, each}, badge: {one, many}}.
  */
 export const refresh = (root, text) => {

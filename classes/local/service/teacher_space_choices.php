@@ -21,7 +21,7 @@ use local_coursegen\local\models\template_space;
 /**
  * The activities a teacher adds in the spaces of a template when they create a course, of the types the admin allowed
  * there: one per space where the teacher picks one, or each one they add where they decide on each. The AI writes them
- * with the admin's instruction for that type and the teacher's own.
+ * from the teacher's instruction, which starts as the admin's default for that type, or the admin's when it is empty.
  *
  * @package    local_coursegen
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -63,7 +63,8 @@ final class teacher_space_choices {
      * creates there added without the teacher. A File the teacher decides on (mode "choice") comes with what they did:
      * "teacher" (they upload the file) or "ai"; each choice keeps that resolved mode, so what follows only sees
      * "teacher" or "ai". With no mode, an option keeps its own one ("ai" for a "choice"), as the creation screen of before
-     * sent it. When the admin asks for it, the teacher's instruction of an activity the AI writes cannot be empty.
+     * sent it. When the admin asks for it, the teacher's instruction of an activity the AI writes cannot be empty (the
+     * admin's default, which the teacher's field starts with, counts).
      *
      * @param int $templateid
      * @param array $picked Each {uid, modname, instruction, mode}, as the creation screen sent them.
@@ -211,8 +212,9 @@ final class teacher_space_choices {
     }
 
     /**
-     * The activities of the spaces, as activities of the generation: written freely by the AI, named by the admin or by
-     * the AI, in the place of their space. A File the teacher uploads is not one of them.
+     * The activities of the spaces, as activities of the generation: written freely by the AI from the teacher's
+     * instruction (which starts as the admin's and the teacher may change) or the admin's when it is empty, named by the
+     * admin or by the AI, in the place of their space. A File the teacher uploads is not one of them.
      *
      * @param array[] $chosen What {@see self::validated()} returned.
      * @param array $sectionnums Section id => section number of the template course.
@@ -233,7 +235,9 @@ final class teacher_space_choices {
             if ($name === '') {
                 $name = get_string('modulename', 'mod_' . $modname) . ' ' . $counts[$modname];
             }
-            $prompt = trim($choice['admininstruction'] . "\n\n" . $choice['instruction']);
+            // The teacher's field comes with the admin's instruction as its default: what they leave there is what the
+            // AI is asked; an empty field (or an activity the teacher does not see) keeps the admin's.
+            $prompt = $choice['instruction'] !== '' ? $choice['instruction'] : $choice['admininstruction'];
             $entries[] = [
                 'resource_type' => $modname,
                 'uid' => (string) $choice['uid'],

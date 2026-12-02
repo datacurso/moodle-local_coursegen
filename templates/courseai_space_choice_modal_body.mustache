@@ -27,7 +27,7 @@
       "space-choice-upload-button", "space-choice-filename" and "space-choice-file-instruction", the admin's
       instruction above the button) on what shows instead when the option is a File the
       teacher uploads: the upload of the file, right in the modal.
-    * data-region="local_coursegen/template/space-choice-hint" (what the admin tells the teacher) and
+    * the box of local_coursegen/space_note marked data-hint (what the admin tells the teacher) and
       "space-choice-own-label" (data-optional, data-required) above the teacher's instruction.
     * data-region="local_coursegen/template/space-choice-how-group" around the radios
       "space-choice-how" (teacher or ai) shown when the option is a File the teacher decides on (mode "choice").
@@ -38,7 +38,8 @@
       teacher or choice), uploads bool (a File the teacher uploads), iconhtml string (core markup), instruction string
       (the admin's), hint string (what the admin tells the teacher), instructionrequired bool, checked bool.
     * howai bool - The teacher left the File of mode "choice" to the AI before (else their own file comes first).
-    * instruction string - What the teacher wrote before; may be empty.
+    * instruction string - What the instruction field starts with: what the teacher wrote before, or the admin's default
+      instruction of the activity picked; may be empty.
     * hasfile bool, filename string - The file the teacher uploaded before, when there is one.
 
     Example context (json):
@@ -63,9 +64,8 @@
         {{! The icon is markup built by Moodle core (image_icon), printed with triple braces as core does. }}
         <label class="form-check-label" for="{{uniqid}}-{{modname}}">
             <span class="d-flex align-items-center"><span class="mr-2">{{{iconhtml}}}</span><strong>{{title}}</strong>{{#name}}<span class="ml-1">· {{name}}</span>{{/name}}</span>
-            {{! The admin's instruction says what an activity of the AI is; the instruction of the File the teacher
-                uploads (which file to upload) is shown above the button that uploads it. }}
-            {{^uploads}}{{#instruction}}<span class="d-block text-muted small">{{instruction}}</span>{{/instruction}}{{/uploads}}
+            {{! The admin's instruction of an activity of the AI comes written in the teacher's field (the JS puts it
+                there); the instruction of the File the teacher uploads (which file to upload) is shown above its button. }}
         </label>
     </div>
     {{/options}}
@@ -83,7 +83,7 @@
         <label class="form-check-label" for="{{uniqid}}-how-ai">{{#str}} courseai_template_choice_space_file_ai, local_coursegen {{/str}}</label>
     </div>
 </fieldset>
-<p class="mb-2 font-weight-bold" style="white-space: pre-line;" data-region="local_coursegen/template/space-choice-hint" hidden></p>
+{{< local_coursegen/space_note}}{{$attributes}} hidden data-hint="1"{{/attributes}}{{/ local_coursegen/space_note}}
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-upload" hidden>
     <p class="mb-2" style="white-space: pre-line;" data-region="local_coursegen/template/space-choice-file-instruction" hidden></p>
     <div class="d-flex flex-wrap align-items-center">
@@ -95,9 +95,11 @@
     </div>
 </div>
 <div class="form-group mb-0" data-region="local_coursegen/template/space-choice-own-group">
-    <label for="{{uniqid}}-own" data-region="local_coursegen/template/space-choice-own-label"
-           data-optional="{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}"
-           data-required="{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}">{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}</label>{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_choice_space_own_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
-    <textarea class="form-control" id="{{uniqid}}-own" rows="3" data-region="local_coursegen/template/space-choice-instruction"
+    <label for="{{uniqid}}-own" class="mb-0" data-region="local_coursegen/template/space-choice-own-label"
+           data-optional="{{#str}} courseai_template_space_ai_instruction, local_coursegen {{/str}}"
+           data-required="{{#str}} courseai_template_space_ai_instruction_required, local_coursegen {{/str}}">{{#str}} courseai_template_space_ai_instruction, local_coursegen {{/str}}</label>{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_space_ai_instruction_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
+    <p class="form-text text-muted small mt-0 mb-1" id="{{uniqid}}-own-desc">{{#str}} courseai_template_space_ai_instruction_desc, local_coursegen {{/str}}</p>
+    <textarea class="form-control" id="{{uniqid}}-own" rows="4" aria-describedby="{{uniqid}}-own-desc"
+              data-region="local_coursegen/template/space-choice-instruction"
               placeholder="{{#str}} courseai_template_choice_space_own_placeholder, local_coursegen {{/str}}">{{instruction}}</textarea>
 </div>

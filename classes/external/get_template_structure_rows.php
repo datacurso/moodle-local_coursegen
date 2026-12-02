@@ -383,6 +383,8 @@ trait get_template_structure_rows {
                 'instructionrequired' => $option['teacherinstruction'] === teacher_space_options::INSTRUCTION_REQUIRED,
                 'hint' => format_string($option['teacherhint']),
                 'instruction' => format_string($option['instruction']),
+                // The admin's instruction as it is, written in the teacher's field as its default (the field escapes it).
+                'defaultinstruction' => $option['instruction'],
                 'iconhtml' => $output->image_icon('monologo', $modname, 'mod_' . $modname, ['class' => 'icon activityicon']),
             ];
         }

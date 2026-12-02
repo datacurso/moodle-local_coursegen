@@ -63,12 +63,14 @@ const loadTexts = async() => {
         'template_space_picker_types', 'template_space_picker_one_ai', 'template_space_picker_one_teacher',
         'template_space_picker_several', 'template_space_picker_badge_one', 'template_space_picker_badge_many',
         'template_space_picker_one_choice', 'template_space_picker_one_teacher_ai', 'template_space_picker_each',
+        'template_space_picker_label_default', 'template_space_picker_placeholder_default',
     ];
     const s = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     return {
         title: s[0],
         single: {label: s[1], placeholder: s[2]},
         several: {label: s[3], placeholder: s[4]},
+        default: {label: s[16], placeholder: s[17]},
         teacher: {label: s[5], placeholder: s[6]},
         summary: {none: s[7], ai: s[8], teacher: s[9], choice: s[13], teacherai: s[14], several: s[10], each: s[15]},
         badge: {one: s[11], many: s[12]},

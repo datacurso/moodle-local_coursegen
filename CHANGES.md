@@ -2,11 +2,17 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
-## [2.0.16] - 2026120105
+## [2.0.16] - 2026120106
 
 ### Changed
 - **The badge of a space says what is missing**  
   On the course creation screen, a space the teacher still has to fill shows «Por elegir» when they pick activities and «Por subir» when they upload a file, instead of «Por completar».
+
+## [2.0.16] - 2026120105
+
+### Changed
+- **The author's instruction is the teacher's default, and the teacher can change it**  
+  For an activity the AI creates with the teacher's intervention, the teacher's field «Instruction for the AI» now comes written with the author's instruction: the teacher keeps it, changes it or replaces it. The AI receives what is left in the field, or the author's instruction when the field is empty; the two are no longer joined. In the window where the teacher picks one activity, the field follows the activity picked until the teacher writes in it. The author's note for the teacher is shown in a soft box above the field, cut to three lines with «Show more». In the template, the field is called «Default instruction for the AI» for these activities, and the question about the teacher's instruction is now «Can the instruction be left empty?» (the default counts as filled); the help texts say so.
 
 ## [2.0.16] - 2026120104
 

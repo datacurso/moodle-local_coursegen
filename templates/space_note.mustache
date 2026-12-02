@@ -1,0 +1,38 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_coursegen/space_note
+
+    What the admin tells the teacher about an activity of a space, in a soft box above its field: its line breaks
+    kept, cut to three lines with a "Show more" button when it is longer (the JS shows the button and toggles it).
+    The text is given in the block "text"; the block "attributes" adds attributes to the box.
+
+    Data attributes required for JS:
+    * data-region="local_coursegen/template/space-note" on the box, "space-note-text" on its text and
+      "space-note-toggle" on the button (data-more, data-less, aria-expanded).
+
+    Example context (json):
+    {}
+}}
+<div class="border rounded bg-light small px-3 py-2 mb-2" data-region="local_coursegen/template/space-note"{{$attributes}}{{/attributes}}>
+    <div id="{{uniqid}}-note{{$id}}{{/id}}" data-region="local_coursegen/template/space-note-text"
+         style="white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;">{{$text}}{{/text}}</div>
+    <button type="button" class="btn btn-link btn-sm p-0" data-region="local_coursegen/template/space-note-toggle"
+            aria-expanded="false" aria-controls="{{uniqid}}-note{{$id}}{{/id}}"
+            data-more="{{#str}} courseai_template_space_note_more, local_coursegen {{/str}}"
+            data-less="{{#str}} courseai_template_space_note_less, local_coursegen {{/str}}" hidden>{{#str}} courseai_template_space_note_more, local_coursegen {{/str}}</button>
+</div>

@@ -34,7 +34,8 @@
     * uniqid string - Unique id of this render.
     * options array - Each: modname, title, name, mode, iconhtml (core markup), instruction (the admin's), hint,
       always bool (the AI always creates it), required bool, instructionrequired bool, added bool, own string (what
-      the teacher wrote before), uploadable bool (teacher or choice), choice bool, howai bool.
+      the instruction field starts with: what the teacher wrote before, or the admin's default instruction), uploadable
+      bool (teacher or choice), choice bool, howai bool.
     * hasfile bool, filename string - The file the teacher uploaded before, when there is one.
 
     Example context (json):
@@ -65,10 +66,10 @@
         </div>
         {{/always}}
     </div>
-    {{#instruction}}<p class="text-muted small mb-0 mt-1" style="white-space: pre-line;">{{instruction}}</p>{{/instruction}}
+    {{#always}}{{#instruction}}<p class="text-muted small mb-0 mt-1" style="white-space: pre-line;">{{instruction}}</p>{{/instruction}}{{/always}}
     {{^always}}
     <div class="mt-2" data-region="local_coursegen/template/space-each-body" hidden>
-        {{#hint}}<p class="mb-2 font-weight-bold" style="white-space: pre-line;">{{hint}}</p>{{/hint}}
+        {{#hint}}{{< local_coursegen/space_note}}{{$id}}-{{modname}}{{/id}}{{$text}}{{hint}}{{/text}}{{/ local_coursegen/space_note}}{{/hint}}
         {{#choice}}
         <fieldset class="mb-2">
             <legend class="h6">{{#str}} courseai_template_choice_space_file_how, local_coursegen {{/str}}{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_choice_space_file_how_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}</legend>
@@ -94,8 +95,10 @@
         </div>
         {{/uploadable}}
         <div class="form-group mb-0" data-region="local_coursegen/template/space-each-own-group">
-            <label for="{{uniqid}}-{{modname}}-own">{{#instructionrequired}}{{#str}} courseai_template_choice_space_own_required, local_coursegen {{/str}}{{/instructionrequired}}{{^instructionrequired}}{{#str}} courseai_template_choice_space_own, local_coursegen {{/str}}{{/instructionrequired}}</label>{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_choice_space_own_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
-            <textarea class="form-control" id="{{uniqid}}-{{modname}}-own" rows="2" data-region="local_coursegen/template/space-each-instruction"
+            <label for="{{uniqid}}-{{modname}}-own" class="mb-0">{{#instructionrequired}}{{#str}} courseai_template_space_ai_instruction_required, local_coursegen {{/str}}{{/instructionrequired}}{{^instructionrequired}}{{#str}} courseai_template_space_ai_instruction, local_coursegen {{/str}}{{/instructionrequired}}</label>{{< local_coursegen/space_help}}{{$text}}{{#str}} courseai_template_space_ai_instruction_help, local_coursegen {{/str}}{{/text}}{{/ local_coursegen/space_help}}
+            <p class="form-text text-muted small mt-0 mb-1" id="{{uniqid}}-{{modname}}-own-desc">{{#str}} courseai_template_space_ai_instruction_desc, local_coursegen {{/str}}</p>
+            <textarea class="form-control" id="{{uniqid}}-{{modname}}-own" rows="4" aria-describedby="{{uniqid}}-{{modname}}-own-desc"
+                      data-region="local_coursegen/template/space-each-instruction"
                       {{#instructionrequired}}required {{/instructionrequired}}placeholder="{{#str}} courseai_template_choice_space_own_placeholder, local_coursegen {{/str}}">{{own}}</textarea>
         </div>
     </div>

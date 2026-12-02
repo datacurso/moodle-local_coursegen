@@ -138,13 +138,14 @@ final class teacher_space_selection_test extends \advanced_testcase {
 
     /**
      * Each activity added where the teacher decides on each is its own activity of the generation, with its own uid and
-     * placeholder, and the File the teacher uploads is not one of them.
+     * placeholder and the teacher's instruction (or the admin's default when the field is empty), and the File the
+     * teacher uploads is not one of them.
      */
     public function test_each_added_activity_is_its_own_entry(): void {
         [$templateid, $uid] = $this->template_with([
             ['modname' => 'resource', 'mode' => 'choice'],
             ['modname' => 'h5pactivity', 'mode' => 'teacher_ai', 'instruction' => 'Short'],
-            ['modname' => 'label', 'mode' => 'teacher_ai'],
+            ['modname' => 'label', 'mode' => 'teacher_ai', 'instruction' => 'A welcome'],
         ], 'each', 0);
         $chosen = teacher_space_choices::validated($templateid, [
             ['uid' => $uid, 'modname' => 'h5pactivity', 'instruction' => 'A crossword'],
@@ -159,7 +160,9 @@ final class teacher_space_selection_test extends \advanced_testcase {
         $this->assertCount(2, array_unique($cmids));
         $space = teacher_space_choices::spaces_of($templateid)[$uid];
         $this->assertNotContains(teacher_space_choices::cmid_of($space), $cmids);
-        $this->assertSame("Short\n\nA crossword", $entries[0]['template_behavior']['prompt']);
+        // The teacher's text replaces the admin's default; an empty field keeps the default.
+        $this->assertSame('A crossword', $entries[0]['template_behavior']['prompt']);
+        $this->assertSame('A welcome', $entries[1]['template_behavior']['prompt']);
     }
 
     /**

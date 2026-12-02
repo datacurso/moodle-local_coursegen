@@ -44,7 +44,10 @@ const FILENAME = '[data-region="local_coursegen/template/space-choice-filename"]
 const FILE_INSTRUCTION = '[data-region="local_coursegen/template/space-choice-file-instruction"]';
 const HOW_GROUP = '[data-region="local_coursegen/template/space-choice-how-group"]';
 const HOW = '[data-region="local_coursegen/template/space-choice-how"]';
-const HINT = '[data-region="local_coursegen/template/space-choice-hint"]';
+const HINT = '[data-region="local_coursegen/template/space-note"][data-hint]';
+const NOTE = '[data-region="local_coursegen/template/space-note"]';
+const NOTE_TEXT = '[data-region="local_coursegen/template/space-note-text"]';
+const NOTE_TOGGLE = '[data-region="local_coursegen/template/space-note-toggle"]';
 const OWN_LABEL = '[data-region="local_coursegen/template/space-choice-own-label"]';
 const EACH_OPTION = '[data-region="local_coursegen/template/space-each-option"]';
 const EACH = (name) => `[data-region="local_coursegen/template/space-each-${name}"]`;
@@ -62,6 +65,30 @@ const resolvedMode = (root, picked) => {
         return root.querySelector(`${HOW}:checked`)?.value === 'teacher' ? 'teacher' : 'ai';
     }
     return mode === 'teacher' ? 'teacher' : 'ai';
+};
+
+/**
+ * Cut each note of the admin that is shown to three lines, with its "Show more" button when it is longer.
+ *
+ * @param {HTMLElement} root The modal.
+ */
+const fitNotes = (root) => {
+    root.querySelectorAll(NOTE).forEach((note) => {
+        const text = note.querySelector(NOTE_TEXT);
+        const toggle = note.querySelector(NOTE_TOGGLE);
+        if (!toggle.dataset.bound) {
+            toggle.dataset.bound = '1';
+            toggle.addEventListener('click', () => {
+                const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+                toggle.setAttribute('aria-expanded', String(expanded));
+                toggle.textContent = expanded ? toggle.dataset.less : toggle.dataset.more;
+                text.style.webkitLineClamp = expanded ? 'unset' : '3';
+                text.style.display = expanded ? 'block' : '-webkit-box';
+            });
+        }
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.hidden = !expanded && (note.hidden || text.offsetParent === null || text.scrollHeight <= text.clientHeight + 1);
+    });
 };
 
 /**
@@ -124,7 +151,8 @@ const pickEachChoices = async(tplState, sectionIndex, activityIndex, onChange) =
                 uploadable: option.mode === 'teacher' || option.mode === 'choice',
                 choice: option.mode === 'choice',
                 added: !!before[option.modname] || !!option.required,
-                own: before[option.modname]?.instruction || '',
+                // The admin's instruction is the default of the field; what the teacher saved before is theirs.
+                own: before[option.modname] ? before[option.modname].instruction || '' : option.defaultinstruction || '',
                 howai: before[option.modname]?.mode === 'ai',
             })),
         }),
@@ -161,7 +189,9 @@ const pickEachChoices = async(tplState, sectionIndex, activityIndex, onChange) =
         if (save) {
             save.disabled = !ready;
         }
+        fitNotes(root);
     };
+    modal.getRoot().on(ModalEvents.shown, () => fitNotes(root));
     modal.getRoot().on(ModalEvents.bodyRendered, () => {
         root.addEventListener('change', refresh);
         root.addEventListener('input', refresh);
@@ -232,7 +262,9 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
             // How the teacher adds a File of mode "choice": what they did before, or their own file first.
             howai: row.spacechoice?.mode === 'ai' && row.spaceoptions.some((option) => option.mode === 'choice'
                 && option.modname === row.spacechoice.modname),
-            instruction: row.spacechoice?.instruction || '',
+            instruction: row.spacechoice
+                ? row.spacechoice.instruction || ''
+                : row.spaceoptions.find((option) => option.modname === chosen)?.defaultinstruction || '',
             hasfile: !!row.spacefile,
             filename: row.spacefile?.filename || '',
         }),
@@ -251,7 +283,7 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         root[0].querySelector(OWN_GROUP).hidden = uploads;
         root[0].querySelector(UPLOAD).hidden = !uploads;
         // What the admin asked to upload, above the button that uploads it (the instruction of a File of mode "choice"
-        // is the one of the AI, already shown under its name).
+        // is the one of the AI, written in the field).
         const asked = uploads && picked.dataset.mode === 'teacher';
         const instruction = asked ? String(picked.dataset.instruction || '').trim() : '';
         const note = root[0].querySelector(FILE_INSTRUCTION);
@@ -259,8 +291,9 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         note.hidden = instruction === '';
         // What the admin tells the teacher, and whether their instruction is required.
         const hint = String(picked?.dataset.hint || '').trim();
-        root[0].querySelector(HINT).textContent = hint;
-        root[0].querySelector(HINT).hidden = hint === '' || picked?.dataset.mode === 'teacher';
+        const box = root[0].querySelector(HINT);
+        box.querySelector(NOTE_TEXT).textContent = hint;
+        box.hidden = hint === '' || picked?.dataset.mode === 'teacher';
         const asks = !uploads && picked?.dataset.asks === '1';
         const label = root[0].querySelector(OWN_LABEL);
         label.textContent = asks ? label.dataset.required : label.dataset.optional;
@@ -269,6 +302,17 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         const save = root[0].querySelector('[data-action="save"]');
         if (save) {
             save.disabled = !picked || (uploads && !file) || (asks && own.value.trim() === '');
+        }
+        fitNotes(root[0]);
+    };
+    // The field starts with the admin's instruction of the activity picked, and follows the activity picked until the
+    // teacher writes in it: then it keeps their text. What the teacher saved before is theirs.
+    let edited = !!row.spacechoice;
+    const fillDefault = () => {
+        const picked = root[0].querySelector(`${OPTION}:checked`);
+        const option = row.spaceoptions.find((entry) => entry.modname === picked?.value);
+        if (!edited && option) {
+            root[0].querySelector(OWN).value = option.defaultinstruction || '';
         }
     };
     const showFile = () => {
@@ -282,9 +326,18 @@ export const pickSpaceChoice = async(tplState, sectionIndex, activityIndex, onCh
         file = {filename, draftitemid};
         showFile();
     });
+    // The notes are measured once they can be seen.
+    root.on(ModalEvents.shown, () => fitNotes(root[0]));
     root.on(ModalEvents.bodyRendered, () => {
-        root[0].querySelectorAll(`${OPTION}, ${HOW}`).forEach((radio) => radio.addEventListener('change', refresh));
-        root[0].querySelector(OWN).addEventListener('input', refresh);
+        root[0].querySelectorAll(HOW).forEach((radio) => radio.addEventListener('change', refresh));
+        root[0].querySelectorAll(OPTION).forEach((radio) => radio.addEventListener('change', () => {
+            fillDefault();
+            refresh();
+        }));
+        root[0].querySelector(OWN).addEventListener('input', () => {
+            edited = true;
+            refresh();
+        });
         root[0].querySelector(UPLOAD_BUTTON).addEventListener('click', upload);
         refresh();
     });
