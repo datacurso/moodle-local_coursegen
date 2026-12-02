@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120109
+
+### Changed
+- **The choices of the space window explain themselves in their help**  
+  The lines under each choice of «Who provides this content?» and «How does the teacher choose?» are gone; the help of each question lists every choice as a bullet with what it does.
+
 ## [2.0.16] - 2026120108
 
 ### Fixed
