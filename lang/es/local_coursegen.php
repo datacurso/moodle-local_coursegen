@@ -1398,6 +1398,7 @@ $string['template_no_courses'] = 'No se encontraron cursos';
 $string['template_select_course_first'] = 'Selecciona primero un curso';
 $string['courseai_template_space_eyebrow'] = 'Por subir';
 $string['courseai_template_space_eyebrow_choice'] = 'Por elegir';
+$string['courseai_template_space_eyebrow_configured'] = 'Configurada por el profesor';
 $string['courseai_template_space_gate_title'] = 'Falta completar un elemento para generar el curso';
 $string['courseai_template_space_gate_title_many'] = 'Faltan {$a->missing} de {$a->total} elementos por completar para generar el curso';
 $string['courseai_template_space_gate_upload'] = 'Subir el archivo';

@@ -1443,6 +1443,7 @@ $string['template_no_courses'] = 'No courses found';
 $string['template_select_course_first'] = 'Please select a course first';
 $string['courseai_template_space_eyebrow'] = 'To upload';
 $string['courseai_template_space_eyebrow_choice'] = 'To choose';
+$string['courseai_template_space_eyebrow_configured'] = 'Configured by the teacher';
 $string['courseai_template_space_gate_title'] = 'One item is left to complete before generating the course';
 $string['courseai_template_space_gate_title_many'] = '{$a->missing} of {$a->total} items are left to complete before generating the course';
 $string['courseai_template_space_gate_upload'] = 'Upload the file';

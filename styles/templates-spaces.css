@@ -5,9 +5,8 @@
     color: #9a4a00;
 }
 
+/* The badge of a space is a button with the size of every other .tpl-badge (the font and the border come from there). */
 .tpl-space-tag {
-    border: none;
-    font: inherit;
     cursor: pointer;
 }
 
