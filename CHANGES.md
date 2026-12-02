@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120119
+
+### Changed
+- **The help of the template instruction uses the plugin's own words**  
+  The help of «Instrucción de la plantilla» and «Instrucción general» speaks of an instruction and of the site's guidelines, the terms the plugin shows everywhere else.
+
 ## [2.0.16] - 2026120118
 
 ### Changed
