@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120137
+
+### Fixed
+- **A space saved for the professor shows its icon right away**  
+  In the editor of a template, the row of a space for the professor that had just been saved had no icon until the page was loaded again. It now shows the icon of the activity type when the space offers one, and the generic icon of activities when it offers several, also after editing it.
+
+### Changed
+- **The name of a space for the professor says which activity it is**  
+  The row said only «El profesor elige: H5P» whatever the activity. It now shows the name of the activity, followed by its type when the name does not already say it, for example «El profesor elige: Tarjetas de estudio H5P» or «El profesor elige: Tarea». The Type column still shows only the types.
+
 ## [2.0.16] - 2026120136
 
 ### Changed
