@@ -177,7 +177,10 @@ export const announceTemplate = async(summary) => {
 export const clampRunSummary = () => {
     document.querySelectorAll('#cgLog .cg-run-summary-text').forEach((text) => {
         if (text.dataset.markdown === '1') {
-            text.innerHTML = renderMarkdown(text.textContent || '');
+            // An instruction turned from HTML into text indents its bullets with a tab, which Markdown would read as
+            // code: the indent at the start of each line is dropped, so a bullet stays a bullet.
+            const source = (text.textContent || '').split('\n').map((line) => line.replace(/^[ \t]+/, '')).join('\n');
+            text.innerHTML = renderMarkdown(source);
             text.dataset.markdown = 'done';
         }
         clampDetail(text);

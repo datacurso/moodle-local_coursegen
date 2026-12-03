@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120133
+
+### Fixed
+- **A bulleted instruction in the summary of a template run no longer shows as a scrolling code box**: the indent its conversion to text leaves before each bullet is dropped before it is formatted.
+
 ## [2.0.16] - 2026120132
 
 ### Fixed
