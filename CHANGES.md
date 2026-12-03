@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120138
+
+### Fixed
+- **An activity created from a template keeps its grade to pass**  
+  The grade to pass of a template activity is kept in its grade item, which the settings sent to the service did not include, so every activity created from it had no grade to pass (for example, the quizzes of a template with 71 were created with 0). The settings now include the grade to pass of each grade item of the activity, under the name its form uses, and the activity is created with it.
+
 ## [2.0.16] - 2026120137
 
 ### Fixed
