@@ -44,7 +44,7 @@ const LONG_PX = 124;
  * @param {HTMLElement|null} detail
  */
 export const keepShort = (detail) => {
-    if (!detail || detail.classList.contains('cg-detail-clamped') || detail.scrollHeight <= LONG_PX) {
+    if (!detail || detail.dataset.cgToggle || detail.scrollHeight <= LONG_PX) {
         return;
     }
     delete detail.dataset.cgClamp;

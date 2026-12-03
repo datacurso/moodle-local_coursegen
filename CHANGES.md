@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120134
+
+### Fixed
+- **A long section of the thread gets one «Mostrar más»**, not one per update while it was being written.
+- **A numbered item of the written text keeps its number on the same line as its title.**
+
 ## [2.0.16] - 2026120133
 
 ### Fixed

@@ -107,6 +107,10 @@ const applyClampState = (el, toggle, expanded) => {
  * @returns {void}
  */
 const measureAndClamp = (el) => {
+    // A detail gets one toggle only, however many measures were asked for it while it was being written.
+    if (el.dataset.cgToggle) {
+        return;
+    }
     if (el.scrollHeight <= CLAMP_PX + 4) {
         // Short enough — make sure it is NOT clamped (callers may pre-apply the
         // clamp class before this measures, to avoid a full-height→clamped flash
@@ -115,6 +119,7 @@ const measureAndClamp = (el) => {
         return;
     }
     el.classList.add('cg-detail-clamped');
+    el.dataset.cgToggle = '1';
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'cg-log-toggle cg-detail-toggle';

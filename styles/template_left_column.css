@@ -475,3 +475,9 @@ body:has(#cgNoticeDock > *) .cg-log-spin {
 .cg-run-summary-text.cg-log-md ol {
   margin: 0.25em 0;
 }
+
+/* An item of a numbered list whose text is a paragraph (a list with blank lines between its items) keeps its number on
+   the same line as its first words. */
+.tpl-left-panel .cg-log-md ol > li > p:first-child {
+  display: inline;
+}
