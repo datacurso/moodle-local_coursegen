@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120140
+
+### Fixed
+- **A course from a template that stops because an activity could not be created keeps its failed session**  
+  Removing the course also erased its sessions, so the session that said why the creation stopped disappeared with it. The session is now let go of the course before it is removed, and stays failed with its reason.
+- **The checks of the plugin pass again**  
+  The upgrade step that creates the template tables for sites that came from the stable line is no longer written as a version step, the list of pictures of a template run is valid HTML, and the code and the tests follow the coding style and match what the plugin does now.
+
 ## [2.0.16] - 2026120139
 
 ### Fixed

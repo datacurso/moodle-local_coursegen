@@ -75,22 +75,34 @@ final class template_reference_marker_strings_test extends \advanced_testcase {
     }
 
     /**
+     * The strings this plugin ships for a language, read from its own language file.
+     *
+     * A site without the language pack falls back to English, so the file is read directly.
+     *
+     * @param string $lang Language code.
+     * @return array<string, string> Key => text.
+     */
+    private function shipped_strings(string $lang): array {
+        $string = [];
+        include(__DIR__ . '/../lang/' . $lang . '/local_coursegen.php');
+        return $string;
+    }
+
+    /**
      * The reference marker is told as a style reference the AI draws a new image from, never as a file the teacher brings.
      */
     public function test_the_reference_marker_is_a_style_reference(): void {
-        $manager = get_string_manager();
         $expected = [
             'en' => ['label' => 'Style reference image', 'help' => 'new image', 'not' => 'bring their own file'],
             'es' => ['label' => 'Imagen de referencia de estilo', 'help' => 'imagen nueva', 'not' => 'aportar su propio archivo'],
         ];
 
         foreach ($expected as $lang => $words) {
-            $label = $manager->get_string('template_reference_marker', 'local_coursegen', null, $lang);
-            $help = $manager->get_string('template_reference_marker_help', 'local_coursegen', null, $lang);
+            $strings = $this->shipped_strings($lang);
 
-            $this->assertSame($words['label'], $label);
-            $this->assertStringContainsString($words['help'], $help);
-            $this->assertStringNotContainsString($words['not'], $help);
+            $this->assertSame($words['label'], $strings['template_reference_marker']);
+            $this->assertStringContainsString($words['help'], $strings['template_reference_marker_help']);
+            $this->assertStringNotContainsString($words['not'], $strings['template_reference_marker_help']);
         }
     }
 

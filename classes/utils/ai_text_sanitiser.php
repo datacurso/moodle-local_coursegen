@@ -178,7 +178,7 @@ final class ai_text_sanitiser {
      * or with another value is still removed, and everything else a link carries is cleaned as before.
      *
      * @param string $text The text before the cleaning.
-     * @param array<string,string> $classes Marker attribute => the unique class that stands for it.
+     * @param array $classes Marker attribute => the unique class that stands for it.
      * @return string The text with the markers of each link written as those classes.
      */
     private static function carry_link_markers(string $text, array $classes): string {
@@ -209,7 +209,7 @@ final class ai_text_sanitiser {
      * Write the markers back on each link that carried them through the cleaning as classes.
      *
      * @param string $text The cleaned text.
-     * @param array<string,string> $classes Marker attribute => the unique class that stood for it.
+     * @param array $classes Marker attribute => the unique class that stood for it.
      * @return string The text with each marker (value "1") back on its links and the classes removed again.
      */
     private static function restore_link_markers(string $text, array $classes): string {

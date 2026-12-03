@@ -55,6 +55,11 @@ final class template_activities_guard {
         if ($courseid > 0) {
             debugging('local_coursegen: course ' . $courseid . ' removed, some activities could not be created: '
                 . json_encode($activityerrors, JSON_UNESCAPED_UNICODE), DEBUG_NORMAL);
+            // Removing a course erases the sessions of that course; this one is let go of it first, so it stays
+            // failed with the reason the professor sees instead of disappearing with the course.
+            $failed = new course_session((int) $session->get('id'));
+            $failed->set('courseid', null);
+            $failed->update();
             delete_course($courseid, false);
         }
         throw new \moodle_exception('template_activities_not_created', 'local_coursegen', '', self::details($activityerrors));
