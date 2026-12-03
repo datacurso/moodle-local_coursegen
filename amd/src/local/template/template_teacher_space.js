@@ -31,6 +31,8 @@ import {closeInstanceMenu} from 'local_coursegen/local/template/template_instanc
 import {fetchSupportedItems} from 'local_coursegen/local/template/template_space_chooser';
 import {pickSpace} from 'local_coursegen/local/template/template_space_picker';
 import {parseStoredOptions, storedOptions} from 'local_coursegen/local/template/template_space_picker_form';
+import {spaceLabel} from 'local_coursegen/local/template/template_space_label';
+import {iconUrlOf} from 'local_coursegen/local/template/template_space_row_context';
 import Selectors from 'local_coursegen/local/template/selectors';
 import {COMPONENT, STRING, TAG} from 'local_coursegen/local/template/constants';
 
@@ -57,11 +59,12 @@ export const setTeacherSpaceContext = (state) => {
  *
  * @param {HTMLElement} root The modal.
  * @param {Object[]} items The chooser items.
- * @returns {Object} {options: [{modname, instruction}], titles: string[], required: boolean}
+ * @returns {Object} {options: [{modname, instruction}], titles: string[], icons: string[], required: boolean}
  */
 const readModal = (root, items) => {
     const options = [];
     const titles = [];
+    const icons = [];
     root.querySelectorAll(OPTION).forEach((option) => {
         if (!option.querySelector(CHECK).checked) {
             return;
@@ -69,9 +72,10 @@ const readModal = (root, items) => {
         const modname = option.dataset.modname;
         options.push({modname, instruction: option.querySelector(INSTRUCTION).value.trim()});
         titles.push(items.find((item) => item.name === modname)?.title || modname);
+        icons.push(items.find((item) => item.name === modname)?.icon || '');
     });
     const required = root.querySelector(`${REQUIRED}:checked`)?.value === '1';
-    return {options, titles, required};
+    return {options, titles, icons, required};
 };
 
 /**
@@ -151,25 +155,61 @@ export const openNewTeacherSpace = async(state, tbody, beforeEl, markDirty, inse
     setTeacherSpaceContext(state);
     await openModal([], true, async(read) => {
         await insertSpaceRow(tbody, beforeEl, {
-            name: await spaceName(read.titles),
+            name: await spaceName(read),
             modname: read.options[0].modname,
             icon: '',
             required: read.required,
             instruction: '',
             options: read.options,
             titles: read.titles,
+            icons: read.icons,
         });
         markDirty();
     });
 };
 
 /**
- * The name a space row shows: what the teacher can add there.
+ * The name a space row shows: what the teacher can add there, each activity by its own name.
  *
- * @param {string[]} titles
+ * @param {Object} read {options, titles}; each option may carry the name the admin gave it.
  * @returns {Promise<string>}
  */
-const spaceName = (titles) => getString('template_teacher_space_name', COMPONENT, titles.join(', '));
+export const spaceName = (read) => getString(
+    'template_teacher_space_name',
+    COMPONENT,
+    spaceLabel(read.options.map((option, index) => ({name: option.name, title: read.titles[index]})))
+);
+
+/**
+ * Paint the icon of a space row after an edit: the type's icon when one type is left, the generic one for several.
+ *
+ * @param {HTMLElement} row The space row.
+ * @param {Object} result What the modal saved: {options, icons}.
+ * @returns {Promise<void>}
+ */
+const paintSpaceIcon = async(row, result) => {
+    const cell = row.querySelector('.tpl-instance-name-cell');
+    if (!cell) {
+        return;
+    }
+    cell.querySelectorAll('.tpl-space-row-icon, img.activityicon').forEach((icon) => icon.remove());
+    let icon;
+    if (result.options.length > 1) {
+        icon = document.createElement('span');
+        icon.className = 'mr-2 tpl-space-row-icon';
+        icon.innerHTML = await Templates.renderPix('i/activities', 'core');
+    } else {
+        const url = iconUrlOf('', result.icons?.[0]);
+        if (!url) {
+            return;
+        }
+        icon = document.createElement('img');
+        icon.src = url;
+        icon.className = 'icon activityicon mr-2';
+        icon.alt = '';
+    }
+    cell.insertBefore(icon, cell.firstChild);
+};
 
 /**
  * Edit an existing space with several activities, in the modal of "Add space for an activity" with what it saved.
@@ -200,6 +240,11 @@ export const editTeacherSpace = async(row, markDirty, onSingle) => {
     if (name) {
         name.textContent = result.titles.join(', ');
     }
+    const display = row.querySelector('.tpl-instance-name-display');
+    if (display) {
+        display.textContent = await spaceName(result);
+    }
+    await paintSpaceIcon(row, result);
     const badge = row.querySelector(Selectors.regions.spaceBadge);
     if (badge) {
         const requirement = await getString(result.required ? STRING.SPACE_REQUIRED : STRING.SPACE_OPTIONAL, COMPONENT);

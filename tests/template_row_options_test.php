@@ -284,4 +284,62 @@ final class template_row_options_test extends \advanced_testcase {
         $this->assertSame(template_row_options::module_type_name('resource'), $context['typelabel']);
         $this->assertFalse($context['ismulti']);
     }
+
+    /**
+     * Each case of the label a space row shows for one option: its own name, with the type title when it lacks it.
+     *
+     * @return array
+     */
+    public static function option_label_provider(): array {
+        return [
+            'named option without the type' => ['Tarjetas de estudio: {name}', 'H5P', 'Tarjetas de estudio H5P'],
+            'user case' => ['Deslizador de imágenes: {name}', 'H5P', 'Deslizador de imágenes H5P'],
+            'name equal to the type' => ['Tarea: {name}', 'Tarea', 'Tarea'],
+            'name containing the type, any case' => ['Mi tarea semanal {N}', 'Tarea', 'Mi tarea semanal'],
+            'option without a name' => ['', 'H5P', 'H5P'],
+            'only markers' => ['{name}', 'H5P', 'H5P'],
+            'markers and a colon' => [' : {#} ', 'Book', 'Book'],
+            'plain name' => ['Glosario del tema', 'Glossary', 'Glosario del tema Glossary'],
+        ];
+    }
+
+    /**
+     * @dataProvider option_label_provider
+     * @param string $name
+     * @param string $title
+     * @param string $expected
+     */
+    public function test_space_option_label(string $name, string $title, string $expected): void {
+        $this->assertSame($expected, template_row_options::space_option_label($name, $title));
+    }
+
+    /**
+     * Several options are joined with a comma.
+     */
+    public function test_space_label_joins_every_option(): void {
+        $this->assertSame(
+            'Tarjetas de estudio H5P, Tarea',
+            template_row_options::space_label([
+                ['name' => 'Tarjetas de estudio: {name}', 'title' => 'H5P'],
+                ['name' => 'Tarea: {name}', 'title' => 'Tarea'],
+            ])
+        );
+    }
+
+    /**
+     * The row of a saved space shows the name of its option in the wrapper, and the Type column only the title.
+     */
+    public function test_space_row_shows_the_option_name_and_keeps_the_type_column(): void {
+        $this->resetAfterTest();
+        $title = template_row_options::module_type_name('h5pactivity');
+        $context = template_row_options::space_row_context(
+            $this->space_with('h5pactivity', [['modname' => 'h5pactivity', 'name' => 'Deslizador de imágenes: {name}']])
+        );
+
+        $this->assertSame($title, $context['typelabel']);
+        $this->assertSame(
+            get_string('template_teacher_space_name', 'local_coursegen', 'Deslizador de imágenes ' . $title),
+            $context['name']
+        );
+    }
 }
