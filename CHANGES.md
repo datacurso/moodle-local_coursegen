@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120135
+
+### Changed
+- **The summary of a template run lists the professor's instruction right after the pictures**, and the system or general instruction last.
+
 ## [2.0.16] - 2026120134
 
 ### Fixed

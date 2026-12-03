@@ -60,6 +60,8 @@
                 <dd>{{#syllabusknown}}{{#syllabus}}{{.}}{{/syllabus}}{{^syllabus}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_nosyllabus, local_coursegen {{/str}}</span>{{/syllabus}}{{/syllabusknown}}{{^syllabusknown}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_notrecorded, local_coursegen {{/str}}</span>{{/syllabusknown}}</dd>
                 <dt>{{#str}} courseai_template_summary_images, local_coursegen {{/str}}</dt>
                 <dd data-region="run-summary-images">{{#images}}{{#str}} courseai_template_summary_images_on, local_coursegen {{/str}}{{/images}}{{^images}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_images_off, local_coursegen {{/str}}</span>{{/images}}</dd>
+                <dt>{{#str}} courseai_template_summary_teacher, local_coursegen {{/str}}</dt>
+                <dd><div class="cg-run-summary-text cg-log-md"{{#teacherinstruction}} data-markdown="1"{{/teacherinstruction}}>{{#teacherknown}}{{#teacherinstruction}}{{.}}{{/teacherinstruction}}{{^teacherinstruction}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/teacherinstruction}}{{/teacherknown}}{{^teacherknown}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_notrecorded, local_coursegen {{/str}}</span>{{/teacherknown}}</div></dd>
                 {{! A template follows either a system instruction or its own general one, never both: only the one used shows. }}
                 {{#systemtext}}
                 <dt>{{#str}} courseai_template_summary_system, local_coursegen {{/str}}</dt>
@@ -69,8 +71,6 @@
                 <dt>{{#str}} courseai_template_summary_instruction, local_coursegen {{/str}}</dt>
                 <dd><div class="cg-run-summary-text cg-log-md" data-markdown="1">{{generalinstruction}}</div></dd>
                 {{/generalinstruction}}
-                <dt>{{#str}} courseai_template_summary_teacher, local_coursegen {{/str}}</dt>
-                <dd><div class="cg-run-summary-text cg-log-md"{{#teacherinstruction}} data-markdown="1"{{/teacherinstruction}}>{{#teacherknown}}{{#teacherinstruction}}{{.}}{{/teacherinstruction}}{{^teacherinstruction}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_noinstruction, local_coursegen {{/str}}</span>{{/teacherinstruction}}{{/teacherknown}}{{^teacherknown}}<span class="cg-run-summary-none">{{#str}} courseai_template_summary_notrecorded, local_coursegen {{/str}}</span>{{/teacherknown}}</div></dd>
             </dl>
         </div>
     </div>
