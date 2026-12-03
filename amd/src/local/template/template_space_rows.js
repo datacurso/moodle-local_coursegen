@@ -39,7 +39,7 @@ import {storedOptions} from 'local_coursegen/local/template/template_space_picke
 import {closeInstanceMenu} from 'local_coursegen/local/template/template_instance_menu';
 import {get_string as getString} from 'core/str';
 import {prefetchStrings} from 'core/prefetch';
-import {editTeacherSpace} from 'local_coursegen/local/template/template_teacher_space';
+import {editTeacherSpace, spaceName} from 'local_coursegen/local/template/template_teacher_space';
 import Selectors from 'local_coursegen/local/template/selectors';
 import {CLASS, COMPONENT, EVENT, NEW_ROW_PREFIX, REQUIRED_VALUE, STRING, TAG} from 'local_coursegen/local/template/constants';
 
@@ -239,7 +239,7 @@ const addSpaceAt = async(item, state, markDirty) => {
     }
     if (result.kind === 'several') {
         await insertSpaceRow(tbody, beforeEl, {
-            name: await getString('template_teacher_space_name', COMPONENT, result.titles.join(', ')),
+            name: await spaceName(result),
             modname: result.options[0].modname,
             icon: '',
             required: result.required,
@@ -247,6 +247,7 @@ const addSpaceAt = async(item, state, markDirty) => {
             options: result.options,
             selection: result.selection,
             titles: result.titles,
+            icons: result.icons,
         });
         markDirty();
         return;
@@ -333,7 +334,7 @@ const editUploadSpace = async(row, markDirty, instruction) => {
     const tbody = row.closest(TAG.TABLE_BODY);
     if (result.kind === 'several') {
         await insertSpaceRow(tbody, row, {
-            name: await getString('template_teacher_space_name', COMPONENT, result.titles.join(', ')),
+            name: await spaceName(result),
             modname: result.options[0].modname,
             icon: '',
             required: result.required,
@@ -341,6 +342,7 @@ const editUploadSpace = async(row, markDirty, instruction) => {
             options: result.options,
             selection: result.selection,
             titles: result.titles,
+            icons: result.icons,
         });
         markDirty();
     } else {
@@ -383,7 +385,7 @@ const editGeneratedRow = async(row, markDirty) => {
         const tbody = row.closest(TAG.TABLE_BODY);
         if (result.kind === 'several') {
             await insertSpaceRow(tbody, row, {
-                name: await getString('template_teacher_space_name', COMPONENT, result.titles.join(', ')),
+                name: await spaceName(result),
                 modname: result.options[0].modname,
                 icon: '',
                 required: result.required,
@@ -391,6 +393,7 @@ const editGeneratedRow = async(row, markDirty) => {
                 options: result.options,
                 selection: result.selection,
                 titles: result.titles,
+                icons: result.icons,
             });
             markDirty();
         } else {

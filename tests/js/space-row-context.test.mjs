@@ -39,3 +39,24 @@ test('the icon of a picked type becomes the same image url an activity of the AI
 
     assert.equal(context.iconurl, 'https://example.com/file.svg');
 });
+
+const icon = (file) => `<img src="https://example.com/${file}.svg" class="icon activityicon" alt="">`;
+
+test('one chosen type shows the icon of that type', () => {
+    const context = spaceRowContext({
+        ...base, options: [{modname: 'h5pactivity'}], titles: ['H5P'], icons: [icon('h5p')],
+    }, 'new-5', 'Space · Required', '[]');
+
+    assert.equal(context.iconurl, 'https://example.com/h5p.svg');
+    assert.equal(context.ismulti, false);
+});
+
+test('several chosen types show the generic icon, not the first type icon', () => {
+    const context = spaceRowContext({
+        ...base, options: [{modname: 'h5pactivity'}, {modname: 'book'}], titles: ['H5P', 'Book'],
+        icons: [icon('h5p'), icon('book')],
+    }, 'new-6', 'Space · Required', '[]');
+
+    assert.equal(context.ismulti, true);
+    assert.equal(context.iconurl, '');
+});

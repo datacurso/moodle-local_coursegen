@@ -23,10 +23,20 @@
  */
 
 /**
+ * The URL of an icon: the one given, or the src of its markup.
+ *
+ * @param {string|undefined} url
+ * @param {string|undefined} markup
+ * @returns {string}
+ */
+export const iconUrlOf = (url, markup) => url || (/src="([^"]+)"/.exec(markup || '') || [])[1] || '';
+
+/**
  * The render context of a space row.
  *
- * @param {Object} space {modname, name, icon, iconurl, required, instruction, options, titles}; titles are the type titles of a
- *     space with several activities, which the Type column lists instead of repeating the name.
+ * @param {Object} space {modname, name, icon, iconurl, required, instruction, options, titles, icons}; titles are the type
+ *     titles of a space with options, which the Type column lists instead of repeating the name; icons are the icon markup
+ *     of each of those types, in the same order.
  * @param {string} spaceid The client-only id of the row.
  * @param {string} badge The badge text.
  * @param {string} optionsJson The stored options of the space, or an empty string for a plain space.
@@ -37,7 +47,7 @@ export const spaceRowContext = (space, spaceid, badge, optionsJson) => ({
     name: space.name,
     typelabel: space.titles ? space.titles.join(', ') : space.name,
     modname: space.modname,
-    iconurl: space.iconurl || (/src="([^"]+)"/.exec(space.icon || '') || [])[1] || '',
+    iconurl: iconUrlOf(space.iconurl, space.options && space.options.length === 1 && space.icons ? space.icons[0] : space.icon),
     requiredvalue: space.required ? 1 : 0,
     badge,
     instruction: space.instruction,
