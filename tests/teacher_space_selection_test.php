@@ -89,10 +89,16 @@ final class teacher_space_selection_test extends \advanced_testcase {
         $chosen = teacher_space_choices::validated($templateid, [['uid' => $uid, 'modname' => 'forum']]);
         $this->assertSame([$uid], array_keys($chosen));
 
-        $this->assert_refused('courseai_template_choice_space_invalid', $templateid,
-            [['uid' => $uid, 'modname' => 'forum'], ['uid' => $uid, 'modname' => 'quiz', 'instruction' => 'Topic']]);
-        $this->assert_refused('courseai_template_choice_space_instruction_error', $templateid,
-            [['uid' => $uid, 'modname' => 'quiz', 'instruction' => ' ']]);
+        $this->assert_refused(
+            'courseai_template_choice_space_invalid',
+            $templateid,
+            [['uid' => $uid, 'modname' => 'forum'], ['uid' => $uid, 'modname' => 'quiz', 'instruction' => 'Topic']]
+        );
+        $this->assert_refused(
+            'courseai_template_choice_space_instruction_error',
+            $templateid,
+            [['uid' => $uid, 'modname' => 'quiz', 'instruction' => ' ']]
+        );
         $this->assert_refused('courseai_template_choice_space_missing_error', $templateid, []);
     }
 
@@ -121,10 +127,16 @@ final class teacher_space_selection_test extends \advanced_testcase {
         $this->assertSame('teacher', $chosen[$uid . '_resource']['mode']);
         $this->assertSame('ai', $chosen[$uid . '_page']['mode']);
 
-        $this->assert_refused('courseai_template_choice_space_required_error', $templateid,
-            [['uid' => $uid, 'modname' => 'label']]);
-        $this->assert_refused('courseai_template_choice_space_instruction_error', $templateid,
-            [['uid' => $uid, 'modname' => 'h5pactivity', 'instruction' => '']]);
+        $this->assert_refused(
+            'courseai_template_choice_space_required_error',
+            $templateid,
+            [['uid' => $uid, 'modname' => 'label']]
+        );
+        $this->assert_refused(
+            'courseai_template_choice_space_instruction_error',
+            $templateid,
+            [['uid' => $uid, 'modname' => 'h5pactivity', 'instruction' => '']]
+        );
         $this->assert_refused('courseai_template_choice_space_invalid', $templateid, [
             ['uid' => $uid, 'modname' => 'h5pactivity', 'instruction' => 'A crossword'],
             ['uid' => $uid, 'modname' => 'label', 'mode' => 'teacher'],

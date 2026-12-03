@@ -100,7 +100,7 @@ final class template_editor_hooks_test extends \advanced_testcase {
     }
 
     /**
-     * A new space row prints the icon markup it is given and carries its hooks.
+     * A new space row prints the icon of its type and carries its hooks.
      */
     public function test_a_space_row_prints_the_icon_and_carries_its_hooks(): void {
         global $OUTPUT;
@@ -111,7 +111,7 @@ final class template_editor_hooks_test extends \advanced_testcase {
             'name' => 'File',
             'typelabel' => 'File',
             'modname' => 'resource',
-            'icon' => '<img src="x.svg" class="icon activityicon" alt="">',
+            'iconurl' => 'x.svg',
             'requiredvalue' => 1,
             'badge' => 'Space',
             'instruction' => '',
@@ -119,7 +119,7 @@ final class template_editor_hooks_test extends \advanced_testcase {
         ];
         $html = $OUTPUT->render_from_template('local_coursegen/template_space_row', $context);
 
-        $this->assertStringContainsString('<img src="x.svg" class="icon activityicon" alt="">', $html);
+        $this->assertStringContainsString('<img src="x.svg" class="icon activityicon mr-2" alt="">', $html);
         $this->assertStringContainsString('data-region="local_coursegen/template/space-row"', $html);
         $this->assertStringContainsString('data-action="local_coursegen/template/space-edit"', $html);
         $this->assertStringContainsString('data-action="local_coursegen/template/space-remove"', $html);

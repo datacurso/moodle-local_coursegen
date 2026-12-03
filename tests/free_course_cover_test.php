@@ -56,7 +56,13 @@ final class free_course_cover_test extends \advanced_testcase {
      */
     private function cover_files(int $courseid): array {
         $files = get_file_storage()->get_area_files(
-            \context_course::instance($courseid)->id, 'course', 'overviewfiles', 0, 'filename', false);
+            \context_course::instance($courseid)->id,
+            'course',
+            'overviewfiles',
+            0,
+            'filename',
+            false
+        );
         return array_values(array_map(static fn(\stored_file $file): string => $file->get_filename(), $files));
     }
 

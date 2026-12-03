@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120303
+
+### Changed
+- **Build 2026120140 of the Moodle line comes to Workplace**  
+  A course from a template that stops because an activity could not be created keeps its failed session with the reason, and the checks of the plugin pass again.
+
 ## [2.0.16-wp] - 2026120302
 
 ### Changed

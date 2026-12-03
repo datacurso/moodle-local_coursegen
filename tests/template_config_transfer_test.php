@@ -258,8 +258,10 @@ final class template_config_transfer_test extends \advanced_testcase {
         $stored = $DB->get_field('local_coursegen_tpl_space', 'options', ['templateid' => $templateid]);
         $options = teacher_space_options::decode($stored);
         $this->assertSame('each', teacher_space_options::selection_of($stored));
-        $this->assertSame(['resource' => 'choice', 'h5pactivity' => 'teacher_ai', 'label' => 'ai'],
-            array_column($options, 'mode', 'modname'));
+        $this->assertSame(
+            ['resource' => 'choice', 'h5pactivity' => 'teacher_ai', 'label' => 'ai'],
+            array_column($options, 'mode', 'modname')
+        );
         $this->assertSame([false, true, false], array_column($options, 'required'));
         $this->assertSame(['optional', 'required', 'optional'], array_column($options, 'teacherinstruction'));
         $this->assertSame(['Upload the goals', 'Say the topic', ''], array_column($options, 'teacherhint'));

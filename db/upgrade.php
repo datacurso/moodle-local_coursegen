@@ -519,7 +519,9 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026102000, 'local', 'coursegen');
     }
 
-    if ($oldversion < 2026111713) {
+    // Not a version step, so it is not written as one: it has no savepoint and runs before the steps it guards.
+    $missingtemplatetables = $oldversion < 2026111713;
+    if ($missingtemplatetables) {
         // A site that came from the MOODLE_405_STABLE line never had the template tables, and the steps that create
         // them are numbered below the versions that line installed, so it skipped them. Every step from here on that
         // alters those tables would fail with a missing table, so the missing ones are created first, as install.xml
