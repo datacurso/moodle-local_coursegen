@@ -41,7 +41,7 @@
         "current": "https://example.org/pluginfile.php/1/local_coursegen/generatedfiles/0/t/a.png"
     }
 }}
-<li class="tpl-image-row{{#done}} is-done{{/done}}{{#working}} is-working{{/working}}{{#failed}} is-failed{{/failed}}{{#waiting}} is-waiting{{/waiting}}"
+<div role="listitem" class="tpl-image-row{{#done}} is-done{{/done}}{{#working}} is-working{{/working}}{{#failed}} is-failed{{/failed}}{{#waiting}} is-waiting{{/waiting}}"
     data-region="tpl-image-row" data-key="{{key}}">
     <button type="button" class="tpl-image-thumbs" data-action="local_coursegen/template/open-image" data-key="{{key}}"
             aria-label="{{#str}}courseai_images_open_detail, local_coursegen, {{name}}{{/str}}">
@@ -68,4 +68,4 @@
             {{#current}}<a href="{{current}}" target="_blank" rel="noopener">{{#str}}courseai_images_view_new, local_coursegen{{/str}}</a>{{/current}}
         </div>
     </div>
-</li>
+</div>

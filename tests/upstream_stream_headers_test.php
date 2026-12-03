@@ -30,6 +30,18 @@ use local_coursegen\local\streaming\upstream_stream_client;
  */
 final class upstream_stream_headers_test extends \advanced_testcase {
     /**
+     * Skip the test when the Datacurso AI provider, which builds the plugin headers, is not installed.
+     *
+     * The CI pipeline does not install declared dependencies.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        if (!class_exists(\aiprovider_datacurso\httpclient\plugin_identity::class)) {
+            $this->markTestSkipped('aiprovider_datacurso is not installed.');
+        }
+    }
+
+    /**
      * The request asks for an event stream and carries the license.
      */
     public function test_the_request_asks_for_events_with_the_license(): void {

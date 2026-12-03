@@ -174,17 +174,17 @@ final class mycourses_header_hook_test extends \advanced_testcase {
     }
 
     /**
-     * Empty state: the button goes first in the action bar, wrapped like core's singlebutton.
+     * Empty state: the button goes right after "Create course" in the action bar, wrapped like core's singlebutton.
      */
     public function test_inject_wraps_button_in_singlebutton_inside_zero_state_action_bar(): void {
         $html = $this->zero_state_fixture();
 
         $result = mycourses_header_hook::inject_button_into_buffer($html, self::FRAGMENT);
 
-        $actionbaropen = '<div id="action_bar" class="d-flex gap-2 justify-content-center">';
+        $createcourse = '<button type="submit" class="btn btn-primary">Create course</button></form></div>';
         $expected = str_replace(
-            $actionbaropen,
-            $actionbaropen . '<div class="singlebutton">' . self::FRAGMENT . '</div>',
+            $createcourse,
+            $createcourse . '<div class="singlebutton">' . self::FRAGMENT . '</div>',
             $html
         );
         $this->assertSame($expected, $result);

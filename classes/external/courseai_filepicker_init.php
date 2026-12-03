@@ -53,8 +53,12 @@ class courseai_filepicker_init extends external_api {
      */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
-            'anytype' => new external_value(PARAM_BOOL,
-                'For the file a teacher brings to a space of a template: any type, up to the site limit', VALUE_DEFAULT, false),
+            'anytype' => new external_value(
+                PARAM_BOOL,
+                'For the file a teacher brings to a space of a template: any type, up to the site limit',
+                VALUE_DEFAULT,
+                false
+            ),
         ]);
     }
 

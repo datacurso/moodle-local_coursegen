@@ -304,6 +304,8 @@ final class template_row_options_test extends \advanced_testcase {
     }
 
     /**
+     * The label of a space option is its name without the counter, or the title when nothing else is left.
+     *
      * @dataProvider option_label_provider
      * @param string $name
      * @param string $title
