@@ -29,8 +29,9 @@
 
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
-import Selectors from './selectors';
-import {isSpaceFilled} from './state';
+import Selectors from 'local_coursegen/local/courseai/template/selectors';
+import {isSpaceFilled} from 'local_coursegen/local/courseai/template/state';
+import {reapplyRowStatuses} from 'local_coursegen/local/courseai/template/row_status';
 
 /**
  * Resolve a human-readable label per distinct modname present in the state
@@ -138,6 +139,7 @@ const buildActivityContext = (activity, state, sectionindex, index) => ({
         : activity.iconhtml,
     spacemissing: !!activity.isspace && !!activity.spacerequired && !isSpaceFilled(activity),
     hasspacefile: isSpaceFilled(activity),
+    isconfiguredchoice: activity.spacekind === 'choice' && isSpaceFilled(activity),
     spacefilename: spaceLabel(activity),
 });
 
@@ -180,6 +182,8 @@ export const renderStructure = async(container, state) => {
     const context = buildContext(state);
     const {html, js} = await Templates.renderForPromise('local_coursegen/template_structure', context);
     Templates.replaceNodeContents(container, html, js);
+    // The new rows carry no class: the run's rows get back their waiting, writing or done state.
+    reapplyRowStatuses();
 };
 
 /**

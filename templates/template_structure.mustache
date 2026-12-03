@@ -62,7 +62,9 @@
           (required and still without its file or activity), hasspacefile bool (the
           space has its file or activity), spacefilename string (the name of the file,
           or the activity the teacher added), ischoicespace bool (a place where the
-          teacher adds one of the activities the admin allowed)
+          teacher adds one of the activities the admin allowed), isconfiguredchoice bool
+          (a choice space the teacher already configured: ischoicespace and hasspacefile;
+          shown as a type-only summary with the full text in the card title)
 
     Example context (json):
     {
@@ -134,6 +136,7 @@
                 the administrator asked for is its description, and the upload is one of the buttons of the row. }}
             {{! The whole card is the button that opens the file picker; only "remove" inside it does something else. }}
             <div class="activity-item focus-control cg-space-row{{#hasspacefile}} cg-space-row--done{{/hasspacefile}}{{#spacemissing}} cg-space-row--empty{{/spacemissing}}"
+                 {{#isconfiguredchoice}}title="{{spaceinstruction}} {{spacefilename}}"{{/isconfiguredchoice}}
                  data-region="local_coursegen/template/space-card" role="button" tabindex="0"
                  data-action="local_coursegen/template/{{#ischoicespace}}pick-space-choice{{/ischoicespace}}{{^ischoicespace}}pick-space-file{{/ischoicespace}}"
                  data-label-busy="{{#str}}courseai_template_space_uploading, local_coursegen{{/str}}"
@@ -147,23 +150,32 @@
                   <div class="activitytitle modtype_{{modname}} position-relative align-self-start">
                     <div class="activityname"><span class="instancename">{{name}}</span>
                       <span class="badge badge-light border cg-tpl-instance-badge cg-space-badge">
+                        {{#isconfiguredchoice}}{{#str}}courseai_template_space_eyebrow_configured, local_coursegen{{/str}}{{/isconfiguredchoice}}
+                        {{^isconfiguredchoice}}
                         {{#ischoicespace}}{{#str}}courseai_template_space_eyebrow_choice, local_coursegen{{/str}}{{/ischoicespace}}{{^ischoicespace}}{{#str}}courseai_template_space_eyebrow, local_coursegen{{/str}}{{/ischoicespace}} ·
                         {{#spacerequired}}{{#str}}courseai_template_space_required, local_coursegen{{/str}}{{/spacerequired}}{{^spacerequired}}{{#str}}courseai_template_space_optional, local_coursegen{{/str}}{{/spacerequired}}
+                        {{/isconfiguredchoice}}
                       </span>
                     </div>
                   </div>
+                  {{! A configured choice shows only its type; the full text lives in the title of the card. }}
+                  {{#isconfiguredchoice}}
+                  <p class="cg-activity-desc mb-0">{{typelabel}}</p>
+                  {{/isconfiguredchoice}}
+                  {{^isconfiguredchoice}}
                   {{#hasspaceinstruction}}
                   <p class="cg-activity-desc mb-0">{{spaceinstruction}}</p>
                   {{/hasspaceinstruction}}
                   {{^hasspaceinstruction}}
                   <p class="cg-activity-desc mb-0">{{#str}}courseai_template_space_hint, local_coursegen{{/str}}</p>
                   {{/hasspaceinstruction}}
+                  {{/isconfiguredchoice}}
                   {{#spacemissing}}
                   <p class="cg-activity-desc cg-space-missing mb-0">{{#ischoicespace}}{{#str}}courseai_template_choice_space_missing, local_coursegen{{/str}}{{/ischoicespace}}{{^ischoicespace}}{{#str}}courseai_template_space_missing, local_coursegen{{/str}}{{/ischoicespace}}</p>
                   {{/spacemissing}}
-                  {{#hasspacefile}}
-                  <p class="cg-activity-desc cg-space-file mb-0">{{^ischoicespace}}{{#pix}} e/insert_file, core {{/pix}}{{/ischoicespace}}{{spacefilename}}</p>
-                  {{/hasspacefile}}
+                  {{#hasspacefile}}{{^ischoicespace}}
+                  <p class="cg-activity-desc cg-space-file mb-0">{{#pix}} e/insert_file, core {{/pix}}{{spacefilename}}</p>
+                  {{/ischoicespace}}{{/hasspacefile}}
                 </div>
                 <div class="activity-actions cg-item-actions align-self-start ms-sm-2">
                   <span class="dp-action-btn cg-space-action">

@@ -220,7 +220,8 @@ class system_instruction_service {
     /**
      * The active guidelines as the creation page lists them, ordered by name.
      *
-     * @return array[] Items with id ('si_<id>'), name, category and description.
+     * @return array[] Items with id ('si_<id>'), name, category, description (as stored) and
+     *                 descriptionhtml (the same content cleaned, ready to show).
      */
     public static function page_items(): array {
         $items = [];
@@ -232,9 +233,24 @@ class system_instruction_service {
                 // The table has no category field, so every guideline is listed under the default.
                 'category' => 'General',
                 'description' => $record->get('content') ?? '',
+                'descriptionhtml' => self::content_as_html((string) ($record->get('content') ?? '')),
             ];
         }
         return $items;
+    }
+
+    /**
+     * Guideline content as clean HTML for display.
+     *
+     * The editor stores HTML, but older guidelines were saved as plain text, whose line breaks
+     * would be lost if shown as HTML.
+     *
+     * @param string $content Content as stored.
+     * @return string
+     */
+    private static function content_as_html(string $content): string {
+        $format = $content === strip_tags($content) ? FORMAT_PLAIN : FORMAT_HTML;
+        return format_text($content, $format, ['context' => \context_system::instance()]);
     }
 
     /**

@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120136
+
+### Changed
+- **A space for the professor looks like the other rows of the template**  
+  In the editor of a template, the row of a space where the professor chooses the activity looked different from the rows of the activities the AI creates: its icon was smaller, its badge larger, its Type column repeated the name, and it had no selection box. It now has the same icon, badge size, name cell and selection box, and the Type column shows only the activity types. The text of the badge does not change.
+- **A space the teacher already configured says so, and shows only its type**  
+  On the page that creates a course from a template, a space where the teacher chose an activity showed the badge «Por elegir» and two long paragraphs with the instructions. It now shows the badge «Configurada por el profesor» and the type of the activity under its name, like the other cards, and the full text stays in the tooltip of the card.
+
+### Fixed
+- **Every generated activity shows as done in the preview once the course is generated**  
+  On the page that creates a course from a template, the activity cards of the preview lost their progress state whenever the preview was drawn again, so after the generation only a few of them, or none, showed the done mark. The state of each card is now kept and restored after every redraw, and the review step marks all the generated activities as done.
+- **The guideline preview shows its formatting instead of its HTML tags**  
+  The dialogue that opens from the guideline chip on the course creation page printed the guideline as it is saved, so `<p>` and `<br>` appeared as text. It now shows the paragraphs and line breaks, and the content is cleaned by the server before it reaches the browser.
+
 ## [2.0.16] - 2026120135
 
 ### Changed

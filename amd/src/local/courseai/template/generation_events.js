@@ -37,33 +37,13 @@ import {
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 
 
-/** The status classes the shared generation stylesheet reacts to. */
-export const STATUS_CLASS = {
-    pending: 'cg-gen-pending',
-    running: 'cg-gen-active',
-    done: 'cg-gen-done',
-};
-export const ALL_STATUS_CLASSES = Object.values(STATUS_CLASS);
-
-/**
- * Mark one activity row with the state its generation is in.
- *
- * @param {string} uid
- * @param {string} status A key of STATUS_CLASS.
- */
-export const markRow = (uid, status) => {
-    const row = document.querySelector(`[data-generation-uid="${uid}"]`);
-    if (!row) {
-        return;
-    }
-    row.classList.remove(...ALL_STATUS_CLASSES);
-    row.classList.add(STATUS_CLASS[status] || STATUS_CLASS.pending);
-};
+export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
 
 /**
  * Reset the progress counters for a phase that is starting over.
@@ -110,8 +90,9 @@ const reviewActivities = (data, progress) => {
     progress.total = Math.max(Number(progress.total) || 0, written.length);
     for (const activity of written) {
         const uid = String(activity.uid);
+        // Every written activity ends as done, counted before or not: its row may have been drawn again since.
+        markRow(uid, 'done');
         if (countDone(uid, progress)) {
-            markRow(uid, 'done');
             closeActivity(uid, progress);
         }
     }

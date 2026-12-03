@@ -97,6 +97,8 @@ export const createGuidelineHandlers = (
             category: guideline.category || texts.courseai_category_general,
             fullcontexttext: texts.courseai_modal_fullcontext,
             description: guideline.description || '',
+            // Cleaned by the server, so the formatting the editor saved is shown instead of its tags.
+            descriptionhtml: guideline.descriptionhtml || '',
         });
 
         try {
