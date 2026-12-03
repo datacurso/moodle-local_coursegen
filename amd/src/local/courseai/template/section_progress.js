@@ -19,43 +19,42 @@
  * of its activities, clamped with a "Show more" toggle.
  *
  * The sections and their activities are read from the structure on the right. The item of a section is kept in step
- * as the stream says which activity started and which finished, and how far the repeat blocks of an activity are.
+ * as the stream says which activity started and which finished; under each activity, the plan the AI wrote for it.
  *
  * @module     local_coursegen/local/courseai/template/section_progress
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {getStrings} from 'core/str';
 import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
 import {sectionMarkdown} from 'local_coursegen/local/courseai/template/section_markdown';
 
-const SPINNER = '<span class="courseai-checklist-check">'
+export const SPINNER = '<span class="courseai-checklist-check">'
     + '<svg class="spinner-icon" viewBox="0 0 24 24"><path d="M12 2a10 10 0 0 1 10 10" stroke-linecap="round"/></svg>'
     + '<svg class="check-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>';
 
-/** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
-let sections = [];
-let labelsPromise = null;
+/** Past this height the text of a section is clamped with "Show more", the height the clamp itself checks. */
+const LONG_PX = 124;
 
 /**
- * The words the activity text uses, fetched once.
+ * Clamp the text of a section with "Show more" as soon as it is long, while it is still being written: a text
+ * measured short before and grown since is measured again.
  *
- * @returns {Promise<Object>}
+ * @param {HTMLElement|null} detail
  */
-const getLabels = () => {
-    if (!labelsPromise) {
-        labelsPromise = getStrings([
-            {key: 'courseai_template_repeat_count', component: 'local_coursegen', param: {done: '{DONE}', total: '{TOTAL}'}},
-            {key: 'courseai_template_repeat_includes', component: 'local_coursegen', param: '{NAMES}'},
-        ]).then(([count, includes]) => ({
-            count: (done, total) => count.replace('{DONE}', done).replace('{TOTAL}', total),
-            includes: (names) => includes.replace('{NAMES}', names),
-        }));
+export const keepShort = (detail) => {
+    if (!detail || detail.dataset.cgToggle || detail.scrollHeight <= LONG_PX) {
+        return;
     }
-    return labelsPromise;
+    delete detail.dataset.cgClamp;
+    clampDetail(detail);
 };
+
+/** @type {Array<Object>} One entry per section: {name, activities, item, detail}. */
+let sections = [];
+/** @type {Map<string, string>} What the AI wrote for each activity, by uid, as Markdown; kept when the items are rebuilt. */
+const texts = new Map();
 
 /**
  * The text of a node, trimmed.
@@ -97,8 +96,7 @@ const readStructure = () => {
                 title: textOf(row.querySelector('.instancename')),
                 type: textOf(row.querySelector('.cg-activity-desc')),
                 state: 'pending',
-                repeat: null,
-            });
+                });
         }
         if (activities.length > 0) {
             found.push({
@@ -143,8 +141,9 @@ const paintSection = async(section) => {
     if (!section.detail) {
         return;
     }
-    const labels = await getLabels();
-    section.detail.innerHTML = renderMarkdown(sectionMarkdown(section.activities, labels));
+    const activities = section.activities.map((activity) => ({...activity, text: texts.get(activity.uid) || activity.text || ''}));
+    section.detail.innerHTML = renderMarkdown(sectionMarkdown(activities));
+    keepShort(section.detail);
 };
 
 /**
@@ -208,18 +207,28 @@ export const startActivity = async(uid, name) => {
 };
 
 /**
- * How far the repeat blocks of an activity are.
+ * Forget what a previous run wrote.
+ */
+export const clearTexts = () => {
+    texts.clear();
+};
+
+/**
+ * What the AI wrote for an activity, shown under it in its section as soon as it is written.
  *
  * @param {string} uid
- * @param {Object} summary {done, total, last, names}
+ * @param {string} text Markdown.
  * @returns {Promise<void>}
  */
-export const setActivityRepeat = async(uid, summary) => {
-    const section = sectionOf(uid);
+export const setActivityText = async(uid, text) => {
+    if (!text) {
+        return;
+    }
+    texts.set(String(uid), String(text));
+    const section = sectionOf(String(uid));
     if (!section) {
         return;
     }
-    section.activities.find((candidate) => candidate.uid === uid).repeat = summary;
     await paintSection(section);
 };
 
@@ -236,9 +245,6 @@ export const finishActivity = async(uid) => {
     }
     const activity = section.activities.find((candidate) => candidate.uid === uid);
     activity.state = 'done';
-    if (activity.repeat) {
-        activity.repeat = {...activity.repeat, done: activity.repeat.total};
-    }
     await paintSection(section);
     const pending = section.activities.filter((candidate) => candidate.state !== 'done').length;
     section.item.setAttribute('data-remaining', String(pending));
@@ -253,7 +259,7 @@ export const finishActivity = async(uid) => {
  * Build the items of sections that are already written, for a conversation replayed after a reload.
  *
  * @param {Element|null} list
- * @param {Array<Object>} written [{name, activities: [{title, type}]}], as the course got them.
+ * @param {Array<Object>} written [{name, activities: [{title, type, text}]}], as the course got them.
  * @returns {Promise<void>}
  */
 export const showWrittenSections = async(list, written) => {
@@ -267,8 +273,8 @@ export const showWrittenSections = async(list, written) => {
             uid: '',
             title: activity.title || '',
             type: activity.type || '',
+            text: activity.text || '',
             state: 'done',
-            repeat: null,
         })),
         item: null,
         detail: null,

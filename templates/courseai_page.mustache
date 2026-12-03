@@ -776,6 +776,17 @@
             are mutually exclusive, so the ids never collide. }}
         <div class="cg-log cg-thread-feed" id="cgLog" aria-live="polite">{{#templaterunsummary}}{{> local_coursegen/template_run_summary }}{{/templaterunsummary}}</div>
 
+        {{! The activities the AI planned, section by section: a group of its own that stays first, above the activities
+            being written. Hidden until the AI plans. }}
+        <div class="courseai-checklist cg-thread-checklist hidden" id="courseaiLeftPlan">
+          <div class="cg-group-head" role="button" tabindex="0" aria-expanded="true">
+            <span class="cg-group-chevron" aria-hidden="true">⌄</span>
+            <span class="cg-group-avatar" aria-hidden="true"></span>
+            <span class="cg-group-title">{{#str}}courseai_template_plan_title, local_coursegen{{/str}}</span>
+          </div>
+          <ul class="courseai-checklist-list" id="courseaiLeftPlanList"></ul>
+        </div>
+
         {{! The activities as the AI writes them: the same rows the pill of the top bar lists, kept in the thread so
             the progress of each activity stays in view. Its ids differ from the pill's, and generation_checklist
             keeps both lists in step. Hidden until a run says how many activities it will write. }}

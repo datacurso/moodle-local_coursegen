@@ -2,27 +2,110 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
-## [2.0.16] - 2026120123
+## [2.0.16] - 2026120136
 
 ### Changed
 - **A space for the professor looks like the other rows of the template**  
   In the editor of a template, the row of a space where the professor chooses the activity looked different from the rows of the activities the AI creates: its icon was smaller, its badge larger, its Type column repeated the name, and it had no selection box. It now has the same icon, badge size, name cell and selection box, and the Type column shows only the activity types. The text of the badge does not change.
-
-## [2.0.16] - 2026120122
-
-### Changed
 - **A space the teacher already configured says so, and shows only its type**  
   On the page that creates a course from a template, a space where the teacher chose an activity showed the badge «Por elegir» and two long paragraphs with the instructions. It now shows the badge «Configurada por el profesor» and the type of the activity under its name, like the other cards, and the full text stays in the tooltip of the card.
 
 ### Fixed
 - **Every generated activity shows as done in the preview once the course is generated**  
   On the page that creates a course from a template, the activity cards of the preview lost their progress state whenever the preview was drawn again, so after the generation only a few of them, or none, showed the done mark. The state of each card is now kept and restored after every redraw, and the review step marks all the generated activities as done.
-
-## [2.0.16] - 2026120200
-
-### Fixed
 - **The guideline preview shows its formatting instead of its HTML tags**  
   The dialogue that opens from the guideline chip on the course creation page printed the guideline as it is saved, so `<p>` and `<br>` appeared as text. It now shows the paragraphs and line breaks, and the content is cleaned by the server before it reaches the browser.
+
+## [2.0.16] - 2026120135
+
+### Changed
+- **The summary of a template run lists the professor's instruction right after the pictures**, and the system or general instruction last.
+
+## [2.0.16] - 2026120134
+
+### Fixed
+- **A long section of the thread gets one «Mostrar más»**, not one per update while it was being written.
+- **A numbered item of the written text keeps its number on the same line as its title.**
+
+## [2.0.16] - 2026120133
+
+### Fixed
+- **A bulleted instruction in the summary of a template run no longer shows as a scrolling code box**: the indent its conversion to text leaves before each bullet is dropped before it is formatted.
+
+## [2.0.16] - 2026120132
+
+### Fixed
+- **The instructions in the summary of a template run are rendered as formatted text** (bullets, bold), not as one block with the raw asterisks.
+
+## [2.0.16] - 2026120131
+
+### Changed
+- **The summary of a template run tells its three instructions apart**  
+  «Instrucción del sistema» shows the system instruction the run followed (the one tied to the template, or the one the professor chose when the template lets them), or «Instrucción general» shows the template's own instruction: a template uses one or the other, so only the one used is shown, and none when there is none. «Instrucción del profesor» always shows what the professor typed in the composer. A long instruction is clamped with «Ver más». A session started before they were kept apart shows the whole instruction as the general one and says the professor's text was not recorded.
+
+## [2.0.16] - 2026120129
+
+### Changed
+- **A finished run shows again, after a reload, the text each activity was written with**, section by section under «Actividades generadas», next to its planned activities. A section opened with «Ver más» stays open while the run goes on; a reload shows the sections clamped again.
+
+## [2.0.16] - 2026120128
+
+### Fixed
+- **A section of the planned or written activities is clamped with «Ver más» as soon as it gets long**, while it is still being written, instead of growing down the thread until it is done.
+
+## [2.0.16] - 2026120127
+
+### Changed
+- **The planned activities and the activities being written are two groups of the thread**  
+  «Actividades planificadas» comes first and never moves: section by section, what each section is for and, under each activity, what it covers and what each of its parts holds, with «Ver más» on a long section. Below it, «Actividades generadas» shows, section by section, what the AI wrote for each activity as soon as it is written, as formatted text, with «Ver más» on a long section. The plan is no longer a message of the thread.
+- **The thread reads at one size and in one tone**: its turns, both groups and their texts use the same font size and the same dark colour; bold and italics no longer turn the text grey.
+
+## [2.0.16] - 2026120126
+
+### Changed
+- **The plan of a template course stays in the thread, also after a reload**  
+  Once every section is planned, the plan is written in the thread as one message: section by section, each activity with what it covers and, for an activity written in parts, each part by its number and title with what it holds. A page opened again during the run shows it again, and a finished run keeps it in its history.
+
+### Removed
+- **The repeat counters under the activities of the list** («38 de 38», «8 de 8»), which did not say what they counted.
+
+## [2.0.16] - 2026120125
+
+### Changed
+- **A template course is planned in two short phases, told section by section**  
+  The AI first writes a map of the course (what each section is for and the topics it covers), then plans every section at once: under each activity it shows what the activity covers and, for an activity written in parts, the topic of each part. The status bar names the section being planned; a section plan sent back to the AI, or one that could not be written, is told in the thread.
+
+## [2.0.16] - 2026120124
+
+### Changed
+- **The plan of a template course is shown section by section, as in free mode**  
+  While the AI plans, the left column lists each section with its activities, and under each activity the plan the AI wrote for it; a long section is clamped with «Ver más». The plan of each activity is no longer a separate message of the thread, which made it hard to read and to tell what each one belonged to. A plan sent back to the AI and a failed activity are still told in the thread.
+
+## [2.0.16] - 2026120123
+
+### Fixed
+- **Scrolling up in the thread while it streams is no longer pulled back down**  
+  Every new entry of the thread (and the working indicator) scrolled the left panel to the bottom, so while a generation streamed it was impossible to scroll up and read what had been told. The thread now follows new entries only while the reader is at its bottom; scrolling back down follows again.
+- **A failed activity is explained in plain words**  
+  The thread of a template generation showed the service's internal error (for example `TemplateSourceError: label ... has no placeholder`). It now says why in the person's language: the activity of the template has no space for the AI to write, no fitting YouTube video was found, the AI provider did not answer, the AI answer did not follow the structure of the activity, or an unexpected error.
+- **What happens to each activity no longer looks like a step of the generation**  
+  The plan, retries and failures of each activity are small notes under the step that runs; the step keeps its turning marker, and a failure no longer shows as the step in progress.
+
+## [2.0.16] - 2026120122
+
+### Changed
+- **A template course shows in real time what the AI does with each activity**  
+  Like free mode, the thread of a template generation now tells each activity being planned and the plan the AI wrote for it. A plan or an activity sent back to the AI is told with why and which attempt starts. An activity whose detailed plan could not be written is told as made from its brief description, and an activity that failed every attempt is told with its error. Before, the planning phase showed nothing for minutes, and retries and fallbacks reached only the server log. Needs the course_ai service version that sends these events; with an older one nothing changes.
+
+## [2.0.16] - 2026120121
+
+### Fixed
+- **A link of a template whose address the AI completes keeps the page as the author built it**  
+  A page with a link whose address the author starts and the AI completes (for example `https://www.youtube.com/results?search_query=[[coursegen:aiprompt: ...]]`, a search with the AI's terms) lost its layout once generated: sections, flex boxes, rounded borders and gradients were gone. Only the AI's terms were checked as an address, so the page matched none of the template's texts and was cleaned whole. The address is now checked whole, the author's start followed by the AI's text: a link must be a web address and a source the YouTube player, and anything that could leave the address still makes the page be cleaned whole.
+- **A template whose repeat or optional block starts or ends inside a tag is cleaned like any AI text**  
+  Such a block could be skipped and move a slot into another attribute than the one it was checked for (an `onclick`, an address), so the AI's text could land there as it is. A mold with a block marker inside a tag is no longer used: its texts are cleaned whole, as a text that matches no mold always was. Every existing template still matches as before.
+- **A page that starts or ends with a line break keeps the template's layout**  
+  A lesson page is trimmed before it is cleaned, so a template page ending with a line break (after its last `</section>`) no longer matched its mold and was cleaned whole, losing its rounded borders, sections and flex boxes. The whitespace around a text and its mold no longer decides whether they match, and the text keeps it as it came.
 
 ## [2.0.16] - 2026120120
 

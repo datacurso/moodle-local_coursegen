@@ -298,11 +298,7 @@ class system_instruction_service {
      * @return string
      */
     public static function prompt_with_template_instruction(template $template, string $prompt): string {
-        if ($template->get('instructionmode') !== template::INSTRUCTION_MODE_GENERAL) {
-            return $prompt;
-        }
-        $html = (string) $template->get('instruction');
-        $text = trim(content_to_text($html, (int) $template->get('instructionformat')));
+        $text = self::template_instruction_text($template);
         if ($text === '') {
             return $prompt;
         }
@@ -310,6 +306,20 @@ class system_instruction_service {
             return $text;
         }
         return $text . "\n\n" . $prompt;
+    }
+
+    /**
+     * The template's own general instruction as plain text, empty when the template is not in the general mode.
+     *
+     * @param template $template
+     * @return string
+     */
+    public static function template_instruction_text(template $template): string {
+        if ($template->get('instructionmode') !== template::INSTRUCTION_MODE_GENERAL) {
+            return '';
+        }
+        $html = (string) $template->get('instruction');
+        return trim(content_to_text($html, (int) $template->get('instructionformat')));
     }
 
     /**

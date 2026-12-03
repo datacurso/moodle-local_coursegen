@@ -32,6 +32,11 @@ class template_run_summary {
     /**
      * The context of the local_coursegen/template_run_summary template, read from a session's stored data.
      *
+     * The three instructions of a run are told apart: the system instruction the run followed (the one tied to the
+     * template, or the one the professor chose when the template lets them), the template's own general instruction,
+     * and what the professor typed. A session started before they were kept apart shows the whole instruction it was
+     * given as the general one, and says the professor's own text was not recorded.
+     *
      * @param array $coursedata The session's coursedata, decoded.
      * @return array
      */
@@ -41,13 +46,20 @@ class template_run_summary {
         $record = $templateid ? template::get_record(['id' => $templateid]) : false;
         // A session started before the syllabus name was kept does not know it, and says so.
         $syllabus = array_key_exists('syllabus', $coursedata) ? (string) $coursedata['syllabus'] : null;
+        $apart = array_key_exists('teacherprompt', $coursedata);
         return self::context(
             $record ? format_string($record->get('name')) : '',
             !empty($payload['lang_auto'])
                 ? get_string('courseai_lang_auto', 'local_coursegen')
                 : self::language_name((string) ($payload['lang'] ?? '')),
             $syllabus,
-            (string) ($payload['general_instruction'] ?? ''),
+            [
+                'system' => self::system_instruction($coursedata),
+                'general' => $apart
+                    ? (string) ($coursedata['templateinstruction'] ?? '')
+                    : (string) ($payload['general_instruction'] ?? ''),
+                'teacher' => $apart ? (string) $coursedata['teacherprompt'] : null,
+            ],
             !empty($payload['with_images'])
         );
     }
@@ -58,7 +70,7 @@ class template_run_summary {
      * @param string $template Template name.
      * @param string $language Language as the selector names it.
      * @param string|null $syllabus Attached syllabus file name, '' for none, null when unknown.
-     * @param string $instruction General instruction typed by the professor.
+     * @param array $instructions {system: {name, text}, general: string, teacher: string|null (null when not recorded)}.
      * @param bool $images Whether the pictures are made.
      * @return array
      */
@@ -66,16 +78,42 @@ class template_run_summary {
         string $template,
         string $language,
         ?string $syllabus,
-        string $instruction,
+        array $instructions,
         bool $images = false
     ): array {
+        $system = (array) ($instructions['system'] ?? []);
+        $teacher = $instructions['teacher'] ?? null;
         return [
             'template' => $template,
             'language' => $language,
             'syllabusknown' => $syllabus !== null,
             'syllabus' => (string) $syllabus,
-            'instruction' => trim($instruction),
+            'instructionsknown' => true,
+            'systemname' => trim((string) ($system['name'] ?? '')),
+            'systemtext' => trim((string) ($system['text'] ?? '')),
+            'generalinstruction' => trim((string) ($instructions['general'] ?? '')),
+            'teacherknown' => $teacher !== null,
+            'teacherinstruction' => trim((string) $teacher),
             'images' => $images,
+        ];
+    }
+
+    /**
+     * The system instruction a run followed: its name and the text it was given, empty when it followed none.
+     *
+     * @param array $coursedata
+     * @return array {name, text}
+     */
+    private static function system_instruction(array $coursedata): array {
+        $text = (string) ($coursedata['payload']['instructions'] ?? '');
+        $id = (int) ($coursedata['local_coursegen_select_system_instruction'] ?? 0);
+        if ($id <= 0 || trim($text) === '') {
+            return ['name' => '', 'text' => ''];
+        }
+        $record = system_instruction_service::get_by_id($id);
+        return [
+            'name' => $record ? format_string($record->get('name')) : '',
+            'text' => content_to_text($text, FORMAT_HTML),
         ];
     }
 
