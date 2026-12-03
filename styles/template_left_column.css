@@ -465,3 +465,13 @@ body:has(#cgNoticeDock > *) .cg-log-spin {
   -webkit-mask-image: none;
   mask-image: none;
 }
+
+/* The name of the system instruction a run followed, above its text. */
+.cg-run-summary-name {
+  font-weight: 700;
+  color: var(--fg);
+}
+.cg-run-summary-text.cg-log-md ul,
+.cg-run-summary-text.cg-log-md ol {
+  margin: 0.25em 0;
+}

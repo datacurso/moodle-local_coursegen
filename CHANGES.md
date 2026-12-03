@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120132
+
+### Fixed
+- **The instructions in the summary of a template run are rendered as formatted text** (bullets, bold), not as one block with the raw asterisks.
+
 ## [2.0.16] - 2026120131
 
 ### Changed

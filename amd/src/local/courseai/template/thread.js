@@ -29,6 +29,7 @@
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
 import {clampDetail} from 'local_coursegen/local/courseai/ui/plan-transcript';
+import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {createLog} from 'local_coursegen/local/courseai/ui/log';
 import {resetChecklist} from 'local_coursegen/local/courseai/template/generation_checklist';
 import {listIsShown} from 'local_coursegen/local/courseai/template/thread_feed';
@@ -170,10 +171,17 @@ export const announceTemplate = async(summary) => {
 };
 
 /**
- * Clamp each long text of the summary of the run with "Show more", as the sections of the thread are.
+ * Render the instructions of the summary of the run as Markdown, and clamp each long one with "Show more", as the
+ * sections of the thread are.
  */
 export const clampRunSummary = () => {
-    document.querySelectorAll('#cgLog .cg-run-summary-text').forEach((text) => clampDetail(text));
+    document.querySelectorAll('#cgLog .cg-run-summary-text').forEach((text) => {
+        if (text.dataset.markdown === '1') {
+            text.innerHTML = renderMarkdown(text.textContent || '');
+            text.dataset.markdown = 'done';
+        }
+        clampDetail(text);
+    });
 };
 
 /**
