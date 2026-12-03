@@ -322,7 +322,7 @@ export const parseStoredOptions = (json) => {
  *
  * @param {HTMLElement} root The modal.
  * @param {Object[]} items The chooser items.
- * @returns {Object} {kind: 'single', picked, choice} or {kind: 'several', options, selection, titles, required}.
+ * @returns {Object} {kind: 'single', picked, choice} or {kind: 'several', options, selection, titles, icons, required}.
  */
 export const readPicker = (root, items) => {
     const rows = selectedRows(root);
@@ -345,7 +345,8 @@ export const readPicker = (root, items) => {
         required = root.querySelector(`${region('required')}:checked`)?.value === '1';
     }
     const titles = options.map((option) => itemOf(option.modname).title);
-    return {kind: 'several', options, selection, titles, required};
+    const icons = options.map((option) => itemOf(option.modname).icon);
+    return {kind: 'several', options, selection, titles, icons, required};
 };
 
 /**

@@ -2,11 +2,33 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120301
+
+### Changed
+- **The Moodle line up to build 2026120138 comes to Workplace**  
+  The changes logged below for builds 2026120137 and 2026120138 of the Moodle line are part of this build: a space for the professor shows its icon and the name of its activity, and an activity created from a template keeps its grade to pass.
+
 ## [2.0.16-wp] - 2026120300
 
 ### Changed
 - **The template work of the Moodle line up to build 2026120136 comes to Workplace**  
   The changes logged below for builds 2026120121 to 2026120136 of the Moodle line are part of this build: the course plan and the written text of each activity in the thread, the run summary with its three instructions, the layout of template pages kept, the configured teacher spaces and the guideline preview. Tenant isolation stays as it was: the guidelines of the creation page are still listed per tenant.
+
+## [2.0.16] - 2026120138
+
+### Fixed
+- **An activity created from a template keeps its grade to pass**  
+  The grade to pass of a template activity is kept in its grade item, which the settings sent to the service did not include, so every activity created from it had no grade to pass (for example, the quizzes of a template with 71 were created with 0). The settings now include the grade to pass of each grade item of the activity, under the name its form uses, and the activity is created with it.
+
+## [2.0.16] - 2026120137
+
+### Fixed
+- **A space saved for the professor shows its icon right away**  
+  In the editor of a template, the row of a space for the professor that had just been saved had no icon until the page was loaded again. It now shows the icon of the activity type when the space offers one, and the generic icon of activities when it offers several, also after editing it.
+
+### Changed
+- **The name of a space for the professor says which activity it is**  
+  The row said only «El profesor elige: H5P» whatever the activity. It now shows the name of the activity, followed by its type when the name does not already say it, for example «El profesor elige: Tarjetas de estudio H5P» or «El profesor elige: Tarea». The Type column still shows only the types.
 
 ## [2.0.16] - 2026120136
 

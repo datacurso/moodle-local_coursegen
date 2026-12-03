@@ -300,6 +300,41 @@ class template_row_options {
     }
 
     /**
+     * The label of one option of a space for the teacher: its own name without the naming markers, followed by the
+     * type title when the name does not already contain it. Without a name it is the type title.
+     *
+     * The same rule as spaceLabel() in amd/src/local/template/template_space_label.js: keep both identical.
+     *
+     * @param string $name The name of the option, which may carry markers ("{name}", "{N}", "{#}").
+     * @param string $title The title of the activity type.
+     * @return string
+     */
+    public static function space_option_label(string $name, string $title): string {
+        $cleaned = preg_replace('/\s*:?\s*\{(?:name|n|#)\}/iu', '', $name);
+        $cleaned = preg_replace('/^[\s:]+|[\s:]+$/u', '', $cleaned);
+        if ($cleaned === '') {
+            return $title;
+        }
+        if (mb_stripos($cleaned, $title) !== false) {
+            return $cleaned;
+        }
+        return $cleaned . ' ' . $title;
+    }
+
+    /**
+     * The label of a space for the teacher: the label of each of its options, joined with a comma.
+     *
+     * @param array[] $entries Each with 'name' and 'title'.
+     * @return string
+     */
+    public static function space_label(array $entries): string {
+        return implode(', ', array_map(
+            fn(array $entry): string => self::space_option_label((string) $entry['name'], (string) $entry['title']),
+            $entries
+        ));
+    }
+
+    /**
      * Build the render context for one virtual space row.
      *
      * @param template_space $space
@@ -319,7 +354,11 @@ class template_row_options {
             // A space for the teacher: what they can add there.
             $titles = array_map(fn($option) => self::module_type_name($option['modname']), $options);
             $typelabel = implode(', ', $titles);
-            $typename = get_string('template_teacher_space_name', 'local_coursegen', $typelabel);
+            $entries = array_map(
+                fn($option) => ['name' => $option['name'] ?? '', 'title' => self::module_type_name($option['modname'])],
+                $options
+            );
+            $typename = get_string('template_teacher_space_name', 'local_coursegen', self::space_label($entries));
             if (count($options) === 1) {
                 // One activity to choose from: it shows that type's own icon, like an activity the AI creates.
                 $iconurl = self::instance_icon_url((string) reset($options)['modname']);
