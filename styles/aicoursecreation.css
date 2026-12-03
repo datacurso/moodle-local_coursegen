@@ -5228,7 +5228,7 @@ body.cg-generating :is(#prvSections, #tplModeStructure) .dp-add-subsection-wrap 
 .cg-question-card--decision .cg-question-option {
   position: relative;
   margin: 0;
-  padding: 9px 12px 9px 40px;
+  padding: 9px 12px 9px 48px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
@@ -5249,8 +5249,9 @@ body.cg-generating :is(#prvSections, #tplModeStructure) .dp-add-subsection-wrap 
   background: var(--brand-soft);
 }
 
-/* The radio or checkbox has a fixed size and place whatever the theme makes of form controls (some themes draw them
-   at 24px with negative margins), so it never runs into the label. */
+/* The radio or checkbox has a fixed place whatever the theme makes of form controls, so it never runs into the label.
+   Some themes draw them at 24px with forced margins (RemUI: width: 24px !important; margin: 0 5px !important), which
+   only a rule marked important overrides; the row leaves room for a control up to 24px wide. */
 .cg-question-card--decision .cg-question-option .form-check-input,
 .cg-question-card--decision .cg-question-option input[type="radio"],
 .cg-question-card--decision .cg-question-option input[type="checkbox"] {
@@ -5261,7 +5262,7 @@ body.cg-generating :is(#prvSections, #tplModeStructure) .dp-add-subsection-wrap 
   width: 16px;
   min-width: 16px;
   height: 16px;
-  margin: 0;
+  margin: 0 !important;
   padding: 0;
 }
 

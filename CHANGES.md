@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120139
+
+### Fixed
+- **The options of a question before the generation never run into their text**  
+  With a theme that draws radio buttons larger and with forced margins (RemUI draws them at 24 pixels), the circle of each option of a question asked before generating a course from a template covered the start of its text. The circle now keeps its place whatever the theme, and the row leaves room for it.
+
+## [2.0.16] - 2026120138
+
+### Fixed
+- **An activity created from a template keeps its grade to pass**  
+  The grade to pass of a template activity is kept in its grade item, which the settings sent to the service did not include, so every activity created from it had no grade to pass (for example, the quizzes of a template with 71 were created with 0). The settings now include the grade to pass of each grade item of the activity, under the name its form uses, and the activity is created with it.
+
 ## [2.0.16] - 2026120137
 
 ### Fixed

@@ -62,7 +62,7 @@ class template_activity_export {
             // it: its settings, and every list that belongs to it, each
             // element carrying the id the module gave it.
             // A link the author wrote with the syllabus marker travels as a link marked for the syllabus.
-            'structure' => syllabus_marker::to_link_mark($read['tree']),
+            'structure' => syllabus_marker::to_link_mark(self::with_grade_settings($read['tree'], $cm)),
             // Where each element came from, so the tree can be read back as
             // the rows the module's own code asks for.
             'structure_tables' => $read['tables'],
@@ -71,6 +71,50 @@ class template_activity_export {
             // folder is its files, a file resource is one of them.
             'files' => $files,
         ] + $questions;
+    }
+
+    /**
+     * The tree with the pass marks of the activity's grade items in its root.
+     *
+     * A module's own backup step does not carry its grade items: a backup
+     * writes them separately (grades.xml), so a grade to pass set in the
+     * template never reached the activity written from it. Each pass mark is
+     * added under the name the module's form posts it with, the way
+     * get_moduleinfo_data() reads a module for its form, so the activity is
+     * created with it like any other setting. A value the module's own tree
+     * already has is kept.
+     *
+     * @param array $tree The tree the module's backup step declares.
+     * @param cm_info $cm
+     * @return array
+     */
+    private static function with_grade_settings(array $tree, cm_info $cm): array {
+        global $CFG;
+        if (!isset($tree[$cm->modname][0]) || !is_array($tree[$cm->modname][0])) {
+            return $tree;
+        }
+        require_once($CFG->libdir . '/gradelib.php');
+        $items = \grade_item::fetch_all([
+            'itemtype' => 'mod',
+            'itemmodule' => $cm->modname,
+            'iteminstance' => $cm->instance,
+            'courseid' => $cm->course,
+        ]) ?: [];
+        foreach ($items as $item) {
+            if (!empty($item->outcomeid)) {
+                continue;
+            }
+            $field = \core_grades\component_gradeitems::get_field_name_for_itemnumber(
+                'mod_' . $cm->modname,
+                (int) $item->itemnumber,
+                'gradepass'
+            );
+            if (!array_key_exists($field, $tree[$cm->modname][0])) {
+                // A plain number: a localised one (71,00) is not read back as a number.
+                $tree[$cm->modname][0][$field] = (float) $item->gradepass;
+            }
+        }
+        return $tree;
     }
 
     /**
