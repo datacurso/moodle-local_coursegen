@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120302
+
+### Changed
+- **Build 2026120139 of the Moodle line comes to Workplace**  
+  The options of a question asked before generating a course from a template keep their circle clear of their text with the RemUI theme.
+
 ## [2.0.16-wp] - 2026120301
 
 ### Changed
@@ -13,6 +19,11 @@ All notable changes to this project will be documented in this file. Each change
 ### Changed
 - **The template work of the Moodle line up to build 2026120136 comes to Workplace**  
   The changes logged below for builds 2026120121 to 2026120136 of the Moodle line are part of this build: the course plan and the written text of each activity in the thread, the run summary with its three instructions, the layout of template pages kept, the configured teacher spaces and the guideline preview. Tenant isolation stays as it was: the guidelines of the creation page are still listed per tenant.
+## [2.0.16] - 2026120139
+
+### Fixed
+- **The options of a question before the generation never run into their text**  
+  With a theme that draws radio buttons larger and with forced margins (RemUI draws them at 24 pixels), the circle of each option of a question asked before generating a course from a template covered the start of its text. The circle now keeps its place whatever the theme, and the row leaves room for it.
 
 ## [2.0.16] - 2026120138
 
