@@ -33,37 +33,17 @@ import {
     openChecklist,
     showAddedStructure,
     showUnitCopies,
-    showRepeatProgress,
+    writeActivity,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {createRepeatTracker} from 'local_coursegen/local/courseai/template/repeat_progress';
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
+import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
+import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 
-const repeats = createRepeatTracker();
 
-/** The status classes the shared generation stylesheet reacts to. */
-export const STATUS_CLASS = {
-    pending: 'cg-gen-pending',
-    running: 'cg-gen-active',
-    done: 'cg-gen-done',
-};
-export const ALL_STATUS_CLASSES = Object.values(STATUS_CLASS);
-
-/**
- * Mark one activity row with the state its generation is in.
- *
- * @param {string} uid
- * @param {string} status A key of STATUS_CLASS.
- */
-export const markRow = (uid, status) => {
-    const row = document.querySelector(`[data-generation-uid="${uid}"]`);
-    if (!row) {
-        return;
-    }
-    row.classList.remove(...ALL_STATUS_CLASSES);
-    row.classList.add(STATUS_CLASS[status] || STATUS_CLASS.pending);
-};
+export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
 
 /**
  * Reset the progress counters for a phase that is starting over.
@@ -110,8 +90,9 @@ const reviewActivities = (data, progress) => {
     progress.total = Math.max(Number(progress.total) || 0, written.length);
     for (const activity of written) {
         const uid = String(activity.uid);
+        // Every written activity ends as done, counted before or not: its row may have been drawn again since.
+        markRow(uid, 'done');
         if (countDone(uid, progress)) {
-            markRow(uid, 'done');
             closeActivity(uid, progress);
         }
     }
@@ -129,6 +110,7 @@ const reviewActivities = (data, progress) => {
  */
 const finishActivity = (data, progress, paintStage) => {
     markRow(data.uid, 'done');
+    writeActivity(data.uid, data.text || '');
     if (countDone(String(data.uid), progress)) {
         closeActivity(data.uid, progress);
     }
@@ -149,19 +131,8 @@ const finishActivity = (data, progress, paintStage) => {
 const failActivityRow = (data, progress) => {
     markRow(data.uid, 'pending');
     failActivity(data.uid, progress);
+    tellFailure(data).catch(() => undefined);
     return '';
-};
-
-/**
- * Show on the row of an activity how far its repeat blocks have got.
- *
- * @param {string} uid
- */
-const reportRepeats = (uid) => {
-    const summary = repeats.summary(uid);
-    if (summary) {
-        showRepeatProgress(uid, summary);
-    }
 };
 
 /** The stages that start once every activity is written, when the number of pictures is final. */
@@ -172,6 +143,10 @@ const EVENT_HANDLERS = {
     template_stage: (data, progress, paintStage) => {
         resetStatus();
         paintStage(data.stage);
+        // The planned activities get a group of their own, filled section by section while the AI plans.
+        if (data.stage === 'planning') {
+            resetPlanList();
+        }
         // Once every activity is written no new picture can appear: the images pill shows its final total.
         if (TOTAL_FINAL_STAGES.includes(data.stage)) {
             markImagesTotalKnown();
@@ -202,7 +177,6 @@ const EVENT_HANDLERS = {
     review_needed: reviewActivities,
     activity_progress_init: (data, progress, paintStage) => {
         resetStatus();
-        repeats.reset();
         resetProgress(progress, data);
         openChecklist(progress);
         paintStage('activities');
@@ -213,14 +187,25 @@ const EVENT_HANDLERS = {
         addActivity(data);
         return '';
     },
-    activity_repeat_plan: (data) => {
-        repeats.plan(data.uid, data.block, data.total, data.names);
-        reportRepeats(data.uid);
+    // What the AI plans, section by section, and every plan it had to write again or could not write, is told as it
+    // happens, like free mode tells its plan.
+    template_plan_map: (data) => {
+        tellMap(data).catch(() => undefined);
         return '';
     },
-    activity_repeat_progress: (data) => {
-        repeats.progress(data.uid, data.block, data.done, data.total, data.last);
-        reportRepeats(data.uid);
+    template_plan_section: (data) => {
+        tellSection(data).catch(() => undefined);
+        return '';
+    },
+    // The whole plan, told once it is written and first to a page opened again, fills the planned activities.
+    template_plan: (data) => {
+        showPlan(data.sections).catch(() => undefined);
+        return '';
+    },
+    // An attempt that failed is told with why, and the activity is shown working again while it is tried again.
+    activity_retry: (data) => {
+        markRow(data.uid, 'running');
+        tellRetry(data).catch(() => undefined);
         return '';
     },
     activity_progress_done: finishActivity,

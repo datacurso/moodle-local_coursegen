@@ -30,6 +30,7 @@ import {usePreviewSession} from './preview';
 import {resetImages, useImagesSession} from './images_panel';
 import {reviewAndCreate} from './finish';
 import {tellLicenseRefusal} from './generation_retry';
+import {announceTemplate} from './thread';
 
 /**
  * The visible text of a select's chosen option.
@@ -89,6 +90,9 @@ export const runGeneration = async(tplState, tplSelect, genBtn, state, host) => 
             pickedSpaceActivities(tplState),
             pickedSpaceChoices(tplState)
         );
+        if (started.summary) {
+            await announceTemplate(JSON.parse(started.summary));
+        }
         usePreviewSession(started.sessionid);
         resetImages();
         useImagesSession(started.sessionid);

@@ -30,6 +30,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {atBottom, follow} from 'local_coursegen/local/courseai/ui/follow_scroll';
+
 const ENTRY_ID = 'cgFeedbackThinking';
 
 /**
@@ -135,10 +137,9 @@ export const showWorkingIndicator = (texts, message) => {
         + '</span>';
     entry.querySelector('.cg-log-msg').textContent = resolved;
 
+    const following = atBottom(feed);
     feed.appendChild(entry);
-    window.requestAnimationFrame(() => {
-        entry.scrollIntoView({block: 'nearest', inline: 'nearest'});
-    });
+    follow(entry, following);
 };
 
 /**

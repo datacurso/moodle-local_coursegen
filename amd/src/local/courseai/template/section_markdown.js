@@ -15,7 +15,8 @@
 
 /**
  * The text of one section of the template generation, the way free creation writes the plan of a section: each activity
- * in bold with its type in italics, and under it, when it has repeat blocks, how many items are written and which they are.
+ * in bold with its type in italics and under it the plan the AI wrote for it: what it covers and, in order, what each
+ * of its parts holds.
  *
  * Pure text: nothing here touches the page.
  *
@@ -27,21 +28,17 @@
 /**
  * The Markdown of one activity.
  *
- * @param {Object} activity {title, type, repeat} where repeat is null or {done, total, last, names}.
- * @param {Object} labels {count: (done, total) => string, includes: (names) => string}
+ * @param {Object} activity {title, type, text} where text is what the AI wrote for the activity, as Markdown (empty
+ *     until it is written).
  * @returns {string}
  */
-export const activityMarkdown = (activity, labels) => {
+export const activityMarkdown = (activity) => {
     const title = String(activity.title || '').trim() || '-';
     const type = String(activity.type || '').trim();
     const lines = [type ? `**${title}** _(${type})_` : `**${title}**`];
-    const repeat = activity.repeat;
-    if (repeat && repeat.total > 0) {
-        const last = repeat.last && repeat.done < repeat.total ? ` · ${repeat.last}` : '';
-        lines.push('', `${labels.count(repeat.done, repeat.total)}${last}`);
-        if (repeat.names && repeat.names.length > 0) {
-            lines.push('', labels.includes(repeat.names.join(', ')));
-        }
+    const text = String(activity.text || '').trim();
+    if (text) {
+        lines.push('', text);
     }
     return lines.join('\n');
 };
@@ -50,9 +47,8 @@ export const activityMarkdown = (activity, labels) => {
  * The Markdown of one section: its activities, in order, separated by a blank line.
  *
  * @param {Array<Object>} activities As for activityMarkdown.
- * @param {Object} labels As for activityMarkdown.
  * @returns {string}
  */
-export const sectionMarkdown = (activities, labels) => activities
-    .map((activity) => activityMarkdown(activity, labels))
+export const sectionMarkdown = (activities) => activities
+    .map((activity) => activityMarkdown(activity))
     .join('\n\n');

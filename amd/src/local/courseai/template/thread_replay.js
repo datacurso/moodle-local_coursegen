@@ -27,6 +27,7 @@
 
 import {milestone, turn} from 'local_coursegen/local/courseai/template/thread';
 import {showWrittenChecklist} from 'local_coursegen/local/courseai/template/generation_checklist';
+import {showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 
 /** Body class of a run that is over: its last step is a check. */
 const SETTLED_CLASS = 'cg-generation-settled';
@@ -59,7 +60,7 @@ const replayReview = async(review) => {
 /**
  * Write the conversation of a finished run again.
  *
- * @param {Object|null} history {started, reviews, completed, sections}, as the page received it.
+ * @param {Object|null} history {started, reviews, completed, sections, plan}, as the page received it.
  * @returns {Promise<void>}
  */
 export const replayRun = async(history) => {
@@ -69,6 +70,7 @@ export const replayRun = async(history) => {
     const started = toMs(history.started);
     await milestone('courseai_template_log_starting', 'ai', 'ai', started);
     await milestone('courseai_template_log_writing', 'ai', 'ai', started);
+    await showPlan(history.plan || []);
     for (const review of history.reviews || []) {
         // eslint-disable-next-line no-await-in-loop
         await replayReview(review);

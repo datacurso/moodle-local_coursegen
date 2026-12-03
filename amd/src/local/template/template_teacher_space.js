@@ -157,6 +157,7 @@ export const openNewTeacherSpace = async(state, tbody, beforeEl, markDirty, inse
             required: read.required,
             instruction: '',
             options: read.options,
+            titles: read.titles,
         });
         markDirty();
     });
@@ -197,7 +198,7 @@ export const editTeacherSpace = async(row, markDirty, onSingle) => {
     row.dataset.required = result.required ? '1' : '0';
     const name = row.querySelector(Selectors.regions.typeLabel);
     if (name) {
-        name.textContent = await spaceName(result.titles);
+        name.textContent = result.titles.join(', ');
     }
     const badge = row.querySelector(Selectors.regions.spaceBadge);
     if (badge) {

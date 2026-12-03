@@ -40,6 +40,7 @@ use local_coursegen\local\service\template_ai_api_service;
 use local_coursegen\local\service\template_course_image_slots;
 use local_coursegen\local\service\template_export_service;
 use local_coursegen\local\service\template_reference_uploads;
+use local_coursegen\local\service\template_run_summary;
 use local_coursegen\local\service\template_units;
 use local_coursegen\local\space\activity_spaces;
 use local_coursegen\local\space\space_files_request;
@@ -218,6 +219,9 @@ class start_template_generation extends external_api {
         // template's course as it happens to look whenever the preview loads.
         // The syllabus's name is kept too, so the course says later what it was made from.
         $coursedata['syllabus'] = $file !== null ? $file->get_filename() : '';
+        // The three instructions of the run are kept apart, so the course says later which one came from where.
+        $coursedata['templateinstruction'] = system_instruction_service::template_instruction_text($template);
+        $coursedata['teacherprompt'] = (string) $params['prompt'];
         // Copied into the course when it is created, each in the place of its space.
         $coursedata['space_activities'] = $spaceactivities;
         $session = new course_session(0, (object) [
@@ -241,6 +245,8 @@ class start_template_generation extends external_api {
             'threadid' => $threadid,
             'sessionid' => (int) $session->get('id'),
             'streamurl' => $api->stream_url($threadid),
+            // What the run is generated with, as the first message of its thread shows it.
+            'summary' => json_encode(template_run_summary::from_coursedata($coursedata)),
         ];
     }
 
@@ -377,6 +383,7 @@ class start_template_generation extends external_api {
             'threadid' => new external_value(PARAM_TEXT, 'Generation thread id'),
             'sessionid' => new external_value(PARAM_INT, 'Local session id'),
             'streamurl' => new external_value(PARAM_URL, 'SSE URL whose consumption runs the generation'),
+            'summary' => new external_value(PARAM_RAW, 'JSON context of the run summary: what the run is generated with'),
         ]);
     }
 

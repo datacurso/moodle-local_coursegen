@@ -47,7 +47,8 @@ final class template_run_summary_test extends \advanced_testcase {
         $this->assertSame('English (EN)', $summary['language']);
         $this->assertTrue($summary['syllabusknown']);
         $this->assertSame('syllabus.pdf', $summary['syllabus']);
-        $this->assertSame('Safety course', $summary['instruction']);
+        $this->assertSame('Safety course', $summary['generalinstruction']);
+        $this->assertFalse($summary['teacherknown']);
         $this->assertFalse($summary['images']);
     }
 
@@ -77,6 +78,34 @@ final class template_run_summary_test extends \advanced_testcase {
 
         $this->assertSame('', $summary['template']);
         $this->assertSame('xx', $summary['language']);
+    }
+
+    /**
+     * A run started with its instructions kept apart tells the system instruction it followed, the template's general
+     * instruction and what the professor typed, each on its own.
+     */
+    public function test_the_three_instructions_are_told_apart(): void {
+        $this->resetAfterTest(true);
+        $this->setAdminUser();
+        // Created in the current user's tenant, the one the summary reads the guideline from.
+        $guideline = \local_coursegen\local\service\system_instruction_service::create([
+            'name' => 'Institutional guideline',
+            'content' => '<p>Use plain words.</p>',
+        ]);
+
+        $summary = template_run_summary::from_coursedata([
+            'templateid' => 0,
+            'payload' => ['general_instruction' => "Explain each idea.\n\nA safety course", 'instructions' => '<p>Use plain words.</p>'],
+            'local_coursegen_select_system_instruction' => (int) $guideline->get('id'),
+            'templateinstruction' => 'Explain each idea.',
+            'teacherprompt' => 'A safety course',
+        ]);
+
+        $this->assertSame('Institutional guideline', $summary['systemname']);
+        $this->assertSame('Use plain words.', $summary['systemtext']);
+        $this->assertSame('Explain each idea.', $summary['generalinstruction']);
+        $this->assertTrue($summary['teacherknown']);
+        $this->assertSame('A safety course', $summary['teacherinstruction']);
     }
 
     /**

@@ -156,6 +156,79 @@ final class template_structure_template_test extends \advanced_testcase {
     }
 
     /**
+     * A choice space already configured says so in its badge, shows only its type and keeps the full text in a title.
+     */
+    public function test_a_configured_choice_space_is_summarised_with_its_type(): void {
+        global $OUTPUT;
+        $this->resetAfterTest();
+        $context = $this->structure_context();
+        $space = &$context['sections'][0]['activities'][1];
+        $space['typelabel'] = 'H5P';
+        $space['ischoicespace'] = true;
+        $space['spacekind'] = 'choice';
+        $space['hasspacefile'] = true;
+        $space['isconfiguredchoice'] = true;
+        $space['spacemissing'] = false;
+        $space['spacefilename'] = 'Quiz option: build a quiz';
+
+        $html = $OUTPUT->render_from_template('local_coursegen/template_structure', $context);
+
+        $this->assertStringContainsString(get_string('courseai_template_space_eyebrow_configured', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString(get_string('courseai_template_space_eyebrow_choice', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString(get_string('courseai_template_space_optional', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString(get_string('courseai_template_space_required', 'local_coursegen'), $html);
+        $this->assertStringContainsString('<p class="cg-activity-desc mb-0">H5P</p>', $html);
+        $this->assertStringNotContainsString('<p class="cg-activity-desc mb-0">Course guide in PDF</p>', $html);
+        $this->assertStringNotContainsString('cg-space-file', $html);
+        $this->assertStringContainsString('title="Course guide in PDF Quiz option: build a quiz"', $html);
+        $this->assertStringContainsString('cg-space-row--done', $html);
+        $this->assertStringContainsString('remove-space-choice', $html);
+    }
+
+    /**
+     * A choice space without a choice keeps its badge, hint-or-instruction and no title.
+     */
+    public function test_a_choice_space_without_choice_is_unchanged(): void {
+        global $OUTPUT;
+        $this->resetAfterTest();
+        $context = $this->structure_context();
+        $space = &$context['sections'][0]['activities'][1];
+        $space['ischoicespace'] = true;
+        $space['spacekind'] = 'choice';
+
+        $html = $OUTPUT->render_from_template('local_coursegen/template_structure', $context);
+
+        $this->assertStringContainsString(get_string('courseai_template_space_eyebrow_choice', 'local_coursegen'), $html);
+        $this->assertStringContainsString(get_string('courseai_template_space_required', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString(get_string('courseai_template_space_eyebrow_configured', 'local_coursegen'), $html);
+        $this->assertStringContainsString('<p class="cg-activity-desc mb-0">Course guide in PDF</p>', $html);
+        $this->assertStringContainsString(get_string('courseai_template_choice_space_missing', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString('title="', $html);
+    }
+
+    /**
+     * A file-upload space with its file is not summarised: it keeps its instruction and file name paragraphs.
+     */
+    public function test_a_filled_upload_space_is_unchanged(): void {
+        global $OUTPUT;
+        $this->resetAfterTest();
+        $context = $this->structure_context();
+        $space = &$context['sections'][0]['activities'][1];
+        $space['hasspacefile'] = true;
+        $space['spacemissing'] = false;
+        $space['spacefilename'] = 'guide.pdf';
+
+        $html = $OUTPUT->render_from_template('local_coursegen/template_structure', $context);
+
+        $this->assertStringContainsString(get_string('courseai_template_space_eyebrow', 'local_coursegen'), $html);
+        $this->assertStringNotContainsString(get_string('courseai_template_space_eyebrow_configured', 'local_coursegen'), $html);
+        $this->assertStringContainsString('<p class="cg-activity-desc mb-0">Course guide in PDF</p>', $html);
+        $this->assertStringContainsString('cg-space-file', $html);
+        $this->assertStringContainsString('guide.pdf', $html);
+        $this->assertStringNotContainsString('title="', $html);
+    }
+
+    /**
      * A structure of one section: a locked page and a required space after it.
      *
      * @return array

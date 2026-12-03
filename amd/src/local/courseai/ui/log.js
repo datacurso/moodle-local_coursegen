@@ -23,6 +23,7 @@
 
 import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {get_string} from 'core/str';
+import {atBottom, follow} from 'local_coursegen/local/courseai/ui/follow_scroll';
 
 /** Map kind → CSS modifier class applied to the left color bar. */
 const KIND_CLASS = {
@@ -195,6 +196,7 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
      * @param {string} params.kind    - 'user'|'ai'|'danger'|'info'|'success'|'neutral'
      * @param {string} params.message - Visible message text.
      * @param {number} [params.createdAt] - When it happened, in ms since epoch; now when absent.
+     * @param {boolean} [params.note] - A note about one item, never shown as a step of the run.
      */
     /**
      * Pick the chronological target: below the checklist once the plan has settled.
@@ -209,7 +211,7 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
         return container;
     };
 
-    const add = ({actor, kind, message, markdown, createdAt = Date.now()}) => {
+    const add = ({actor, kind, message, markdown, createdAt = Date.now(), note = false}) => {
         const target = resolveTarget();
         if (!target) {
             return;
@@ -225,8 +227,9 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
         // you can tell who spoke; AI turns stay flat (no glyph). The single thread
         // is preserved — no opposed bubbles.
         const entry = document.createElement('div');
-        entry.className = 'cg-log-entry ' + kindClass
-            + (isUser ? ' cg-log-entry--turn-user' : ' cg-log-entry--turn-ai');
+        // A note tells what happened to one item while a step runs; it is never shown as a step of its own.
+        const turnClass = isUser ? ' cg-log-entry--turn-user' : ' cg-log-entry--turn-ai';
+        entry.className = 'cg-log-entry ' + kindClass + (note ? ' cg-log-entry--note' : turnClass);
         entry.setAttribute('role', 'status');
 
         const bar = document.createElement('span');
@@ -271,6 +274,7 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
         entry.appendChild(bar);
         entry.appendChild(body);
 
+        const following = atBottom(target);
         target.appendChild(entry);
         // A real turn is now visible in the left panel → the boot skeleton is
         // redundant; hide it so a skeleton never coexists with a message.
@@ -279,13 +283,9 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
             leftSkeleton.style.display = 'none';
         }
         wireFadeExpand(entry, msgSpan, isUser);
-        // Pin the feed to the bottom so the newest entry sits next to the input. Defer
-        // to the next frame: a fresh entry may wrap to several lines, so its height is
-        // not laid out yet on the synchronous append. scrollIntoView on the entry is
-        // more reliable than scrollTop math when sibling heights change.
-        window.requestAnimationFrame(() => {
-            entry.scrollIntoView({block: 'nearest', inline: 'nearest'});
-        });
+        // Keep the newest entry next to the input while the person reads the bottom of the feed; someone who
+        // scrolled up to read earlier entries is never pulled back down.
+        follow(entry, following);
 
         entries.push({el: entry, createdAt});
         startTicker();

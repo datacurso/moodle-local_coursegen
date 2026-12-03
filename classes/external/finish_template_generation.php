@@ -279,7 +279,13 @@ class finish_template_generation extends external_api {
                 (array) ($coursedata['payload']['image_slots'] ?? [])
             );
             // Kept for the conversation a reload shows again.
-            template_run_history::record_completed((int) $params['sessionid'], $courseid, $generatedcms);
+            template_run_history::record_completed(
+                (int) $params['sessionid'],
+                $courseid,
+                $generatedcms,
+                (array) ($result['content_plan']['sections'] ?? []),
+                (array) ($result['written_texts'] ?? [])
+            );
         }
         space_file_storage::delete_session((int) $session->get('userid'), (int) $session->get('id'));
 

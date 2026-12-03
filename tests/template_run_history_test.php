@@ -59,13 +59,22 @@ final class template_run_history_test extends \advanced_testcase {
         $generator->create_module('label', ['course' => $course->id, 'section' => 1]);
         $sessionid = $this->create_session([]);
 
-        template_run_history::record_completed($sessionid, (int) $course->id, [-1 => (int) $written->cmid]);
+        $plan = [['section' => 2, 'name' => 'Unit', 'activities' => [['uid' => 'u1', 'title' => 'Written page']]]];
+        template_run_history::record_completed(
+            $sessionid,
+            (int) $course->id,
+            ['u1' => (int) $written->cmid],
+            $plan,
+            ['u1' => '**What** the page says.']
+        );
 
         $history = template_run_history::for_page(new course_session($sessionid));
         $this->assertGreaterThan(0, $history['completed']);
         $this->assertCount(1, $history['sections']);
         $this->assertSame('Written page', $history['sections'][0]['activities'][0]['title']);
         $this->assertSame(get_string('modulename', 'page'), $history['sections'][0]['activities'][0]['type']);
+        $this->assertSame('**What** the page says.', $history['sections'][0]['activities'][0]['text']);
+        $this->assertSame($plan, $history['plan']);
     }
 
     /**

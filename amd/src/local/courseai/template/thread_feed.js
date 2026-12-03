@@ -25,14 +25,14 @@
  */
 
 /**
- * Whether the list of the activities is on the page.
+ * Whether the planned activities or the list of the activities are on the page.
  *
  * @returns {boolean}
  */
-export const listIsShown = () => {
-    const list = document.getElementById('courseaiLeftChecklist');
+export const listIsShown = () => ['courseaiLeftPlan', 'courseaiLeftChecklist'].some((id) => {
+    const list = document.getElementById(id);
     return !!list && !list.classList.contains('hidden');
-};
+});
 
 /**
  * The feed the next thing of the thread goes into.

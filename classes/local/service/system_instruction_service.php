@@ -254,7 +254,8 @@ class system_instruction_service {
      * The active guidelines of a tenant as the creation page lists them, ordered by name.
      *
      * @param int|null $tenantid Tenant whose guidelines are listed, null for the current user's tenant.
-     * @return array[] Items with id ('si_<id>'), name, category and description.
+     * @return array[] Items with id ('si_<id>'), name, category, description (as stored) and
+     *                 descriptionhtml (the same content cleaned, ready to show).
      */
     public static function page_items(?int $tenantid = null): array {
         $items = [];
@@ -265,9 +266,24 @@ class system_instruction_service {
                 // The table has no category field, so every guideline is listed under the default.
                 'category' => 'General',
                 'description' => $record->content ?? '',
+                'descriptionhtml' => self::content_as_html((string) ($record->content ?? '')),
             ];
         }
         return $items;
+    }
+
+    /**
+     * Guideline content as clean HTML for display.
+     *
+     * The editor stores HTML, but older guidelines were saved as plain text, whose line breaks
+     * would be lost if shown as HTML.
+     *
+     * @param string $content Content as stored.
+     * @return string
+     */
+    private static function content_as_html(string $content): string {
+        $format = $content === strip_tags($content) ? FORMAT_PLAIN : FORMAT_HTML;
+        return format_text($content, $format, ['context' => \context_system::instance()]);
     }
 
     /**
@@ -316,11 +332,7 @@ class system_instruction_service {
      * @return string
      */
     public static function prompt_with_template_instruction(template $template, string $prompt): string {
-        if ($template->get('instructionmode') !== template::INSTRUCTION_MODE_GENERAL) {
-            return $prompt;
-        }
-        $html = (string) $template->get('instruction');
-        $text = trim(content_to_text($html, (int) $template->get('instructionformat')));
+        $text = self::template_instruction_text($template);
         if ($text === '') {
             return $prompt;
         }
@@ -328,6 +340,20 @@ class system_instruction_service {
             return $text;
         }
         return $text . "\n\n" . $prompt;
+    }
+
+    /**
+     * The template's own general instruction as plain text, empty when the template is not in the general mode.
+     *
+     * @param template $template
+     * @return string
+     */
+    public static function template_instruction_text(template $template): string {
+        if ($template->get('instructionmode') !== template::INSTRUCTION_MODE_GENERAL) {
+            return '';
+        }
+        $html = (string) $template->get('instruction');
+        return trim(content_to_text($html, (int) $template->get('instructionformat')));
     }
 
     /**

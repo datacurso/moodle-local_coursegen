@@ -119,6 +119,23 @@ final class guideline_templates_test extends \advanced_testcase {
     }
 
     /**
+     * Cleaned markup from the server is rendered, so its formatting shows instead of its tags.
+     */
+    public function test_preview_renders_cleaned_markup(): void {
+        $this->resetAfterTest();
+
+        $html = $this->render('guideline_preview', [
+            'category' => 'General',
+            'fullcontexttext' => 'Full context',
+            'description' => '<p>Rule one<br>Rule two</p>',
+            'descriptionhtml' => '<p>Rule one<br>Rule two</p>',
+        ]);
+
+        $this->assertStringContainsString('<p>Rule one<br>Rule two</p>', $html);
+        $this->assertStringNotContainsString('&lt;p&gt;', $html);
+    }
+
+    /**
      * HTML in the guideline data is escaped, not rendered.
      */
     public function test_preview_escapes_html_in_data(): void {

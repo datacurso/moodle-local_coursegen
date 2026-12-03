@@ -66,7 +66,6 @@ $PAGE->requires->css(new moodle_url('/local/coursegen/styles/template_left_colum
 $PAGE->requires->css(new moodle_url('/local/coursegen/styles/template_left_cards.css', ['v' => $cssrev]));
 $PAGE->requires->css(new moodle_url('/local/coursegen/styles/template_top_bar.css', ['v' => $cssrev]));
 $PAGE->requires->css(new moodle_url('/local/coursegen/styles/template_images_panel.css', ['v' => $cssrev]));
-$PAGE->requires->css(new moodle_url('/local/coursegen/styles/template_repeat_count.css', ['v' => $cssrev]));
 $PAGE->requires->css(new moodle_url('/local/coursegen/styles/start_chooser.css', ['v' => $cssrev]));
 
 use local_coursegen\local\models\course_session;

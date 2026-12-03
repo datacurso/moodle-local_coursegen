@@ -32,6 +32,7 @@ import {
     removeInstanceRow,
     insertGeneratedRow,
 } from 'local_coursegen/local/template/template_instance_rows';
+import {spaceRowContext} from 'local_coursegen/local/template/template_space_row_context';
 import {openSpaceModal} from 'local_coursegen/local/template/template_space_modal';
 import {pickSpace} from 'local_coursegen/local/template/template_space_picker';
 import {storedOptions} from 'local_coursegen/local/template/template_space_picker_form';
@@ -106,7 +107,7 @@ const hasLeadingGap = (beforeEl) => {
  *
  * @param {HTMLElement} tbody The section's table body.
  * @param {HTMLElement} beforeEl The row-gap or add-row the trigger belongs to.
- * @param {Object} space {modname, name, icon, required, instruction, options, selection}
+ * @param {Object} space {modname, name, icon, required, instruction, options, selection, titles}
  * @returns {Promise<HTMLElement>} The new space row.
  */
 export const insertSpaceRow = async(tbody, beforeEl, space) => {
@@ -116,21 +117,9 @@ export const insertSpaceRow = async(tbody, beforeEl, space) => {
     }
 
     const badge = await spaceBadgeText(space.required);
-    const requiredvalue = requiredFlagOf(space.required);
-    const tempId = nextTempId++;
-    const context = {
-        spaceid: NEW_ROW_PREFIX + tempId,
-        name: space.name,
-        typelabel: space.name,
-        modname: space.modname,
-        icon: space.icon,
-        requiredvalue,
-        badge,
-        instruction: space.instruction,
-        hasinstruction: space.instruction !== '',
-        options: space.options ? JSON.stringify(storedOptions(space.options, space.selection)) : '',
-        ismulti: !!space.options,
-    };
+    const spaceid = NEW_ROW_PREFIX + nextTempId++;
+    const options = space.options ? JSON.stringify(storedOptions(space.options, space.selection)) : '';
+    const context = spaceRowContext(space, spaceid, badge, options);
     const fragment = await renderRowFragment('local_coursegen/template_space_row', context);
     const row = fragment.querySelector(Selectors.regions.spaceRow);
     tbody.insertBefore(fragment, beforeEl);
@@ -257,6 +246,7 @@ const addSpaceAt = async(item, state, markDirty) => {
             instruction: '',
             options: result.options,
             selection: result.selection,
+            titles: result.titles,
         });
         markDirty();
         return;
@@ -350,6 +340,7 @@ const editUploadSpace = async(row, markDirty, instruction) => {
             instruction: '',
             options: result.options,
             selection: result.selection,
+            titles: result.titles,
         });
         markDirty();
     } else {
@@ -398,7 +389,8 @@ const editGeneratedRow = async(row, markDirty) => {
                 required: result.required,
                 instruction: '',
                 options: result.options,
-            selection: result.selection,
+                selection: result.selection,
+                titles: result.titles,
             });
             markDirty();
         } else {
