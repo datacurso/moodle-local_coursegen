@@ -1,3 +1,18 @@
+## 2.0.17-wp
+
+**Released on:** 2026-12-04
+
+**Compatibility note:** This version is compatible only with **Moodle Workplace 4.5**.
+
+## Fixed
+
+- **The data the course service keeps of a deleted user or course is erased again (LCG-PRIV-001)**
+  Since 2.0.15 every erasure task `\local_coursegen\task\erase_remote_data` failed with *HTTP 404*: the plugin called `POST /privacy/delete`, a route the course service does not have. `\local_coursegen\local\service\remote_data_service` now follows the service contract: it calls `POST /privacy/erase` with `service_id` and a `scope`, `user` for a deleted person (plus their named threads) and `threads` for named threads, and reads the `status` and `threads` of the answer. The service keeps each thread under the user who opened it, so a deleted course, or a Privacy API deletion in a course, now names its threads under their owners, found by the new `\local_coursegen\local\service\thread_registry`. As before, the erasure of a person goes to the course service of that person's tenant and the erasure of a course to that of the tenant of whoever deletes it; more than 1000 ids go in several requests. Tests: `tests/local/service/remote_data_service_test.php`, `tests/local/service/thread_registry_test.php`, `tests/privacy_remote_erase_test.php`
+- **The export of a user includes again what the course service keeps of them (LCG-PRIV-001)**
+  The export asked the service without `service_id` and `scope` and read a `threads` list the answer does not have. It now asks with the user scope and writes the `requests`, `token_usage` and `threads` of the answer, through the new `\local_coursegen\privacy\remote_data_exporter`, and still asks the course service of the user's own tenant; an answer that is not an export is reported as the service being unavailable (`error_remote_export`) instead of an empty export. Tests: `tests/privacy_remote_export_test.php`
+- **An erasure the service rejects is no longer retried for nothing**
+  A request the service rejects as not matching its contract (HTTP 400, 404, 405 or 422, or an answer that does not confirm the erasure) fails the same way on every attempt, so the task logs it and ends instead of spending its 12 attempts. Network errors, rate limits and server errors are still retried. A task queued by 2.0.15-wp or 2.0.16-wp for a person is erased with the new contract; one queued for the threads of a course has no owners and only logs that it cannot be erased. Tests: `tests/task/erase_remote_data_test.php`
+
 ## 2.0.15-wp
 
 **Released on:** 2026-11-11
