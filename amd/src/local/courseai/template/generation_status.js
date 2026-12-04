@@ -38,6 +38,8 @@ const NOTICE_STRINGS = {
 };
 
 let noticeTimer = null;
+/** The code of the notice on screen, empty when none is. */
+let shownCode = '';
 
 /**
  * Create the elements under the phase line, once.
@@ -72,9 +74,17 @@ export const resetStatus = () => {
         return;
     }
     clearTimeout(noticeTimer);
+    shownCode = '';
     elements.notice.hidden = true;
     elements.notice.textContent = '';
 };
+
+/**
+ * Whether the AI provider still asks to wait: while it does, what the run does next must not hide that notice.
+ *
+ * @returns {boolean}
+ */
+export const isWaiting = () => shownCode === 'rate_limit_wait';
 
 /**
  * Say what the service reports about the wait.
@@ -104,11 +114,13 @@ export const showNotice = async(data) => {
         attempt: data.attempt,
         of: data.of,
     });
+    shownCode = data.code;
     elements.notice.textContent = text;
     elements.notice.hidden = false;
     // The wait for a provider limit stays until it is over; the others fade if nothing else is said.
     if (data.code !== 'rate_limit_wait') {
         noticeTimer = setTimeout(() => {
+            shownCode = '';
             elements.notice.hidden = true;
         }, NOTICE_SECONDS * 1000);
     }
