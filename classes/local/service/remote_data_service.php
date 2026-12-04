@@ -17,6 +17,7 @@
 namespace local_coursegen\local\service;
 
 use aiprovider_datacurso\httpclient\ai_course_api;
+use aiprovider_datacurso\local\tenant_config as provider_tenant_config;
 use local_coursegen\local\api_client_factory;
 use local_coursegen\local\tenant_config;
 
@@ -60,11 +61,13 @@ class remote_data_service {
     /**
      * Constructor.
      *
-     * In Moodle Workplace each tenant may point at its own course service (tenant_config), so the
-     * client is built with the service URLs of the tenant the data belongs to.
+     * In Moodle Workplace each tenant may point at its own course service (tenant_config) and have
+     * its own licence, so the client is built with the service URLs and the licence of the tenant
+     * the data belongs to. The service only reaches the threads created with the licence of the
+     * request, and these requests often run from the cron, as a user of another tenant.
      *
      * @param ai_course_api|null $client Pre-built client (tests), or null to build it from the configuration.
-     * @param int|null $tenantid Tenant whose service URLs are used, or null for the current user's tenant.
+     * @param int|null $tenantid Tenant whose service URLs and licence are used, or null for the current user's tenant.
      */
     public function __construct(?ai_course_api $client = null, ?int $tenantid = null) {
         if ($client !== null) {
@@ -73,7 +76,30 @@ class remote_data_service {
         }
         $baseurl = self::configured_url('datacurso_service_url', $tenantid);
         $baseurleu = self::configured_url('datacurso_service_url_eu', $tenantid);
-        $this->client = api_client_factory::ai_course_api($baseurl, $baseurleu);
+        $licence = self::tenant_licence($tenantid);
+        $this->client = api_client_factory::ai_course_api($baseurl, $baseurleu, $licence);
+    }
+
+    /**
+     * The licence of a tenant, as aiprovider_datacurso resolves it for the users of that tenant.
+     *
+     * The tenant's own licence, else the site licence. Null leaves the choice to the client, which
+     * then uses the licence of the current user's tenant.
+     *
+     * @param int|null $tenantid Tenant, or null for the current user's tenant.
+     * @return string|null
+     */
+    private static function tenant_licence(?int $tenantid): ?string {
+        if ($tenantid === null) {
+            return null;
+        }
+        $sitelicence = get_config('aiprovider_datacurso', 'licensekey');
+        $value = provider_tenant_config::get('aiprovider_datacurso', $tenantid, 'licensekey', $sitelicence);
+        $licence = trim((string)$value);
+        if ($licence === '') {
+            return null;
+        }
+        return $licence;
     }
 
     /**

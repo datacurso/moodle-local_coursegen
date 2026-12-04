@@ -33,8 +33,9 @@ use local_coursegen\local\tenancy;
  * Custom data, one of:
  * - userid (int) and threadids (string[]): a person, with the threads the plugin held for them;
  * - threadsbyuser (user id => string[]): named threads, grouped by the user who opened them.
- * Both carry tenantid, the tenant whose course service keeps the threads (Workplace), resolved
- * when the task is queued: the task runs from the cron, outside any tenant. Mindfree, LCG-PRIV-001.
+ * Both carry tenantid, the tenant whose course service and licence hold the threads (Workplace),
+ * resolved when the task is queued: the task runs from the cron, as a user of another tenant.
+ * Mindfree, LCG-PRIV-001.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
@@ -46,7 +47,7 @@ class erase_remote_data extends adhoc_task {
      *
      * @param int $userid
      * @param string[] $threadids Threads of the person the plugin holds rows for.
-     * @param int|null $tenantid Tenant whose course service keeps the threads, or null for the current user's tenant.
+     * @param int|null $tenantid Tenant whose course service and licence hold the threads, or null for the current user's tenant.
      * @return void
      */
     public static function queue_user(int $userid, array $threadids, ?int $tenantid = null): void {
@@ -61,7 +62,7 @@ class erase_remote_data extends adhoc_task {
      * Queue the erasure of named threads; nothing is queued when there are none.
      *
      * @param array $threadsbyuser Map of user id => thread ids (string[]).
-     * @param int|null $tenantid Tenant whose course service keeps the threads, or null for the current user's tenant.
+     * @param int|null $tenantid Tenant whose course service and licence hold the threads, or null for the current user's tenant.
      * @return void
      */
     public static function queue_threads(array $threadsbyuser, ?int $tenantid = null): void {

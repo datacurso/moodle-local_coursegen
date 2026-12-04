@@ -78,9 +78,13 @@ final class user_data_eraser {
         if ($userid !== null) {
             $filter['userid'] = $userid;
         }
-        // The service keeps each thread under the user who opened it, so the owners go with the ids.
+        // The service keeps each thread under the user who opened it, with the licence of their
+        // tenant: the owners go with the ids, and each tenant gets its own erasure (Workplace).
         $threadsbyuser = thread_registry::thread_ids_by_user($filter);
-        erase_remote_data::queue_threads($threadsbyuser);
+        $bytenant = self::group_by_owner_tenant($threadsbyuser);
+        foreach ($bytenant as $tenantid => $tenantthreads) {
+            erase_remote_data::queue_threads($tenantthreads, $tenantid);
+        }
         $sessionids = array_keys($DB->get_records('local_coursegen_course_sessions', $filter, '', 'id'));
         self::delete_syllabus_files($sessionids);
         $DB->delete_records('local_coursegen_course_sessions', $filter);
@@ -91,6 +95,21 @@ final class user_data_eraser {
             $promptfilter['usermodified'] = $userid;
         }
         self::erase_prompts($promptfilter);
+    }
+
+    /**
+     * Group the threads of each owner by the tenant of that owner.
+     *
+     * @param array $threadsbyuser Map of user id => thread ids (string[]).
+     * @return array Map of tenant id => (user id => thread ids).
+     */
+    private static function group_by_owner_tenant(array $threadsbyuser): array {
+        $bytenant = [];
+        foreach ($threadsbyuser as $userid => $threadids) {
+            $tenantid = tenancy::get_tenant_id((int)$userid);
+            $bytenant[$tenantid][$userid] = $threadids;
+        }
+        return $bytenant;
     }
 
     /**
