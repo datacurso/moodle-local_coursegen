@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120304
+
+### Fixed
+- **A course from a template keeps the grade categories of the template and their weights**  
+  The new course had every grade item in the course category with the same weight, whatever categories the template had (for example, a final exam of 30 % and partial evaluations of 70 %). The categories of the template are now created in the new course with their names, aggregation, weights, grades to pass and hidden flags, and each activity goes into the category of the template activity it comes from, or of the one it stands for. The activities the generation adds to the lessons, which have no template activity, stay in the course category with no weight, so they do not change the weighting of the template. A template without categories builds its courses as before.
+
 ## [2.0.16-wp] - 2026120303
 
 ### Changed
