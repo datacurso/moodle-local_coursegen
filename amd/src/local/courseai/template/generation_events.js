@@ -36,7 +36,8 @@ import {
     writeActivity,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {isWaiting, resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {getString} from 'core/str';
 import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {
@@ -46,6 +47,35 @@ import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/p
 
 
 export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
+
+/** The activities being written, by uid, in the order they started: the last one is the one the status bar names. */
+const running = new Map();
+
+/**
+ * The run moved: a notice about a wait that is over leaves, and the status bar of the thread says again what is being
+ * written, the activity started last or, when none is going, the phase. While the AI provider still asks to wait,
+ * that notice stays.
+ *
+ * @param {Object} progress Mutable {total, done} counters.
+ * @param {Function} paintStage Shows one phase label, by key.
+ * @returns {void}
+ */
+const showMoving = (progress, paintStage) => {
+    if (isWaiting() || (progress.total > 0 && progress.done >= progress.total)) {
+        return;
+    }
+    resetStatus();
+    const names = [...running.values()].filter(Boolean);
+    if (names.length === 0) {
+        if (typeof paintStage === 'function') {
+            paintStage('activities');
+        }
+        return;
+    }
+    getString('courseai_template_working_activity', 'local_coursegen', names[names.length - 1])
+        .then((text) => showWorkingIndicator({}, text))
+        .catch(() => undefined);
+};
 
 /**
  * Reset the progress counters for a phase that is starting over.
@@ -114,9 +144,11 @@ const finishActivity = (data, progress, paintStage) => {
     markRow(data.uid, 'done');
     forgetRetries(data.uid);
     writeActivity(data.uid, data.text || '');
+    running.delete(String(data.uid));
     if (countDone(String(data.uid), progress)) {
         closeActivity(data.uid, progress);
     }
+    showMoving(progress, paintStage);
     if (progress.total > 0 && progress.done >= progress.total) {
         paintStage('saving');
     }
@@ -132,6 +164,7 @@ const finishActivity = (data, progress, paintStage) => {
  * @returns {string} ''
  */
 const failActivityRow = (data, progress) => {
+    running.delete(String(data.uid));
     markRow(data.uid, 'pending');
     failActivity(data.uid, progress);
     tellFailure(data).catch(() => undefined);
@@ -180,14 +213,18 @@ const EVENT_HANDLERS = {
     review_needed: reviewActivities,
     activity_progress_init: (data, progress, paintStage) => {
         resetStatus();
+        running.clear();
         resetProgress(progress, data);
         openChecklist(progress);
         paintStage('activities');
         return '';
     },
-    activity_progress_start: (data) => {
+    activity_progress_start: (data, progress, paintStage) => {
         markRow(data.uid, 'running');
         addActivity(data);
+        running.delete(String(data.uid));
+        running.set(String(data.uid), data.name || '');
+        showMoving(progress, paintStage);
         return '';
     },
     // What the AI plans, section by section, and every plan it had to write again or could not write, is told as it

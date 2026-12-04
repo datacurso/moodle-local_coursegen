@@ -1179,6 +1179,7 @@ $string['courseai_template_review_hint'] = 'Review the generated activities. If 
 $string['courseai_template_review_placeholder'] = 'What would you like to change?';
 $string['courseai_template_review_title'] = 'Review the generated course';
 $string['courseai_template_video_missing'] = 'No suitable video was found for "{$a}", so this activity was created without it.';
+$string['courseai_template_working_activity'] = 'Writing «{$a}»…';
 $string['courseai_template_stage_reviewing'] = 'Waiting for your review…';
 $string['courseai_template_generating_title'] = 'Creating the course from the template';
 $string['courseai_template_stage_activities'] = 'Generating the course activities…';
