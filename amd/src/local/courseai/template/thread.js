@@ -113,9 +113,9 @@ const getLog = () => {
  */
 export const turn = (actor, kind, message, markdown = false, createdAt = Date.now(), isNote = false) => {
     if (!String(message || '').trim()) {
-        return;
+        return null;
     }
-    getLog().add({actor, kind, message, markdown, createdAt, note: isNote});
+    return getLog().add({actor, kind, message, markdown, createdAt, note: isNote}) || null;
 };
 
 /**
