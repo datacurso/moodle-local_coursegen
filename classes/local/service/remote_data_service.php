@@ -84,13 +84,14 @@ class remote_data_service {
      * The licence of a tenant, as aiprovider_datacurso resolves it for the users of that tenant.
      *
      * The tenant's own licence, else the site licence. Null leaves the choice to the client, which
-     * then uses the licence of the current user's tenant.
+     * then uses the licence of the current user's tenant; so does a provider without licences per
+     * tenant, where every request uses the site licence anyway.
      *
      * @param int|null $tenantid Tenant, or null for the current user's tenant.
      * @return string|null
      */
     private static function tenant_licence(?int $tenantid): ?string {
-        if ($tenantid === null) {
+        if ($tenantid === null || !class_exists(provider_tenant_config::class)) {
             return null;
         }
         $sitelicence = get_config('aiprovider_datacurso', 'licensekey');
