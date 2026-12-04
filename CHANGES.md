@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120143
+
+### Fixed
+- **The notice that the generation resumes leaves once it moves, and the thread names the activity being written**  
+  When the AI provider asked to wait, the status bar of the thread kept «Retomando la generación…» until the next phase, minutes later, while the activities were already being written again, so the run looked stuck. That notice now leaves as soon as an activity starts or is made, and the status bar says which activity is being written («Generando «…»…»), or the phase when none is going. The notice that asks to wait stays until the wait is over.
+
 ## [2.0.16] - 2026120142
 
 ### Fixed
