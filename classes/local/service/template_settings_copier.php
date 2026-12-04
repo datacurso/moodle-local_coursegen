@@ -32,8 +32,8 @@ use course_modinfo;
  * The date an activity must be completed by is never copied. The dates of a restriction are moved by the distance
  * between the start dates of the new course and of the template's course (see {@see self::date_shift()}), so a
  * restriction opens at the same point of the course; when the new course has no start date they are left out.
- * What the course sets as a whole around its activities (the criteria that complete it) is copied by
- * {@see template_course_completion_copier}.
+ * What the course sets as a whole around its activities is copied by {@see template_course_completion_copier} (the
+ * criteria that complete it) and {@see template_grade_categories} (the grade categories and their weights).
  *
  * @package    local_coursegen
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -95,6 +95,8 @@ final class template_settings_copier {
             }
         }
         template_course_completion_copier::copy($basecourseid, $courseid, $counterparts);
+        $owners = template_grade_categories::owners($payloadactivities, $generatedcms);
+        template_grade_categories::copy($basecourseid, $courseid, $created, $owners);
         course_modinfo::clear_instance_cache($courseid);
         rebuild_course_cache($courseid, true);
     }
