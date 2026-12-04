@@ -349,6 +349,7 @@ $string['error_not_your_session'] = 'Этот сеанс вам не прина�
 $string['error_processing_request'] = 'Ошибка при обработке вашего запроса';
 $string['error_prompt_required'] = 'Вы должны предоставить подсказку, если тип контекста — «Пользовательская подсказка».';
 $string['error_remote_erase'] = 'Сервис курсов не подтвердил удаление хранящихся у него данных.';
+$string['error_remote_export'] = 'Сервис курсов не вернул экспорт хранящихся у него данных.';
 $string['error_saving_session'] = 'Не удалось сохранить сеанс планирования. Пожалуйста, попробуйте еще раз.';
 $string['error_sending_activity_file'] = 'Ошибка при загрузке файла в сеанс активности AI: {$a}.';
 $string['error_sending_feedback'] = 'Ошибка отправки отзыва на сеанс планирования AI: {$a}.';

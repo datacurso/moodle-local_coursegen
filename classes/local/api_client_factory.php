@@ -39,22 +39,27 @@ class api_client_factory {
     /** @var array|null Last base URLs passed to ai_course_api() (recorded in PHPUnit runs only). */
     private static ?array $lasturls = null;
 
+    /** @var string|null Last licence passed to ai_course_api() (recorded in PHPUnit runs only). */
+    private static ?string $lastlicence = null;
+
     /**
      * Build (or return the injected test double for) the AI course API client.
      *
      * @param string|null $baseurl Optional standard-region base URL override.
      * @param string|null $baseurleu Optional EU-region base URL override.
+     * @param string|null $licensekey Licence to send, or null for the licence of the current user's tenant.
      * @return ai_course_api
      */
-    public static function ai_course_api(?string $baseurl, ?string $baseurleu): ai_course_api {
+    public static function ai_course_api(?string $baseurl, ?string $baseurleu, ?string $licensekey = null): ai_course_api {
         if (defined('PHPUNIT_TEST') && PHPUNIT_TEST) {
             self::$lasturls = ['baseurl' => $baseurl, 'baseurleu' => $baseurleu];
+            self::$lastlicence = $licensekey;
             if (self::$testclient !== null) {
                 return self::$testclient;
             }
         }
 
-        return new ai_course_api(null, $baseurl, $baseurleu, self::COMPONENT);
+        return new ai_course_api($licensekey, $baseurl, $baseurleu, self::COMPONENT);
     }
 
     /**
@@ -89,6 +94,7 @@ class api_client_factory {
         self::$testclient = $client;
         if ($client === null) {
             self::$lasturls = null;
+            self::$lastlicence = null;
         }
     }
 
@@ -104,5 +110,19 @@ class api_client_factory {
         }
 
         return self::$lasturls;
+    }
+
+    /**
+     * Return the licence received by the last ai_course_api() call. PHPUnit only.
+     *
+     * @return string|null The licence, or null when the client resolves it from the current user's tenant.
+     * @throws \coding_exception When called outside a PHPUnit run.
+     */
+    public static function get_last_licence(): ?string {
+        if (!(defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+            throw new \coding_exception('api_client_factory::get_last_licence() can only be used in PHPUnit tests.');
+        }
+
+        return self::$lastlicence;
     }
 }

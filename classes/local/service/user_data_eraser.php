@@ -52,11 +52,9 @@ final class user_data_eraser {
         global $DB;
 
         // The person's threads live in the course service of their own tenant (Workplace).
-        erase_remote_data::queue(
-            $userid,
-            remote_data_service::thread_ids(['userid' => $userid]),
-            tenancy::get_tenant_id($userid)
-        );
+        $threadids = thread_registry::thread_ids(['userid' => $userid]);
+        $tenantid = tenancy::get_tenant_id($userid);
+        erase_remote_data::queue_user($userid, $threadids, $tenantid);
         $sessionids = $DB->get_fieldset_select('local_coursegen_course_sessions', 'id', 'userid = ?', [$userid]);
         self::delete_syllabus_files($sessionids);
         $DB->delete_records('local_coursegen_course_sessions', ['userid' => $userid]);
@@ -80,7 +78,13 @@ final class user_data_eraser {
         if ($userid !== null) {
             $filter['userid'] = $userid;
         }
-        erase_remote_data::queue(null, remote_data_service::thread_ids($filter));
+        // The service keeps each thread under the user who opened it, with the licence of their
+        // tenant: the owners go with the ids, and each tenant gets its own erasure (Workplace).
+        $threadsbyuser = thread_registry::thread_ids_by_user($filter);
+        $bytenant = self::group_by_owner_tenant($threadsbyuser);
+        foreach ($bytenant as $tenantid => $tenantthreads) {
+            erase_remote_data::queue_threads($tenantthreads, $tenantid);
+        }
         $sessionids = array_keys($DB->get_records('local_coursegen_course_sessions', $filter, '', 'id'));
         self::delete_syllabus_files($sessionids);
         $DB->delete_records('local_coursegen_course_sessions', $filter);
@@ -91,6 +95,21 @@ final class user_data_eraser {
             $promptfilter['usermodified'] = $userid;
         }
         self::erase_prompts($promptfilter);
+    }
+
+    /**
+     * Group the threads of each owner by the tenant of that owner.
+     *
+     * @param array $threadsbyuser Map of user id => thread ids (string[]).
+     * @return array Map of tenant id => (user id => thread ids).
+     */
+    private static function group_by_owner_tenant(array $threadsbyuser): array {
+        $bytenant = [];
+        foreach ($threadsbyuser as $userid => $threadids) {
+            $tenantid = tenancy::get_tenant_id((int)$userid);
+            $bytenant[$tenantid][$userid] = $threadids;
+        }
+        return $bytenant;
     }
 
     /**

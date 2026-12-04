@@ -349,6 +349,7 @@ $string['error_not_your_session'] = 'Cette session ne vous appartient pas';
 $string['error_processing_request'] = 'Erreur lors du traitement de votre demande';
 $string['error_prompt_required'] = 'Vous devez fournir une invite lorsque le type de contexte est « Invite personnalisée ».';
 $string['error_remote_erase'] = 'Le service de cours n\'a pas confirmé la suppression des données qu\'il conserve.';
+$string['error_remote_export'] = 'Le service de cours n\'a pas répondu avec un export des données qu\'il conserve.';
 $string['error_saving_session'] = 'Échec de l\'enregistrement de la session de planification. Veuillez réessayer.';
 $string['error_sending_activity_file'] = 'Erreur lors du téléchargement du fichier vers la session d\'activité AI : {$a}';
 $string['error_sending_feedback'] = 'Erreur lors de l\'envoi des commentaires à la session de planification AI : {$a}';
