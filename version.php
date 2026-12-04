@@ -25,8 +25,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_coursegen';
-$plugin->release = '2.0.15-wp';
-$plugin->version = 2026111100;
+$plugin->release = '2.0.17-wp';
+$plugin->version = 2026120400;
 $plugin->requires = 2024100700; // Moodle 4.5.
 $plugin->maturity = MATURITY_STABLE;
 $plugin->supported = [405, 405]; // Moodle Workplace 4.5 only.
