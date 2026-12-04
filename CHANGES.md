@@ -2,6 +2,58 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.10] - 2026110911
+
+### Changed
+- **The questions of the AI show only what is needed**  
+  A question that is a yes or no is its question and two buttons, Yes and No, and it is answered by pressing one: no title, no explanation, no "Continue". A question that asks for a file has two buttons, one to attach it (the file is the answer as soon as it is picked) and one to go on without it. The options of a question with one choice are radio buttons, and those of a question with several are checkboxes, with the same markup as the rest of the interface. Only a card with several questions keeps its title and its Continue button.
+
+## [2.0.10] - 2026110910
+
+### Added
+- **The summary at the top of the conversation says whether pictures are made**  
+  It listed the template, the language, the syllabus and the instruction, but not the pictures. It now has an Images row, and it changes when an answer to the AI turns them on, also when the page is opened again.
+
+## [2.0.10] - 2026110909
+
+### Changed
+- **Stop and Resume sit where free mode has them**  
+  They were drawn in the header of the right column with a style of their own. They are now the same buttons as free mode, at the bottom of the left column where the composer would be, and the bar goes away when the run ends.
+
+## [2.0.10] - 2026110908
+
+### Added
+- **The AI asks before it starts, when what was asked for does not fit**  
+  When the instruction or the template asks for something the request was not given (pictures asked for and turned off, a document the instructions lean on and nobody attached, a language that contradicts what was written), the generation now stops and asks, as one more message of the conversation. A question can be a switch, one choice, several choices, a file or some text, and the person answers or goes on without answering. The questions come from the AI service, so a new kind of question needs no change here. A file is attached with the same filepicker as the syllabus.
+
+## [2.0.10] - 2026110907
+
+### Added
+- **A generation from a template can be stopped, and resumed**  
+  The header of the generation now has a Stop button from the moment Generate is pressed, and a Resume button once it is stopped. Stopping closes the stream at once and tells the AI service, which cancels every request it had under the run and answers only when nothing is going any more, so nothing keeps spending the license. What was already made is kept; Resume makes only what is missing. If the service cannot confirm the stop, the thread says so.
+
+### Fixed
+- **The relay notices that the browser left even while the service is silent**  
+  PHP only learns that the browser left when it writes to it, so a long wait for the AI left the relay connected and the service generating for nobody. The relay now writes a comment to the browser every second, which the browser ignores, and ends the transfer as soon as the browser is gone.
+
+## [2.0.10] - 2026110906
+
+### Fixed
+- **The error of a template generation shows in the conversation, not over the page**  
+  When a generation stopped, the message with "Try again" and "Close" was added at the end of the page and spread over its whole width, below both columns. It now appears as one more message of the left column, with the same look as the rest of the thread.
+
+## [2.0.10] - 2026110905
+
+### Fixed
+- **The generation of a course from a template shows from the click**  
+  The page stayed empty until the service answered, which takes close to a minute while the syllabus is sent to the AI. The generating page, with its "Starting the generation…" step, now opens as soon as the button is pressed, and it closes again with the error if the run cannot start.
+
+## [2.0.10] - 2026110904
+
+### Changed
+- **The progress of a course generated from a template reaches the browser through Moodle**  
+  The browser opened the stream of the AI service itself, so the address of the service was in the page and nobody checked who read the run. It now reads it from this plugin, like the activity and the course stream: only the user who started the run, and who may still generate from a template, can read it, and the service address stays on the server.
+
 ## [2.0.10] - 2026110903
 
 ### Fixed
