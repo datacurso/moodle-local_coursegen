@@ -39,7 +39,9 @@ import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-p
 import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
 import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
-import {tellFailure, tellMap, tellRetry, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
+import {
+    forgetRetries, tellFailure, tellMap, tellRetry, tellSection,
+} from 'local_coursegen/local/courseai/template/generation_narration';
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 
 
@@ -110,6 +112,7 @@ const reviewActivities = (data, progress) => {
  */
 const finishActivity = (data, progress, paintStage) => {
     markRow(data.uid, 'done');
+    forgetRetries(data.uid);
     writeActivity(data.uid, data.text || '');
     if (countDone(String(data.uid), progress)) {
         closeActivity(data.uid, progress);

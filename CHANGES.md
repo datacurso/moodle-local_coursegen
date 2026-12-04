@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16-wp] - 2026120305
+
+### Fixed
+- **A retry note of an activity leaves the thread once the activity is made**  
+  While a course is created from a template, each failed attempt of an activity adds a note to the thread («… falló: … Se intenta de nuevo (intento 2 de 3)»). Those notes stayed after the activity was made on a later attempt. They now leave the thread as soon as that activity is made; a note that an activity could not be made, and every other message, stays.
+
 ## [2.0.16-wp] - 2026120304
 
 ### Fixed

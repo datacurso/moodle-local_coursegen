@@ -289,6 +289,7 @@ export const createLog = ({container, actionContainer, isActionPhase}) => {
 
         entries.push({el: entry, createdAt});
         startTicker();
+        return entry;
     };
 
     /**
