@@ -85,6 +85,12 @@ const values = (data, reason = '') => ({
  */
 const note = (kind, text) => turn('ai', kind, text, false, Date.now(), true);
 
+/** The retry notes still shown, by activity uid: they leave the thread once that activity is made. */
+const retryNotes = new Map();
+
+/** The activities already made: a retry note told after one of them is made is never shown. */
+const madeActivities = new Set();
+
 /**
  * Say how the course map goes: it is only told when it was sent back or could not be written.
  *
@@ -131,7 +137,28 @@ export const tellSection = async(data) => {
  */
 export const tellRetry = async(data) => {
     const reason = await reasonOf(data);
-    note('info', await getString('courseai_template_activity_retry', 'local_coursegen', values(data, reason)));
+    const text = await getString('courseai_template_activity_retry', 'local_coursegen', values(data, reason));
+    const uid = String(data.uid);
+    if (madeActivities.has(uid)) {
+        return;
+    }
+    const entry = note('info', text);
+    if (entry) {
+        retryNotes.set(uid, [...(retryNotes.get(uid) || []), entry]);
+    }
+};
+
+/**
+ * Take the retry notes of one activity out of the thread once it is made: they only tell an attempt in progress.
+ * A failure note, and every other turn, stays.
+ *
+ * @param {string|number} uid The activity made.
+ */
+export const forgetRetries = (uid) => {
+    const key = String(uid);
+    madeActivities.add(key);
+    (retryNotes.get(key) || []).forEach((entry) => entry.remove());
+    retryNotes.delete(key);
 };
 
 /**
