@@ -52,7 +52,10 @@ final class privacy_provider_test extends provider_testcase {
             ->disableOriginalConstructor()
             ->onlyMethods(['request'])
             ->getMock();
-        $client->method('request')->willReturn(['threads' => [], 'deleted' => 0]);
+        $client->method('request')->willReturn([
+            'status' => 'exported',
+            'data' => ['requests' => [], 'token_usage' => [], 'threads' => []],
+        ]);
         api_client_factory::set_test_client($client);
     }
 

@@ -32,7 +32,6 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
-use local_coursegen\local\service\remote_data_service;
 use local_coursegen\local\service\user_data_eraser;
 use stdClass;
 
@@ -113,7 +112,7 @@ class provider implements
             // Activity feedback (POST /activity/feedback).
             'approval_status',
             'instruction',
-            // Privacy export and deletion (POST /privacy/export, /privacy/delete).
+            // Privacy export and erasure (POST /privacy/export, /privacy/erase).
             'thread_ids',
             // Added by the provider transport layer to every single call.
             'userid',
@@ -322,35 +321,7 @@ class provider implements
             $records->close();
         }
 
-        self::export_remote_data($user, $context);
-    }
-
-    /**
-     * Export what the Datacurso course service keeps of the user's threads (Mindfree, LCG-PRIV-001).
-     *
-     * When the service cannot be reached, the export says so instead of failing: the rest of the
-     * user's data is still exported, and the service deletes its copy when the retention expires.
-     *
-     * @param stdClass $user The user being exported.
-     * @param \context_user $context Their user context.
-     */
-    protected static function export_remote_data(stdClass $user, \context_user $context): void {
-        $subcontext = [
-            get_string('privacy:metadata:local_coursegen', 'local_coursegen'),
-            get_string('privacy:remote_service', 'local_coursegen'),
-        ];
-        try {
-            $threads = (new remote_data_service())->export_user((int)$user->id);
-        } catch (\Throwable $e) {
-            debugging('Could not export the data kept by the course service: ' . $e->getMessage(), DEBUG_DEVELOPER);
-            writer::with_context($context)->export_data($subcontext, (object)[
-                'status' => get_string('privacy:remote_unavailable', 'local_coursegen'),
-            ]);
-            return;
-        }
-        if ($threads !== []) {
-            writer::with_context($context)->export_data($subcontext, (object)['threads' => $threads]);
-        }
+        remote_data_exporter::export((int)$user->id, $context);
     }
 
     /**

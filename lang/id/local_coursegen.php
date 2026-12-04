@@ -488,6 +488,7 @@ $string['error_processing_activity'] = 'Kesalahan besar saat memproses aktivitas
 $string['error_processing_request'] = 'Terjadi kesalahan saat memproses permintaan Anda';
 $string['error_prompt_required'] = 'Anda harus memberikan prompt ketika jenis konteksnya adalah "Prompt khusus".';
 $string['error_remote_erase'] = 'Layanan kursus tidak mengonfirmasi penghapusan data yang disimpannya.';
+$string['error_remote_export'] = 'Layanan kursus tidak menjawab dengan ekspor data yang disimpannya.';
 $string['error_saving_session'] = 'Gagal menyimpan sesi perencanaan. Silakan coba lagi.';
 $string['error_sending_activity_file'] = 'Kesalahan saat mengunggah file ke sesi aktivitas AI';
 $string['error_sending_feedback'] = 'Terjadi kesalahan saat mengirim masukan ke sesi perencanaan AI';
