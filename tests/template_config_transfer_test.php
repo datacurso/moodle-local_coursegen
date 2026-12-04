@@ -19,6 +19,7 @@ namespace local_coursegen;
 use local_coursegen\local\models\template;
 use local_coursegen\local\service\teacher_space_options;
 use local_coursegen\local\service\template_config_transfer;
+use local_coursegen\local\service\template_import_match;
 use local_coursegen\local\service\template_persistence_service;
 
 /**
@@ -91,7 +92,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         [$course, $templateid] = $this->create_template();
         $data = template_config_transfer::export($templateid);
 
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertTrue($result['ok']);
         $this->assertSame($templateid, $result['templateid']);
@@ -112,7 +113,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         $this->assertSame(0, $data['template']['visible']);
 
         $DB->set_field('local_coursegen_template', 'visible', 1, ['id' => $templateid]);
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertTrue($result['ok']);
         $this->assertEquals(0, $DB->get_field('local_coursegen_template', 'visible', ['id' => $result['templateid']]));
@@ -129,7 +130,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         unset($data['template']['visible']);
         $DB->set_field('local_coursegen_template', 'visible', 0, ['id' => $templateid]);
 
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertTrue($result['ok']);
         $this->assertEquals(0, $DB->get_field('local_coursegen_template', 'visible', ['id' => $result['templateid']]));
@@ -149,7 +150,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         }
         unset($activity);
 
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertTrue($result['ok']);
         $scopes = $DB->get_fieldset_select('local_coursegen_tpl_activity', 'templatescope', 'templateid = ?', [$templateid]);
@@ -169,7 +170,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         course_delete_module($forum->id);
         $DB->set_field('local_coursegen_template', 'name', 'Untouched', ['id' => $templateid]);
 
-        $result = template_config_transfer::import((int) $course->id, $data, 'Changed');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Changed', false, $templateid);
 
         $this->assertFalse($result['ok']);
         $this->assertNull($result['templateid']);
@@ -214,7 +215,7 @@ final class template_config_transfer_test extends \advanced_testcase {
         $data = template_config_transfer::parse(json_encode(template_config_transfer::export($templateid)));
         $exported = array_column($data['activities'], 'syllabusfile');
         $DB->set_field('local_coursegen_tpl_activity', 'syllabusfile', 0, ['templateid' => $templateid]);
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertSame([1, 0], $exported);
         $this->assertTrue($result['ok']);
@@ -252,7 +253,7 @@ final class template_config_transfer_test extends \advanced_testcase {
 
         $data = template_config_transfer::parse(json_encode(template_config_transfer::export($templateid)));
         $DB->delete_records('local_coursegen_tpl_space', ['templateid' => $templateid]);
-        $result = template_config_transfer::import((int) $course->id, $data, 'Imported');
+        $result = template_config_transfer::import((int) $course->id, $data, 'Imported', false, $templateid);
 
         $this->assertTrue($result['ok']);
         $stored = $DB->get_field('local_coursegen_tpl_space', 'options', ['templateid' => $templateid]);
@@ -273,5 +274,67 @@ final class template_config_transfer_test extends \advanced_testcase {
     public function test_a_file_that_is_not_a_configuration_is_refused(): void {
         $this->expectException(\moodle_exception::class);
         template_config_transfer::parse('{"format": 99}');
+    }
+
+    /**
+     * Importing over a course that already has a template makes a new one unless one of the course is chosen.
+     */
+    public function test_import_without_a_target_makes_a_new_template_beside_the_one_of_the_course(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $data = template_config_transfer::export($templateid);
+
+        $result = template_config_transfer::import((int) $course->id, $data, 'Second');
+
+        $this->assertTrue($result['ok']);
+        $this->assertNotSame($templateid, $result['templateid']);
+        $this->assertSame('Original', $DB->get_field('local_coursegen_template', 'name', ['id' => $templateid]));
+        $this->assertSame('Second', $DB->get_field('local_coursegen_template', 'name', ['id' => $result['templateid']]));
+        $this->assertSame(2, $DB->count_records('local_coursegen_template', ['courseid' => $course->id]));
+    }
+
+    /**
+     * A template of another course is never replaced by an import over this one.
+     */
+    public function test_a_target_of_another_course_is_refused(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $data = template_config_transfer::export($templateid);
+        $other = $this->getDataGenerator()->create_course();
+        $DB->set_field('local_coursegen_template', 'courseid', $other->id, ['id' => $templateid]);
+
+        $result = template_config_transfer::import((int) $course->id, $data, 'Changed', false, $templateid);
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame('target', $result['problems'][0]['type']);
+        $this->assertSame('Original', $DB->get_field('local_coursegen_template', 'name', ['id' => $templateid]));
+    }
+
+    /**
+     * The template of the course with the name and the structure of the file is suggested; with neither, a new one.
+     */
+    public function test_the_closest_template_of_the_course_is_suggested(): void {
+        global $DB;
+
+        [$course, $templateid] = $this->create_template();
+        $data = template_config_transfer::export($templateid);
+        $empty = new template(0);
+        $empty->set('name', 'Other');
+        $empty->set('courseid', (int) $course->id);
+        $empty->create();
+
+        $candidates = template_import_match::candidates((int) $course->id, $data);
+        $this->assertSame($templateid, $candidates[0]['id']);
+        $this->assertTrue($candidates[0]['samename']);
+        $this->assertEquals(1.0, $candidates[0]['similarity']);
+        $this->assertSame($templateid, template_import_match::suggested($candidates));
+
+        $DB->delete_records('local_coursegen_tpl_instance', ['templateid' => $templateid]);
+        $DB->delete_records('local_coursegen_tpl_activity', ['templateid' => $templateid]);
+        $DB->delete_records('local_coursegen_tpl_section', ['templateid' => $templateid]);
+        $candidates = template_import_match::candidates((int) $course->id, $data, 'Renamed');
+        $this->assertSame(0, template_import_match::suggested($candidates));
     }
 }

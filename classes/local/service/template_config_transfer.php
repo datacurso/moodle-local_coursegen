@@ -146,9 +146,17 @@ final class template_config_transfer {
      * @param array $data A configuration read by {@see self::parse()}.
      * @param string $name The template's name, or empty to keep the one of the configuration.
      * @param bool $dryrun Whether to only check the course and write nothing.
+     * @param int $targetid The template of this course the configuration replaces, or 0 to create a new template:
+     *     a course can hold several templates, so the course alone never says which one is meant.
      * @return array {ok: bool, problems: array, counts: array, templateid: ?int, name: string}
      */
-    public static function import(int $courseid, array $data, string $name = '', bool $dryrun = false): array {
+    public static function import(
+        int $courseid,
+        array $data,
+        string $name = '',
+        bool $dryrun = false,
+        int $targetid = 0
+    ): array {
         global $DB;
 
         $DB->get_record('course', ['id' => $courseid], 'id', MUST_EXIST);
@@ -159,6 +167,9 @@ final class template_config_transfer {
         }
 
         $problems = [];
+        if ($targetid > 0 && !$DB->record_exists('local_coursegen_template', ['id' => $targetid, 'courseid' => $courseid])) {
+            $problems['target'] = ['type' => 'target', 'templateid' => $targetid];
+        }
         $sections = self::sections($data, $sectionids, $keys, $problems);
         $templatename = $name !== '' ? $name : (string) $data['template']['name'];
         $result = [
@@ -174,7 +185,7 @@ final class template_config_transfer {
             'name' => $templatename,
         ];
         if ($result['ok'] && !$dryrun) {
-            $result['templateid'] = self::write($courseid, $data, $templatename, $sections);
+            $result['templateid'] = self::write($courseid, $data, $templatename, $sections, $targetid);
         }
         return $result;
     }
@@ -299,19 +310,22 @@ final class template_config_transfer {
     }
 
     /**
-     * Create or update the template of the course and rebuild everything it holds.
+     * Create a template over the course, or update the chosen one of it, and rebuild everything it holds.
      *
      * @param int $courseid
      * @param array $data
      * @param string $name
      * @param array $sections The sections made by {@see self::sections()}.
+     * @param int $targetid The template of the course to replace, or 0 to create one.
      * @return int The template's id.
      */
-    private static function write(int $courseid, array $data, string $name, array $sections): int {
+    private static function write(int $courseid, array $data, string $name, array $sections, int $targetid): int {
         global $DB, $USER;
 
         $transaction = $DB->start_delegated_transaction();
-        $existing = $DB->get_record('local_coursegen_template', ['courseid' => $courseid]);
+        $existing = $targetid > 0
+            ? $DB->get_record('local_coursegen_template', ['id' => $targetid, 'courseid' => $courseid])
+            : false;
         $template = new template($existing ? (int) $existing->id : 0);
         if (!$existing) {
             $template->set('courseid', $courseid);

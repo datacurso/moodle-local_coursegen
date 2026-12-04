@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120307
+
+### Fixed
+- **Importing a template configuration no longer replaces the template the course already has**  
+  A course can hold several templates, but the import replaced whatever template the chosen course had, so importing a second configuration over the same course never made a new template. Once the course matches the file, a second step now asks whether the file creates a new template or replaces one of the templates of that course. The template with the same name or the closest structure is suggested, with how alike its structure is. The command line takes `--target=N` to replace a template, and makes a new one without it.
+
 ## [2.0.16] - 2026120306
 
 ### Fixed
