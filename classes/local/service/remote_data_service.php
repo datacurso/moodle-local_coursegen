@@ -21,30 +21,38 @@ use local_coursegen\local\api_client_factory;
 use local_coursegen\local\tenant_config;
 
 /**
- * Asks the Datacurso course service to export or delete what it keeps of a person or a course.
+ * Asks the Datacurso course service to export or erase what it keeps of a person or of some threads.
  *
  * The service keeps, per planning session or activity generation (a thread), the prompt, the
  * conversation, the generated content and the files made for it, for at most its retention period
- * (30 days by default). The plugin knows the id of every thread it opened: the session_id of the
- * planning sessions and the job_id of the module jobs. A deletion names those ids and, for a person,
- * the person too, so threads the plugin no longer holds a row for are deleted as well.
- *
- * The service only touches the threads of this plugin (it identifies itself on every call) on this
- * site. Mindfree, LCG-PRIV-001.
+ * (30 days by default). Every request names the plugin (service_id), the user and a scope:
+ * - scope "user" reaches every thread the service recorded for the user;
+ * - scope "threads" reaches only the named threads, and only those of the named user.
+ * The transport of aiprovider_datacurso adds the site, the user pseudonym and the licence. The
+ * service only touches threads created with the licence of the request. Mindfree, LCG-PRIV-001.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class remote_data_service {
-    /** @var string Route that exports the threads. */
+    /** @var string Route that exports what the service keeps of a user. */
     public const EXPORT_PATH = '/privacy/export';
 
-    /** @var string Route that deletes the threads. */
-    public const DELETE_PATH = '/privacy/delete';
+    /** @var string Route that erases what the service keeps of a user. */
+    public const ERASE_PATH = '/privacy/erase';
 
-    /** @var string userid sent when the request is about threads, not a person. */
-    private const NO_USER = '';
+    /** @var string Scope covering every thread of the user. */
+    public const SCOPE_USER = 'user';
+
+    /** @var string Scope covering only the named threads of the user. */
+    public const SCOPE_THREADS = 'threads';
+
+    /** @var int Most thread ids the service accepts in one request. */
+    public const MAX_THREAD_IDS = 1000;
+
+    /** @var int[] HTTP statuses that mean the request does not match the service contract. */
+    private const CONTRACT_HTTP_STATUSES = [400, 404, 405, 422];
 
     /** @var ai_course_api Datacurso course API client. */
     private ai_course_api $client;
@@ -63,84 +71,130 @@ class remote_data_service {
             $this->client = $client;
             return;
         }
-        $baseurl = tenant_config::get('datacurso_service_url', null, $tenantid) ?: null;
-        $baseurleu = tenant_config::get('datacurso_service_url_eu', null, $tenantid) ?: null;
+        $baseurl = self::configured_url('datacurso_service_url', $tenantid);
+        $baseurleu = self::configured_url('datacurso_service_url_eu', $tenantid);
         $this->client = api_client_factory::ai_course_api($baseurl, $baseurleu);
     }
 
     /**
-     * Ids of the threads the plugin holds rows for.
+     * A service URL of the tenant, or null when it is empty so the client default applies.
      *
-     * @param array $conditions Conditions on the session and job tables (courseid, userid).
-     * @return string[]
+     * @param string $name Setting name.
+     * @param int|null $tenantid Tenant, or null for the current user's tenant.
+     * @return string|null
      */
-    public static function thread_ids(array $conditions): array {
-        global $DB;
-
-        $ids = array_merge(
-            $DB->get_fieldset_select(
-                'local_coursegen_course_sessions',
-                'session_id',
-                self::where($conditions),
-                $conditions
-            ),
-            $DB->get_fieldset_select(
-                'local_coursegen_module_jobs',
-                'job_id',
-                self::where($conditions),
-                $conditions
-            )
-        );
-        $ids = array_filter(array_map('strval', $ids), fn(string $id): bool => $id !== '');
-        return array_values(array_unique($ids));
+    private static function configured_url(string $name, ?int $tenantid): ?string {
+        $url = (string)tenant_config::get($name, null, $tenantid);
+        if ($url === '') {
+            return null;
+        }
+        return $url;
     }
 
     /**
-     * Everything the service keeps of a person's threads.
+     * Everything the service keeps of a person.
      *
      * @param int $userid
-     * @return array[] One entry per thread: settings, conversation, plan, result.
+     * @return array The service data: requests, token_usage and threads lists.
+     * @throws \moodle_exception When the service does not answer with an export.
      */
     public function export_user(int $userid): array {
         $response = $this->client->request('POST', self::EXPORT_PATH, [
             'userid' => (string)$userid,
-            'thread_ids' => self::thread_ids(['userid' => $userid]),
+            'service_id' => api_client_factory::COMPONENT,
+            'scope' => self::SCOPE_USER,
         ]);
-        return is_array($response['threads'] ?? null) ? $response['threads'] : [];
+        $data = $response['data'] ?? null;
+        if (($response['status'] ?? null) !== 'exported' || !is_array($data)) {
+            throw new \moodle_exception('error_remote_export', 'local_coursegen');
+        }
+        return $data;
     }
 
     /**
-     * Delete threads at the service: those of a person, the listed ones, or both.
+     * Erase at the service everything of a person, plus the named threads of that person.
      *
-     * @param int|null $userid The person whose threads go, or null for the listed threads only.
-     * @param string[] $threadids
-     * @return int Number of threads the service deleted.
+     * The user scope reaches the threads the service recorded for the person; naming the threads
+     * the plugin holds also reaches those the service never recorded under the person.
+     *
+     * @param int $userid
+     * @param string[] $threadids Threads of the person the plugin holds rows for.
+     * @return int Number of threads the service cleared.
      */
-    public function erase(?int $userid, array $threadids): int {
-        if ($userid === null && $threadids === []) {
-            return 0;
+    public function erase_user(int $userid, array $threadids): int {
+        $erased = $this->erase_request((string)$userid, self::SCOPE_USER, []);
+        $erased += $this->erase_named_threads($userid, $threadids);
+        return $erased;
+    }
+
+    /**
+     * Erase at the service the named threads, each under the user who opened it.
+     *
+     * @param array $threadsbyuser Map of user id => thread ids (string[]).
+     * @return int Number of threads the service cleared.
+     */
+    public function erase_threads(array $threadsbyuser): int {
+        $erased = 0;
+        foreach ($threadsbyuser as $userid => $threadids) {
+            $erased += $this->erase_named_threads((int)$userid, $threadids);
         }
-        $response = $this->client->request('POST', self::DELETE_PATH, [
-            'userid' => $userid === null ? self::NO_USER : (string)$userid,
-            'thread_ids' => array_values($threadids),
+        return $erased;
+    }
+
+    /**
+     * Whether a failure means the request does not match the service contract.
+     *
+     * Such a failure (unknown route, rejected payload, unexpected answer) repeats on every retry.
+     *
+     * @param \moodle_exception $exception
+     * @return bool
+     */
+    public static function is_contract_error(\moodle_exception $exception): bool {
+        if ($exception->module === 'local_coursegen') {
+            return in_array($exception->errorcode, ['error_remote_erase', 'error_remote_export'], true);
+        }
+        if ($exception->module !== 'aiprovider_datacurso' || $exception->errorcode !== 'httperror') {
+            return false;
+        }
+        return in_array((int)$exception->a, self::CONTRACT_HTTP_STATUSES, true);
+    }
+
+    /**
+     * Erase named threads of one user, in requests of at most MAX_THREAD_IDS ids.
+     *
+     * @param int $userid
+     * @param string[] $threadids
+     * @return int Number of threads the service cleared.
+     */
+    private function erase_named_threads(int $userid, array $threadids): int {
+        $ids = array_values($threadids);
+        $chunks = array_chunk($ids, self::MAX_THREAD_IDS);
+        $erased = 0;
+        foreach ($chunks as $chunk) {
+            $erased += $this->erase_request((string)$userid, self::SCOPE_THREADS, $chunk);
+        }
+        return $erased;
+    }
+
+    /**
+     * Send one erase request.
+     *
+     * @param string $userid
+     * @param string $scope SCOPE_USER or SCOPE_THREADS.
+     * @param string[] $threadids Named threads (scope threads only).
+     * @return int Number of threads the service cleared.
+     * @throws \moodle_exception When the service does not confirm the erasure.
+     */
+    private function erase_request(string $userid, string $scope, array $threadids): int {
+        $response = $this->client->request('POST', self::ERASE_PATH, [
+            'userid' => $userid,
+            'service_id' => api_client_factory::COMPONENT,
+            'scope' => $scope,
+            'thread_ids' => $threadids,
         ]);
-        if (!is_array($response) || !array_key_exists('deleted', $response)) {
+        if (!is_array($response) || ($response['status'] ?? null) !== 'erased') {
             throw new \moodle_exception('error_remote_erase', 'local_coursegen');
         }
-        return (int)$response['deleted'];
-    }
-
-    /**
-     * SQL condition matching the given fields.
-     *
-     * @param array $conditions
-     * @return string
-     */
-    private static function where(array $conditions): string {
-        $parts = [];
-        foreach (array_keys($conditions) as $field) {
-            $parts[] = "$field = :$field";
-        }
-        return $parts === [] ? '1 = 1' : implode(' AND ', $parts);
+        return (int)($response['threads'] ?? 0);
     }
 }

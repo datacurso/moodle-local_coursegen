@@ -469,6 +469,7 @@ $string['error_not_your_session'] = 'Esta sesión no te pertenece';
 $string['error_processing_request'] = 'Error al procesar su solicitud';
 $string['error_prompt_required'] = 'Debe proporcionar un mensaje cuando el tipo de contexto sea "Mensaje personalizado".';
 $string['error_remote_erase'] = 'El servicio de cursos no confirmó el borrado de los datos que guarda.';
+$string['error_remote_export'] = 'El servicio de cursos no respondió con una exportación de los datos que guarda.';
 $string['error_saving_session'] = 'No se pudo guardar la sesión de planificación. Por favor inténtalo de nuevo.';
 $string['error_sending_activity_file'] = 'Error al cargar el archivo a la sesión de actividad AI: {$a}';
 $string['error_sending_feedback'] = 'Error al enviar comentarios a la sesión de planificación AI: {$a}';

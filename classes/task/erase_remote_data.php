@@ -18,16 +18,23 @@ namespace local_coursegen\task;
 
 use core\task\adhoc_task;
 use local_coursegen\local\service\remote_data_service;
+use local_coursegen\local\tenancy;
 
 /**
- * Deletes at the Datacurso course service the threads of a person or of a course that Moodle erased.
+ * Erases at the Datacurso course service the threads of a person or of a course that Moodle erased.
  *
  * Queued by the deletion (Privacy API, deleted user, deleted course) before the local rows that
  * hold the thread ids go, so a deletion never depends on the service being reachable at that
- * moment: a failed call throws and Moodle runs the task again later, up to its attempt limit. If
- * every attempt fails, the service deletes the threads anyway when their retention expires.
+ * moment: a failed call throws and Moodle runs the task again later, up to its attempt limit. A
+ * request the service rejects as not matching its contract fails the same way on every attempt,
+ * so the task logs it and ends instead. Either way, the service deletes the threads when their
+ * retention expires.
  *
- * Custom data: userid (int|null) and threadids (string[]). Mindfree, LCG-PRIV-001.
+ * Custom data, one of:
+ * - userid (int) and threadids (string[]): a person, with the threads the plugin held for them;
+ * - threadsbyuser (user id => string[]): named threads, grouped by the user who opened them.
+ * Both carry tenantid, the tenant whose course service keeps the threads (Workplace), resolved
+ * when the task is queued: the task runs from the cron, outside any tenant. Mindfree, LCG-PRIV-001.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
@@ -35,28 +42,49 @@ use local_coursegen\local\service\remote_data_service;
  */
 class erase_remote_data extends adhoc_task {
     /**
-     * Queue the deletion of a person's threads, the listed threads, or both.
+     * Queue the erasure of everything the service keeps of a person.
      *
-     * The tenant is resolved when the task is queued, while the data still says whom it belongs
-     * to: the task runs from the cron, outside any tenant.
-     *
-     * @param int|null $userid
-     * @param string[] $threadids
+     * @param int $userid
+     * @param string[] $threadids Threads of the person the plugin holds rows for.
      * @param int|null $tenantid Tenant whose course service keeps the threads, or null for the current user's tenant.
      * @return void
      */
-    public static function queue(?int $userid, array $threadids, ?int $tenantid = null): void {
-        if ($userid === null && $threadids === []) {
+    public static function queue_user(int $userid, array $threadids, ?int $tenantid = null): void {
+        $ids = array_values($threadids);
+        $tenant = self::resolve_tenant($tenantid);
+        $task = new self();
+        $task->set_custom_data(['userid' => $userid, 'threadids' => $ids, 'tenantid' => $tenant]);
+        \core\task\manager::queue_adhoc_task($task);
+    }
+
+    /**
+     * Queue the erasure of named threads; nothing is queued when there are none.
+     *
+     * @param array $threadsbyuser Map of user id => thread ids (string[]).
+     * @param int|null $tenantid Tenant whose course service keeps the threads, or null for the current user's tenant.
+     * @return void
+     */
+    public static function queue_threads(array $threadsbyuser, ?int $tenantid = null): void {
+        if ($threadsbyuser === []) {
             return;
         }
-        $tenantid = $tenantid ?? \local_coursegen\local\tenancy::get_tenant_id();
+        $tenant = self::resolve_tenant($tenantid);
         $task = new self();
-        $task->set_custom_data([
-            'userid' => $userid,
-            'threadids' => array_values($threadids),
-            'tenantid' => $tenantid,
-        ]);
+        $task->set_custom_data(['threadsbyuser' => $threadsbyuser, 'tenantid' => $tenant]);
         \core\task\manager::queue_adhoc_task($task);
+    }
+
+    /**
+     * The given tenant, or the current user's tenant when none is given.
+     *
+     * @param int|null $tenantid
+     * @return int
+     */
+    private static function resolve_tenant(?int $tenantid): int {
+        if ($tenantid !== null) {
+            return $tenantid;
+        }
+        return tenancy::get_tenant_id();
     }
 
     /**
@@ -69,16 +97,72 @@ class erase_remote_data extends adhoc_task {
     }
 
     /**
-     * Ask the service to delete the threads.
+     * Ask the service to erase the threads.
      *
      * @return void
+     * @throws \moodle_exception When the service fails in a way a later attempt may not repeat.
      */
     public function execute(): void {
         $data = (array)$this->get_custom_data();
-        $userid = isset($data['userid']) ? (int)$data['userid'] : null;
-        $threadids = array_map('strval', (array)($data['threadids'] ?? []));
-        $tenantid = isset($data['tenantid']) ? (int)$data['tenantid'] : null;
-        $deleted = (new remote_data_service(null, $tenantid))->erase($userid, $threadids);
-        mtrace("Threads deleted at the course service: {$deleted}.");
+        try {
+            $erased = $this->erase($data);
+        } catch (\moodle_exception $e) {
+            if (!remote_data_service::is_contract_error($e)) {
+                throw $e;
+            }
+            mtrace('The course service rejected the erasure request; it is not retried: ' . $e->getMessage());
+            return;
+        }
+        mtrace("Threads erased at the course service: {$erased}.");
+    }
+
+    /**
+     * Send the erasure the custom data describes.
+     *
+     * @param array $data Custom data of the task.
+     * @return int Number of threads the service cleared.
+     */
+    private function erase(array $data): int {
+        $tenantid = null;
+        if (isset($data['tenantid'])) {
+            $tenantid = (int)$data['tenantid'];
+        }
+        $service = new remote_data_service(null, $tenantid);
+        if (isset($data['userid'])) {
+            $threadids = self::strings($data['threadids'] ?? []);
+            return $service->erase_user((int)$data['userid'], $threadids);
+        }
+        if (!empty($data['threadids'])) {
+            // Queued by release 2.0.15 or 2.0.16 without the owners, which the service needs.
+            mtrace('The threads of this task were queued without their owners and cannot be erased at the service.');
+        }
+        $threadsbyuser = self::threads_by_user($data['threadsbyuser'] ?? []);
+        return $service->erase_threads($threadsbyuser);
+    }
+
+    /**
+     * Rebuild the user id => thread ids map from the stored custom data.
+     *
+     * @param mixed $stored The map as stored: an object or array keyed by user id.
+     * @return array Map of user id => thread ids (string[]).
+     */
+    private static function threads_by_user($stored): array {
+        $threadsbyuser = [];
+        foreach ((array)$stored as $userid => $threadids) {
+            $threadsbyuser[(int)$userid] = self::strings($threadids);
+        }
+        return $threadsbyuser;
+    }
+
+    /**
+     * Thread ids as strings.
+     *
+     * @param mixed $threadids Stored list of thread ids.
+     * @return string[]
+     */
+    private static function strings($threadids): array {
+        $list = (array)$threadids;
+        $strings = array_map('strval', $list);
+        return array_values($strings);
     }
 }

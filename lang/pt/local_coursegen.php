@@ -349,6 +349,7 @@ $string['error_not_your_session'] = 'Esta sessão não pertence a você';
 $string['error_processing_request'] = 'Erro ao processar sua solicitação';
 $string['error_prompt_required'] = 'Você deve fornecer um prompt quando o tipo de contexto for "Prompt personalizado".';
 $string['error_remote_erase'] = 'O serviço de cursos não confirmou a exclusão dos dados que mantém.';
+$string['error_remote_export'] = 'O serviço de cursos não respondeu com uma exportação dos dados que mantém.';
 $string['error_saving_session'] = 'Falha ao salvar a sessão de planejamento. Por favor, tente novamente.';
 $string['error_sending_activity_file'] = 'Erro ao fazer upload do arquivo para a sessão de atividade AI: {$a}';
 $string['error_sending_feedback'] = 'Erro ao enviar feedback para a sessão de planejamento AI: {$a}';
