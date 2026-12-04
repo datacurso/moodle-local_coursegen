@@ -517,6 +517,7 @@ $string['error_processing_activity'] = 'Major error processing activity \'{$a->t
 $string['error_processing_request'] = 'Error processing your request';
 $string['error_prompt_required'] = 'You must provide a prompt when the context type is "Custom prompt".';
 $string['error_remote_erase'] = 'The course service did not confirm the deletion of the data it keeps.';
+$string['error_remote_export'] = 'The course service did not answer with an export of the data it keeps.';
 $string['error_saving_session'] = 'Failed to save the planning session. Please try again.';
 $string['error_sending_activity_file'] = 'Error uploading file to AI activity session';
 $string['error_sending_feedback'] = 'Error sending feedback to AI planning session';
