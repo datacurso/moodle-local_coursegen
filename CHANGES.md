@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120146
+
+### Changed
+- **The notice of a wait for the AI provider reads as a professional message**  
+  The notice shown while the AI service holds its requests now reads «Se alcanzó temporalmente el límite de solicitudes del servicio de IA. La generación continuará automáticamente en N segundos.» instead of saying that the provider "asked us" to wait.
+
 ## [2.0.16] - 2026120144
 
 ### Fixed
