@@ -2,11 +2,16 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
-## [2.0.16] - 2026120143
+## [2.0.16] - 2026120145
 
 ### Fixed
 - **The notice that the generation resumes leaves once it moves, and the thread names the activity being written**  
   When the AI provider asked to wait, the status bar of the thread kept «Retomando la generación…» until the next phase, minutes later, while the activities were already being written again, so the run looked stuck. That notice now leaves as soon as an activity starts or is made, and the status bar says which activity is being written («Generando «…»…»), or the phase when none is going. The notice that asks to wait stays until the wait is over.
+## [2.0.16] - 2026120144
+
+### Fixed
+- **Importing a template configuration no longer replaces the template the course already has**  
+  A course can hold several templates, but the import replaced whatever template the chosen course had, so importing a second configuration over the same course never made a new template. Once the course matches the file, a second step now asks whether the file creates a new template or replaces one of the templates of that course. The template with the same name or the closest structure is suggested, with how alike its structure is. The command line takes `--target=N` to replace a template, and makes a new one without it.
 
 ## [2.0.16] - 2026120142
 

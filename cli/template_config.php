@@ -45,6 +45,7 @@ use local_coursegen\local\service\template_config_transfer;
         'courseid' => 0,
         'file' => '',
         'name' => '',
+        'target' => 0,
         'dry-run' => false,
         'help' => false,
     ],
@@ -58,8 +59,9 @@ if ($options['help'] || (!$options['export'] && !$options['import'])) {
     cli_writeln(
         "Move the configuration of a template to a restored copy of its course.\n\n" .
         "  --export --templateid=N --file=PATH     Write the template's configuration to PATH.\n" .
-        "  --import --courseid=N --file=PATH       Rebuild the template over course N from PATH.\n" .
+        "  --import --courseid=N --file=PATH       Make a template over course N from PATH.\n" .
         "    --name=TEXT                           Name of the template (default: the one in the file).\n" .
+        "    --target=N                            Template of the course to replace (default: create a new one).\n" .
         "    --dry-run                             Show what would be matched and write nothing.\n"
     );
     exit($options['help'] ? 0 : 2);
@@ -89,7 +91,13 @@ try {
 } catch (moodle_exception $error) {
     cli_error($error->getMessage(), 2);
 }
-$result = template_config_transfer::import((int) $options['courseid'], $data, $options['name'], (bool) $options['dry-run']);
+$result = template_config_transfer::import(
+    (int) $options['courseid'],
+    $data,
+    $options['name'],
+    (bool) $options['dry-run'],
+    (int) $options['target']
+);
 $counts = $result['counts'];
 cli_writeln(sprintf(
     'Course %d: %d sections, %d activities, %d instances, %d spaces to configure.',
@@ -102,7 +110,9 @@ cli_writeln(sprintf(
 if (!$result['ok']) {
     cli_writeln('The course does not match the template. Nothing was written. Missing:');
     foreach ($result['problems'] as $problem) {
-        if ($problem['type'] === 'section') {
+        if ($problem['type'] === 'target') {
+            cli_writeln('  - template ' . $problem['templateid'] . ' of this course');
+        } else if ($problem['type'] === 'section') {
             cli_writeln('  - section ' . $problem['section']);
         } else {
             cli_writeln(sprintf(

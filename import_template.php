@@ -23,7 +23,9 @@
  */
 
 use local_coursegen\form\template_transfer_import_form;
+use local_coursegen\form\template_transfer_target_form;
 use local_coursegen\local\service\template_config_transfer;
+use local_coursegen\local\service\template_import_match;
 
 require_once('../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
@@ -37,23 +39,54 @@ $PAGE->set_url('/local/coursegen/import_template.php');
 $PAGE->set_title(get_string('template_import', 'local_coursegen'));
 $PAGE->set_heading(get_string('template_import', 'local_coursegen'));
 
+// First the course and the file; once the course has the structure of the file, whether it makes a new template or
+// replaces one the course already has, since a course can hold several.
 $form = new template_transfer_import_form($PAGE->url);
+$target = null;
 $notification = '';
-if ($formdata = $form->get_data()) {
-    try {
+$step = optional_param('step', '', PARAM_ALPHA);
+try {
+    if ($step === 'target') {
+        $courseid = required_param('courseid', PARAM_INT);
+        $draftid = required_param('configfile', PARAM_INT);
+        $name = trim(optional_param('templatename', '', PARAM_TEXT));
+        $data = template_config_transfer::parse(local_coursegen_draft_content($draftid));
+        $target = local_coursegen_target_form($courseid, $data, $name);
+        if ($target->is_cancelled()) {
+            redirect($PAGE->url);
+        }
+        if ($chosen = $target->get_data()) {
+            $result = template_config_transfer::import($courseid, $data, $name, false, (int) $chosen->targetid);
+            $notification = local_coursegen_transfer_result($result, $courseid);
+            $target = null;
+        }
+    } else if ($formdata = $form->get_data()) {
+        $courseid = (int) $formdata->courseid;
+        $name = trim((string) $formdata->templatename);
         $data = template_config_transfer::parse((string) $form->get_file_content('configfile'));
-        $result = template_config_transfer::import((int) $formdata->courseid, $data, trim((string) $formdata->templatename));
-        $notification = local_coursegen_transfer_result($result, (int) $formdata->courseid);
-    } catch (moodle_exception $error) {
-        $notification = $OUTPUT->notification($error->getMessage(), \core\output\notification::NOTIFY_ERROR);
+        $check = template_config_transfer::import($courseid, $data, $name, true);
+        if (!$check['ok']) {
+            $notification = local_coursegen_transfer_result($check, $courseid);
+        } else {
+            $target = local_coursegen_target_form($courseid, $data, $name);
+            $target->set_data(['courseid' => $courseid, 'configfile' => (int) $formdata->configfile, 'templatename' => $name]);
+        }
     }
+} catch (moodle_exception $error) {
+    $notification = $OUTPUT->notification($error->getMessage(), \core\output\notification::NOTIFY_ERROR);
+    $target = null;
 }
 
 echo $OUTPUT->header();
 echo $notification;
 
-echo html_writer::tag('p', get_string('template_transfer_import_help', 'local_coursegen'));
-$form->display();
+if ($target) {
+    echo html_writer::tag('p', get_string('template_transfer_target_help', 'local_coursegen'));
+    $target->display();
+} else {
+    echo html_writer::tag('p', get_string('template_transfer_import_help', 'local_coursegen'));
+    $form->display();
+}
 
 echo $OUTPUT->footer();
 
@@ -79,7 +112,9 @@ function local_coursegen_transfer_result(array $result, int $courseid): string {
     }
     $lines = [];
     foreach ($result['problems'] as $problem) {
-        if ($problem['type'] === 'section') {
+        if ($problem['type'] === 'target') {
+            $lines[] = get_string('template_transfer_missing_target', 'local_coursegen');
+        } else if ($problem['type'] === 'section') {
             $lines[] = get_string('template_transfer_missing_section', 'local_coursegen', $problem['section']);
         } else {
             $lines[] = get_string('template_transfer_missing_activity', 'local_coursegen', (object) [
@@ -92,4 +127,43 @@ function local_coursegen_transfer_result(array $result, int $courseid): string {
     }
     $message = get_string('template_transfer_mismatch', 'local_coursegen') . html_writer::alist($lines);
     return $OUTPUT->notification($message, \core\output\notification::NOTIFY_ERROR);
+}
+
+/**
+ * The second step of the import, with the templates of the course closest to the file first.
+ *
+ * @param int $courseid
+ * @param array $data The configuration the file holds.
+ * @param string $name The name chosen in the first step, or empty.
+ * @return template_transfer_target_form
+ */
+function local_coursegen_target_form(int $courseid, array $data, string $name): template_transfer_target_form {
+    global $PAGE;
+
+    $candidates = template_import_match::candidates($courseid, $data, $name);
+    $url = new moodle_url($PAGE->url, ['step' => 'target']);
+    return new template_transfer_target_form($url, [
+        'candidates' => $candidates,
+        'suggested' => template_import_match::suggested($candidates),
+    ]);
+}
+
+/**
+ * The content of the file uploaded in the first step, still in the draft area of the person importing.
+ *
+ * @param int $draftid
+ * @return string
+ * @throws moodle_exception When the file is no longer there.
+ */
+function local_coursegen_draft_content(int $draftid): string {
+    global $USER;
+
+    $files = get_file_storage()->get_area_files(
+        context_user::instance($USER->id)->id, 'user', 'draft', $draftid, 'id DESC', false
+    );
+    $file = reset($files);
+    if (!$file) {
+        throw new moodle_exception('template_transfer_invalid', 'local_coursegen');
+    }
+    return $file->get_content();
 }
