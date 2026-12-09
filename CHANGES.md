@@ -5,8 +5,8 @@ All notable changes to this project will be documented in this file. Each change
 ## [2.0.16] - 2026120146
 
 ### Changed
-- **The notice of a wait for the AI provider reads as a professional message**  
-  The notice shown while the AI service holds its requests now reads «Se alcanzó temporalmente el límite de solicitudes del servicio de IA. La generación continuará automáticamente en N segundos.» instead of saying that the provider "asked us" to wait.
+- **The notices of a generation speak of the AI service, without details of how it works**  
+  The notice shown while the generation waits now reads «El servicio de IA no está disponible temporalmente. La generación continuará automáticamente en N segundos.», and the reason given when an activity is tried again reads «El servicio de IA no respondió a tiempo o rechazó la solicitud.». Neither speaks of a provider any more, which could be taken for the Datacurso AI provider plugin.
 
 ## [2.0.16] - 2026120144
 
