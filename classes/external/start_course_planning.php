@@ -17,6 +17,7 @@
 namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
+use aiprovider_datacurso\local\request_limit_exceeded;
 use context_system;
 use core_external\external_api;
 use core_external\external_function_parameters;
@@ -117,6 +118,16 @@ class start_course_planning extends external_api {
             }
 
             return $outcome;
+        } catch (request_limit_exceeded $e) {
+            // The provider refused to start a new course flow before anything was sent: show the limit
+            // message with the retry time instead of the generic error. Not a failure of the service.
+            return [
+                'success' => false,
+                'sessionid' => 0,
+                'threadid' => '',
+                'streamingurl' => '',
+                'message' => $e->getMessage(),
+            ];
         } catch (\Exception $e) {
             // Keep the technical detail in developer debugging only: the client
             // receives a localized message without internal information.

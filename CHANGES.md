@@ -1,3 +1,10 @@
+## [Unreleased]
+
+## Fixed
+
+- **A refused flow start shows the limit message with the retry time (MindFree report 5)**
+  The Datacurso AI provider now counts only the start of a flow: `POST /course/init` (5 per day, counter `local_coursegen`) and `POST /activity/init` (20 per hour, counter `local_coursegen_activity`). When it refuses a start, `\local_coursegen\external\start_course_planning` (course wizard) and `\local_coursegen\external\create_mod_stream` (activity creation) catch `\aiprovider_datacurso\local\request_limit_exceeded` and return its message, which says when the user may try again, instead of the generic start error. The inner calls of a started flow (plan, state, result, feedback, uploads) are never counted. The browser stream (EventSource) opens only the GET stream URL of a thread the service created at the counted start, so it cannot start a new flow. Needs the provider version that includes the request limit by default. Tests: `tests/request_limit_flow_test.php`
+
 ## [2.0.17] - 2026-12-04
 
 **Compatibility note:** This version is compatible with **Moodle 4.5** only.
