@@ -99,6 +99,11 @@ class course_planning_feedback extends external_api {
 
         $session = course_session_service::get_user_session($recordid, $USER->id);
 
+        // A session being created, being imported or already created is a finished
+        // conversation: no turn of it reaches the AI service and its stored data is
+        // left as it is (Mindfree LCG-SEC-016).
+        course_session_service::require_open($session);
+
         // Owning the session is not enough: adjusting a plan consumes paid AI
         // credits, so require the same creation gate as start_course_planning.
         creation_permissions::require_anywhere();

@@ -92,6 +92,9 @@ class regenerate_detailed_item extends external_api {
         self::validate_context($context);
 
         $session = course_session_service::get_user_session($params['recordid'], $USER->id);
+        // A session being created, being imported or already created is a finished
+        // conversation: no turn of it reaches the AI service (Mindfree LCG-SEC-016).
+        course_session_service::require_open($session);
 
         // Owning the session is not enough: regenerating consumes paid AI
         // credits, so require the same capabilities as start_course_planning.
