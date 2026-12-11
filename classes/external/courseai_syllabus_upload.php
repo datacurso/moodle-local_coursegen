@@ -26,7 +26,9 @@ use core_external\external_value;
 use local_coursegen\event\external_transfer_initiated;
 use local_coursegen\local\models\course_session;
 use local_coursegen\local\service\ai_course_api_service;
+use local_coursegen\local\service\course_session_service;
 use local_coursegen\local\service\creation_permissions;
+use local_coursegen\local\source_file_policy;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -59,34 +61,10 @@ class courseai_syllabus_upload extends external_api {
      * Mirrors the maxbytes advertised by courseai_filepicker_init: the
      * filepicker only constrains the browser, so the limit is re-applied here.
      */
-    public const MAX_SYLLABUS_BYTES = 10 * 1024 * 1024;
+    public const MAX_SYLLABUS_BYTES = source_file_policy::MAX_BYTES;
 
     /** @var string[] Extensions accepted by the server, lower case, no dot. */
-    public const ACCEPTED_EXTENSIONS = ['pdf', 'docx', 'txt'];
-
-    /**
-     * @var array[] Content types legitimately sniffed from the bytes of each accepted extension.
-     *
-     * An empty list means the extension cannot be recognised by content
-     * without false positives, and is checked by the text rule in
-     * syllabus_rejection_reason() instead.
-     */
-    protected const CONTENT_SIGNATURES = [
-        'pdf' => ['application/pdf'],
-        'docx' => [
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            // Older libmagic cannot tell the OOXML container apart from a plain zip.
-            'application/zip',
-        ],
-        // Intentionally empty: plain text has no signature. Real syllabi sniff
-        // as text/plain, text/html, document/unknown (source-like text) or
-        // application/octet-stream (almost empty files), so requiring a
-        // recognised type would reject legitimate uploads.
-        'txt' => [],
-    ];
-
-    /** @var int Bytes of content inspected when looking for binary markers in a text file. */
-    protected const TEXT_PROBE_BYTES = 8192;
+    public const ACCEPTED_EXTENSIONS = source_file_policy::ACCEPTED_EXTENSIONS;
 
     /**
      * Returns description of method parameters.
@@ -134,6 +112,16 @@ class courseai_syllabus_upload extends external_api {
                     'success' => false,
                     'filename' => '',
                     'message' => get_string('error_not_your_session', 'local_coursegen'),
+                ];
+            }
+
+            // A session being created, being imported or already created takes no
+            // more files (Mindfree LCG-SEC-016).
+            if (!course_session_service::is_open($session)) {
+                return [
+                    'success' => false,
+                    'filename' => '',
+                    'message' => get_string('error_session_not_open', 'local_coursegen'),
                 ];
             }
 
@@ -279,45 +267,11 @@ class courseai_syllabus_upload extends external_api {
      * @return string|null Language string identifier of the rejection, or null when accepted.
      */
     protected static function syllabus_rejection_reason(\stored_file $file): ?string {
-        $extension = self::file_extension($file->get_filename());
-        if (!in_array($extension, self::ACCEPTED_EXTENSIONS, true)) {
-            return 'error_syllabus_invalid_file_type';
-        }
-
-        if ((int)$file->get_filesize() > self::MAX_SYLLABUS_BYTES) {
+        $reason = source_file_policy::rejection_reason($file);
+        if ($reason === source_file_policy::REJECT_SIZE) {
             return 'error_syllabus_file_too_large';
         }
-
-        // stored_file::get_mimetype() is not evidence about the content: it
-        // holds what file_storage::mimetype() recorded, and that is derived
-        // from the file name for every known extension. Inspect the bytes.
-        $path = get_file_storage()->get_file_system()->get_local_path_from_storedfile($file, true);
-        $sniffed = \file_storage::mimetype_from_file($path);
-        $signatures = self::CONTENT_SIGNATURES[$extension];
-
-        if ($signatures !== []) {
-            return in_array($sniffed, $signatures, true) ? null : 'error_syllabus_invalid_file_type';
-        }
-
-        // Plain text has no signature, so it cannot be confirmed positively:
-        // legitimate syllabi sniff as text/plain, text/html, document/unknown
-        // or application/octet-stream depending on their wording and length.
-        // Reject only what text demonstrably is not. First, content that
-        // libmagic positively identifies as one of the binary formats accepted
-        // under another extension, which is the extension/content mismatch.
-        if (in_array($sniffed, array_merge(...array_values(self::CONTENT_SIGNATURES)), true)) {
-            return 'error_syllabus_invalid_file_type';
-        }
-
-        // Second, a NUL byte, which text never carries and binaries do. Only a
-        // bounded prefix is read so a file at the size limit is not loaded
-        // into memory.
-        $probe = @file_get_contents($path, false, null, 0, self::TEXT_PROBE_BYTES);
-        if ($probe === false || strpos($probe, "\0") !== false) {
-            return 'error_syllabus_invalid_file_type';
-        }
-
-        return null;
+        return $reason === null ? null : 'error_syllabus_invalid_file_type';
     }
 
     /**
@@ -327,7 +281,7 @@ class courseai_syllabus_upload extends external_api {
      * @return string Extension, or an empty string when there is none.
      */
     protected static function file_extension(string $filename): string {
-        return strtolower((string)pathinfo($filename, PATHINFO_EXTENSION));
+        return source_file_policy::file_extension($filename);
     }
 
     /**
@@ -336,9 +290,7 @@ class courseai_syllabus_upload extends external_api {
      * @return string[]
      */
     public static function accepted_filepicker_types(): array {
-        return array_map(static function (string $extension): string {
-            return '.' . $extension;
-        }, self::ACCEPTED_EXTENSIONS);
+        return source_file_policy::accepted_filepicker_types();
     }
 
     /**

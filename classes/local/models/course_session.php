@@ -44,6 +44,9 @@ class course_session extends persistent {
     /** Status: generated course is being imported into an existing course. */
     const STATUS_IMPORTING = 5;
 
+    /** Statuses of a session that can still be continued: after a failure the user may try again. */
+    const OPEN_STATUSES = [self::STATUS_PENDING, self::STATUS_FAILED];
+
     /**
      * Return the definition of the properties of this model.
      *

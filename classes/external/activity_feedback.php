@@ -95,6 +95,9 @@ class activity_feedback extends external_api {
         require_capability('local/coursegen:createactivitywithai', $coursecontext);
 
         $job = module_job_service::get_user_job($jobid, $courseid, $USER->id);
+        // A job whose result was applied is a finished conversation: no turn of it
+        // reaches the AI service again (Mindfree LCG-SEC-015).
+        module_job_service::require_open($job);
         $threadid = $job->get('job_id');
 
         if (!$threadid) {

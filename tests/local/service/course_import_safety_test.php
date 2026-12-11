@@ -476,7 +476,7 @@ final class course_import_safety_test extends \advanced_testcase {
     }
 
     /**
-     * Queue an import task for the admin and run it.
+     * Queue an import task and run it.
      *
      * @param course_session $session Planning session.
      * @param \stdClass $staging Staging course.
@@ -485,6 +485,8 @@ final class course_import_safety_test extends \advanced_testcase {
      * @return void
      */
     private function run_import_task(course_session $session, \stdClass $staging, \stdClass $target, int $userid): void {
+        // The task only runs for a session queued for this import, as the web service leaves it.
+        course_import_service::mark_queued($session->get('id'), $staging->id, $target->id);
         $task = new import_generated_course_task();
         $task->set_custom_data([
             'sessionid' => $session->get('id'),

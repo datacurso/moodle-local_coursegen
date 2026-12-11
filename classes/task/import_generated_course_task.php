@@ -80,6 +80,15 @@ class import_generated_course_task extends adhoc_task {
         $sessionid = (int)$data->sessionid;
         $stagingid = (int)$data->stagingcourseid;
         $userid = (int)$this->get_userid();
+        $targetid = (int)$data->targetcourseid;
+
+        // The task runs only while its session waits for this very import: a repeated
+        // task, or one for an import already run, failed or queued again elsewhere,
+        // changes nothing, not even the session (Mindfree LCG-SEC-011).
+        if (!course_import_service::is_queued_for($sessionid, $stagingid, $targetid)) {
+            mtrace('Import skipped: the session is not waiting for this import.');
+            return;
+        }
 
         // What the web service checked when the import was queued may have changed since: the
         // feature may have been switched off and the user may have lost the right to create
@@ -97,7 +106,10 @@ class import_generated_course_task extends adhoc_task {
         }
 
         try {
-            course_import_service::import_into_existing($sessionid, $stagingid, (int)$data->targetcourseid, $userid);
+            $result = course_import_service::import_into_existing($sessionid, $stagingid, $targetid, $userid, true);
+            if (($result['errorclass'] ?? '') === course_import_service::ERROR_NOT_QUEUED) {
+                mtrace('Import skipped: the session is not waiting for this import.');
+            }
         } catch (\required_capability_exception $e) {
             mtrace('Import skipped: the user may no longer import into the target course.');
             course_import_service::fail_without_changes($sessionid, $stagingid, get_class($e), $userid);

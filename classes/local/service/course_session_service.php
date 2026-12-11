@@ -17,6 +17,7 @@
 namespace local_coursegen\local\service;
 
 use local_coursegen\local\models\course_session;
+use local_coursegen\local\state_claim;
 
 /**
  * Service class for handling course sessions using the persistent model.
@@ -63,6 +64,76 @@ class course_session_service {
         $session->set('status', $status);
         $session->set('timemodified', time());
         $session->update();
+    }
+
+    /**
+     * Whether a session can still be continued: given feedback or turned into a course.
+     *
+     * A pending session is open. A failed one is too, so the user may try again after a
+     * creation or an import that failed. A session being created, being imported or
+     * already created is not.
+     *
+     * @param course_session $session Session to check.
+     * @return bool
+     */
+    public static function is_open(course_session $session): bool {
+        return in_array((int)$session->get('status'), course_session::OPEN_STATUSES, true);
+    }
+
+    /**
+     * Refuse a session that can no longer be continued.
+     *
+     * Every endpoint that continues a session calls it before anything leaves the site
+     * or is changed (Mindfree LCG-SEC-010, LCG-SEC-011, LCG-SEC-016).
+     *
+     * @param course_session $session Session to check.
+     * @return void
+     * @throws \moodle_exception error_session_not_open when the session is not open.
+     */
+    public static function require_open(course_session $session): void {
+        if (!self::is_open($session)) {
+            throw new \moodle_exception('error_session_not_open', 'local_coursegen');
+        }
+    }
+
+    /**
+     * Claim an open session for its creation, as one step.
+     *
+     * The session is read again under its lock and moved to STATUS_CREATING, so a second
+     * request on the same session, at the same time or later, finds it creating or created
+     * and is refused before it fetches the result or creates any course.
+     *
+     * @param int $id Session record ID.
+     * @return int Status the session had, for release_claim().
+     * @throws \moodle_exception error_session_not_open when the session is not open.
+     */
+    public static function claim_for_creation(int $id): int {
+        return state_claim::run('session_' . $id, function () use ($id): int {
+            $session = new course_session($id);
+            self::require_open($session);
+            $previous = (int)$session->get('status');
+            self::update_status($id, course_session::STATUS_CREATING);
+            return $previous;
+        });
+    }
+
+    /**
+     * Give back a claim when the creation stopped before it started.
+     *
+     * Only a session still creating is put back: a creation that ran records its own
+     * outcome (created or failed).
+     *
+     * @param int $id Session record ID.
+     * @param int $previous Status returned by claim_for_creation().
+     * @return void
+     */
+    public static function release_claim(int $id, int $previous): void {
+        state_claim::run('session_' . $id, function () use ($id, $previous): void {
+            $session = course_session::get_record(['id' => $id]);
+            if ($session && (int)$session->get('status') === course_session::STATUS_CREATING) {
+                self::update_status($id, $previous);
+            }
+        });
     }
 
     /**

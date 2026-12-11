@@ -102,23 +102,29 @@ class create_mod extends external_api {
             \core\session\manager::write_close();
 
             $job = module_job_service::get_user_job($jobid, $courseid, $USER->id);
+            $jobrecordid = (int)$job->get('id');
 
-            // A job is single-use: once its result has been applied it can
-            // never create another module (replay protection).
-            if ($job->get('status') === module_job_service::STATUS_CONSUMED) {
-                throw new \moodle_exception('error_job_already_used', 'local_coursegen');
-            }
+            // A job is single-use: it is claimed before its result is fetched, so a
+            // second request, at the same time or later, is refused and never
+            // creates another module (Mindfree LCG-SEC-009).
+            $previousstatus = module_job_service::claim_for_apply($jobrecordid);
 
             $sectionnum = $job->get('sectionnum') ?? $sectionnum;
             $beforemod = $job->get('beforemod') ?? $beforemod;
 
-            $apiservice = static::get_api_service();
-            $result = $apiservice->get_activity_result($jobid);
+            try {
+                $apiservice = static::get_api_service();
+                $result = $apiservice->get_activity_result($jobid);
 
-            $newcm = create_mod_service::create_from_ai_result($result, $course, $sectionnum, $beforemod);
+                $newcm = create_mod_service::create_from_ai_result($result, $course, $sectionnum, $beforemod);
+            } catch (\Throwable $e) {
+                // Nothing was applied: give the job back so the user can retry.
+                module_job_service::release_claim($jobrecordid, $previousstatus);
+                throw $e;
+            }
 
             // Mark the job consumed so its result cannot be applied twice.
-            module_job_service::update_status((int)$job->get('id'), module_job_service::STATUS_CONSUMED);
+            module_job_service::update_status($jobrecordid, module_job_service::STATUS_CONSUMED);
 
             generation_result_applied::create([
                 'context' => $context,
@@ -154,7 +160,7 @@ class create_mod extends external_api {
             ];
         } catch (\Exception $e) {
             // A replayed job surfaces its own localized error to the caller.
-            if ($e instanceof \moodle_exception && $e->errorcode === 'error_job_already_used') {
+            if ($e instanceof \moodle_exception && in_array($e->errorcode, ['error_job_already_used', 'error_state_busy'], true)) {
                 throw $e;
             }
             // Keep the technical detail in developer debugging only: the client

@@ -31,6 +31,7 @@ use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_coursegen\local\source_file_policy;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -87,12 +88,13 @@ class activity_filepicker_init extends external_api {
 
         $args = (object) [
             'context' => $context,
-            'accepted_types' => '*',
+            // The same rules the upload applies on the server (Mindfree LCG-SEC-012).
+            'accepted_types' => source_file_policy::accepted_filepicker_types(),
             'return_types' => FILE_INTERNAL,
             'env' => 'filepicker',
             'client_id' => $clientid,
             'itemid' => $draftitemid,
-            'maxbytes' => 0,
+            'maxbytes' => source_file_policy::MAX_BYTES,
             'maxfiles' => 1,
             'subdirs' => 0,
         ];

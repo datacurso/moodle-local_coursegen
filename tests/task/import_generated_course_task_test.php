@@ -111,6 +111,8 @@ final class import_generated_course_task_test extends \advanced_testcase {
         set_config('enableimportexisting', 1, 'local_coursegen');
         $adminid = get_admin()->id;
         [$target, $staging, $session] = $this->create_fixture($adminid);
+        // The web service queues the import before the task runs.
+        \local_coursegen\local\service\course_import_service::mark_queued($session->get('id'), $staging->id, $target->id);
 
         $task = new import_generated_course_task();
         $task->set_custom_data([
