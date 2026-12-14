@@ -80,7 +80,7 @@ final class erase_remote_data_test extends \advanced_testcase {
             ['userid' => '5', 'scope' => 'user', 'thread_ids' => []],
             ['userid' => '5', 'scope' => 'threads', 'thread_ids' => ['a', 'b']],
         ], $erasures);
-        $this->assertStringContainsString('Threads erased at the course service: 2;', $output);
+        $this->assertStringContainsString('complete, erased 2, left 0', $output);
     }
 
     /**

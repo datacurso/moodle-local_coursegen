@@ -19,8 +19,9 @@ namespace local_coursegen\event;
 /**
  * Event fired when an erasure asked of the Datacurso course service did not happen or could not be proven.
  *
- * The task stays queued and the receipt stays pending until a later attempt succeeds. The event
- * carries only the receipt id and the reason, never content of the person.
+ * The task stays queued until a later attempt succeeds. The event is the audit record: the person
+ * is the related user, and the other data holds only the reason, the status and the counts
+ * (requested, erased, remaining after verifying), never content of the person.
  *
  * @package    local_coursegen
  * @copyright  2026 Datacurso
@@ -54,9 +55,9 @@ class remote_erasure_pending extends \core\event\base {
      */
     public function get_description() {
         $reason = $this->other['reason'] ?? '';
-        $receipt = $this->other['receiptid'] ?? '';
-        return "The erasure of data at the Datacurso course service is pending (receipt '$receipt', reason '$reason'). "
-            . 'The data may still be kept by the service.';
+        $user = $this->relateduserid ?? 0;
+        return "The erasure at the Datacurso course service of the data of the user with id '$user' is pending "
+            . "(reason '$reason'). The data may still be kept by the service.";
     }
 
     /**

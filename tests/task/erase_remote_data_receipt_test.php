@@ -17,33 +17,34 @@
 namespace local_coursegen\task;
 
 use core\task\manager;
-use core_privacy\local\request\approved_contextlist;
-use core_privacy\local\request\writer;
+use local_coursegen\event\remote_erasure_completed;
+use local_coursegen\event\remote_erasure_pending;
 use local_coursegen\local\api_client_factory;
-use local_coursegen\local\service\erasure_receipt;
 use local_coursegen\local\service\remote_data_service;
-use local_coursegen\privacy\provider;
 
 /**
- * The erasure at the course service leaves a receipt, is verified, and is never closed when it did not happen.
+ * The erasure at the course service is verified, logged as an event (the receipt) and never closed when it did not happen.
  *
  * @package    local_coursegen
  * @category   test
  * @copyright  2026 Datacurso
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_coursegen\task\erase_remote_data
- * @covers     \local_coursegen\local\service\erasure_receipt
+ * @covers     \local_coursegen\event\remote_erasure_completed
  * @covers     \local_coursegen\event\remote_erasure_pending
  */
 final class erase_remote_data_receipt_test extends \advanced_testcase {
     use \local_coursegen\tests\course_service_double_trait;
 
+    /** @var \phpunit_event_sink Events fired while the tasks run. */
+    private $sink;
+
     #[\Override]
     protected function setUp(): void {
         parent::setUp();
         $this->resetAfterTest();
-        writer::reset();
         api_client_factory::set_test_client($this->course_service_double());
+        $this->sink = $this->redirectEvents();
     }
 
     #[\Override]
@@ -53,9 +54,9 @@ final class erase_remote_data_receipt_test extends \advanced_testcase {
     }
 
     /**
-     * Run the queued erasure tasks, returning what they printed; a failed task is reported as the exception.
+     * Run the queued erasure tasks; a failed task is returned as its exception.
      *
-     * @return \Throwable|null The failure of the task, if any.
+     * @return \Throwable|null
      */
     private function run_tasks(): ?\Throwable {
         $failure = null;
@@ -70,32 +71,30 @@ final class erase_remote_data_receipt_test extends \advanced_testcase {
     }
 
     /**
-     * The only receipt stored.
+     * The erasure events fired, in order.
      *
-     * @return array
+     * @return \core\event\base[]
      */
-    private function only_receipt(): array {
-        $receipts = erasure_receipt::all();
-        $this->assertCount(1, $receipts);
-        return array_values($receipts)[0];
+    private function events(): array {
+        $names = [remote_erasure_completed::class, remote_erasure_pending::class];
+        $events = array_filter($this->sink->get_events(), fn($event) => in_array(get_class($event), $names, true));
+        return array_values($events);
     }
 
     /**
-     * A confirmed and verified erasure leaves a complete receipt with the numbers and the date.
+     * A confirmed and verified erasure logs the completed event with the counts and the person.
      */
-    public function test_a_verified_erasure_leaves_a_complete_receipt(): void {
+    public function test_a_verified_erasure_logs_the_completed_event(): void {
         erase_remote_data::queue_user(5, ['a', 'b']);
 
         $failure = $this->run_tasks();
 
         $this->assertNull($failure);
-        $receipt = $this->only_receipt();
-        $this->assertSame(erasure_receipt::STATUS_COMPLETE, $receipt['status']);
-        $this->assertSame([5], $receipt['userids']);
-        $this->assertSame(2, $receipt['requested']);
-        $this->assertSame(2, $receipt['erased']);
-        $this->assertSame(0, $receipt['remaining']);
-        $this->assertGreaterThan(0, $receipt['timecompleted']);
+        $events = $this->events();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(remote_erasure_completed::class, $events[0]);
+        $this->assertSame(5, (int)$events[0]->relateduserid);
+        $this->assertSame(['status' => 'complete', 'requested' => 2, 'erased' => 2, 'remaining' => 0], $events[0]->other);
     }
 
     /**
@@ -118,18 +117,17 @@ final class erase_remote_data_receipt_test extends \advanced_testcase {
     public function test_data_left_after_the_erasure_is_pending_and_alerted(): void {
         $this->exportdata = ['requests' => [['thread_id' => 'a']], 'token_usage' => [], 'threads' => [['thread_id' => 'a']]];
         erase_remote_data::queue_user(5, ['a']);
-        $sink = $this->redirectEvents();
 
         $failure = $this->run_tasks();
 
         $this->assertInstanceOf(\moodle_exception::class, $failure);
         $this->assertSame('error_remote_erase_pending', $failure->errorcode);
-        $receipt = $this->only_receipt();
-        $this->assertSame(erasure_receipt::STATUS_PENDING, $receipt['status']);
-        $this->assertSame(erasure_receipt::REASON_DATA_LEFT, $receipt['reason']);
-        $this->assertSame(2, $receipt['remaining']);
-        $this->assertCount(1, $sink->get_events());
-        $this->assertInstanceOf(\local_coursegen\event\remote_erasure_pending::class, $sink->get_events()[0]);
+        $events = $this->events();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(remote_erasure_pending::class, $events[0]);
+        $this->assertSame(5, (int)$events[0]->relateduserid);
+        $this->assertSame('data_left', $events[0]->other['reason']);
+        $this->assertSame(2, $events[0]->other['remaining']);
         $this->assertCount(1, manager::get_adhoc_tasks(erase_remote_data::class), 'The task stays queued.');
     }
 
@@ -143,136 +141,99 @@ final class erase_remote_data_receipt_test extends \advanced_testcase {
         $failure = $this->run_tasks();
 
         $this->assertNull($failure);
-        $this->assertSame(erasure_receipt::STATUS_COMPLETE, $this->only_receipt()['status']);
+        $this->assertInstanceOf(remote_erasure_completed::class, $this->events()[0]);
     }
 
     /**
-     * A service that deletes nothing although threads were named is not taken as done.
+     * Zero erased with nothing left (the service already purged it) is complete, without alert.
      */
-    public function test_zero_erased_is_pending_and_alerted(): void {
+    public function test_zero_erased_with_nothing_left_is_complete(): void {
         $this->eraseanswer = ['status' => 'erased', 'requests' => 0, 'threads' => 0];
         erase_remote_data::queue_user(5, ['a']);
-        $sink = $this->redirectEvents();
-
-        $failure = $this->run_tasks();
-
-        $this->assertInstanceOf(\moodle_exception::class, $failure);
-        $receipt = $this->only_receipt();
-        $this->assertSame(erasure_receipt::STATUS_PENDING, $receipt['status']);
-        $this->assertSame(erasure_receipt::REASON_NOTHING_ERASED, $receipt['reason']);
-        $this->assertSame(0, $receipt['erased']);
-        $this->assertCount(1, $sink->get_events());
-    }
-
-    /**
-     * A person without any thread at the service legitimately erases zero.
-     */
-    public function test_zero_erased_without_named_threads_is_complete(): void {
-        $this->eraseanswer = ['status' => 'erased', 'requests' => 0, 'threads' => 0];
-        erase_remote_data::queue_user(5, []);
 
         $failure = $this->run_tasks();
 
         $this->assertNull($failure);
-        $this->assertSame(erasure_receipt::STATUS_COMPLETE, $this->only_receipt()['status']);
+        $events = $this->events();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(remote_erasure_completed::class, $events[0]);
+        $this->assertSame(0, $events[0]->other['erased']);
+        $this->assertSame([], manager::get_adhoc_tasks(erase_remote_data::class));
     }
 
     /**
-     * A refusal of the service is recorded as pending, alerted, and the task is not closed.
+     * Zero erased while the export still shows data is pending with an alert.
+     */
+    public function test_zero_erased_with_data_left_is_pending(): void {
+        $this->eraseanswer = ['status' => 'erased', 'requests' => 0, 'threads' => 0];
+        $this->exportdata = ['requests' => [['thread_id' => 'a']], 'token_usage' => [], 'threads' => []];
+        erase_remote_data::queue_user(5, ['a']);
+
+        $failure = $this->run_tasks();
+
+        $this->assertInstanceOf(\moodle_exception::class, $failure);
+        $this->assertInstanceOf(remote_erasure_pending::class, $this->events()[0]);
+    }
+
+    /**
+     * A refusal of the service is pending, alerted, and the task is not closed.
      */
     public function test_a_refusal_is_pending_alerted_and_keeps_the_task(): void {
         $this->eraseanswer = ['status' => 'ok'];
         erase_remote_data::queue_user(5, ['a']);
-        $sink = $this->redirectEvents();
 
         $failure = $this->run_tasks();
 
-        $this->assertInstanceOf(\moodle_exception::class, $failure);
         $this->assertSame('error_remote_erase_pending', $failure->errorcode);
-        $receipt = $this->only_receipt();
-        $this->assertSame(erasure_receipt::REASON_REFUSED, $receipt['reason']);
-        $this->assertCount(1, $sink->get_events());
+        $events = $this->events();
+        $this->assertCount(1, $events);
+        $this->assertInstanceOf(remote_erasure_pending::class, $events[0]);
+        $this->assertSame('refused', $events[0]->other['reason']);
         $this->assertCount(1, manager::get_adhoc_tasks(erase_remote_data::class));
     }
 
     /**
-     * A service that cannot be reached is retried: pending receipt, no alert yet.
+     * A service that cannot be reached is retried, with no event yet.
      */
-    public function test_an_unreachable_service_is_pending_without_alert(): void {
+    public function test_an_unreachable_service_is_retried_without_event(): void {
         $this->failure = new \moodle_exception('httperror', 'aiprovider_datacurso', '', 503);
         erase_remote_data::queue_user(5, ['a']);
-        $sink = $this->redirectEvents();
 
         $failure = $this->run_tasks();
 
         $this->assertSame('httperror', $failure->errorcode);
-        $this->assertSame(erasure_receipt::REASON_UNREACHABLE, $this->only_receipt()['reason']);
-        $this->assertSame([], $sink->get_events());
+        $this->assertSame([], $this->events());
     }
 
     /**
-     * A retry that succeeds turns the same receipt complete instead of adding another.
+     * Each person of a threads task gets their own event with their own counts.
      */
-    public function test_a_retry_updates_the_same_receipt(): void {
-        $this->failure = new \moodle_exception('httperror', 'aiprovider_datacurso', '', 503);
-        erase_remote_data::queue_user(5, ['a']);
+    public function test_each_owner_of_a_threads_task_is_logged(): void {
+        erase_remote_data::queue_threads([5 => ['a'], 12 => ['b', 'c']]);
+
         $this->run_tasks();
-        $this->assertSame(erasure_receipt::STATUS_PENDING, $this->only_receipt()['status']);
 
-        $this->failure = null;
-        $failure = $this->run_tasks();
-
-        $this->assertNull($failure);
-        $this->assertSame(erasure_receipt::STATUS_COMPLETE, $this->only_receipt()['status']);
+        $events = $this->events();
+        $this->assertCount(2, $events);
+        $this->assertSame(5, (int)$events[0]->relateduserid);
+        $this->assertSame(1, $events[0]->other['erased']);
+        $this->assertSame(12, (int)$events[1]->relateduserid);
+        $this->assertSame(2, $events[1]->other['erased']);
     }
 
     /**
-     * A task queued without owners cannot be erased: it ends, but the receipt says it is pending.
+     * A task queued without owners cannot be erased: it ends, but a pending event is logged.
      */
-    public function test_a_task_without_owners_is_recorded_as_pending(): void {
+    public function test_a_task_without_owners_logs_a_pending_event(): void {
         $task = new erase_remote_data();
         $task->set_custom_data(['userid' => null, 'threadids' => ['session-a']]);
         manager::queue_adhoc_task($task);
-        $sink = $this->redirectEvents();
 
         $failure = $this->run_tasks();
 
         $this->assertNull($failure);
-        $this->assertSame(erasure_receipt::REASON_NO_OWNERS, $this->only_receipt()['reason']);
-        $this->assertCount(1, $sink->get_events());
-    }
-
-    /**
-     * The export of the user includes the receipts of their erasures.
-     */
-    public function test_the_export_includes_the_receipt(): void {
-        $user = $this->getDataGenerator()->create_user();
-        erase_remote_data::queue_user((int)$user->id, ['a']);
-        $this->run_tasks();
-        $context = \context_user::instance($user->id);
-
-        $contextlist = provider::get_contexts_for_userid((int)$user->id);
-        $this->assertContains((int)$context->id, array_map('intval', $contextlist->get_contextids()));
-        provider::export_user_data(new approved_contextlist($user, 'local_coursegen', [$context->id]));
-
-        $subcontext = [
-            get_string('privacy:metadata:local_coursegen', 'local_coursegen'),
-            get_string('privacy:erasure_receipts', 'local_coursegen'),
-        ];
-        $exported = writer::with_context($context)->get_data($subcontext);
-        $this->assertNotEmpty($exported);
-        $receipts = (array)$exported->receipts;
-        $this->assertCount(1, $receipts);
-        $this->assertSame('complete', $receipts[0]['status']);
-    }
-
-    /**
-     * Old receipts are dropped, so the list does not grow forever.
-     */
-    public function test_old_receipts_are_pruned(): void {
-        erasure_receipt::save('old', ['userids' => [1], 'status' => 'complete', 'timecreated' => time() - 2 * YEARSECS]);
-        erasure_receipt::save('new', ['userids' => [2], 'status' => 'complete', 'timecreated' => time()]);
-
-        $this->assertSame(['new'], array_keys(erasure_receipt::all()));
+        $events = $this->events();
+        $this->assertCount(1, $events);
+        $this->assertSame('no_owners', $events[0]->other['reason']);
     }
 }
