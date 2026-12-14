@@ -32,6 +32,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
+use local_coursegen\local\service\erasure_receipt;
 use local_coursegen\local\service\user_data_eraser;
 use stdClass;
 
@@ -120,6 +121,13 @@ class provider implements
             'site_url',
             'timezone',
         ];
+
+        // Receipts of the erasures asked of the course service, kept in a plugin setting.
+        $collection->add_database_table(
+            'config_plugins',
+            ['value' => 'privacy:metadata:config_plugins:value'],
+            'privacy:metadata:config_plugins'
+        );
 
         $linkfields = [];
         foreach ($fields as $field) {
@@ -321,7 +329,30 @@ class provider implements
             $records->close();
         }
 
+        self::export_erasure_receipts((int)$user->id, $context);
         remote_data_exporter::export((int)$user->id, $context);
+    }
+
+    /**
+     * Export the receipts of the erasures asked of the course service for a user.
+     *
+     * @param int $userid
+     * @param \context_user $context The user context.
+     */
+    private static function export_erasure_receipts(int $userid, \context_user $context): void {
+        $receipts = erasure_receipt::for_user($userid);
+        if ($receipts === []) {
+            return;
+        }
+        foreach ($receipts as $key => $receipt) {
+            $receipt['timecreated'] = \core_privacy\local\request\transform::datetime((int)($receipt['timecreated'] ?? 0));
+            $receipt['timecompleted'] = \core_privacy\local\request\transform::datetime((int)($receipt['timecompleted'] ?? 0));
+            $receipts[$key] = $receipt;
+        }
+        writer::with_context($context)->export_data([
+            get_string('privacy:metadata:local_coursegen', 'local_coursegen'),
+            get_string('privacy:erasure_receipts', 'local_coursegen'),
+        ], (object)['receipts' => $receipts]);
     }
 
     /**
@@ -392,7 +423,7 @@ class provider implements
             }
         }
 
-        return false;
+        return erasure_receipt::for_user($userid) !== [];
     }
 
     /**

@@ -80,7 +80,7 @@ final class erase_remote_data_test extends \advanced_testcase {
             ['userid' => '5', 'scope' => 'user', 'thread_ids' => []],
             ['userid' => '5', 'scope' => 'threads', 'thread_ids' => ['a', 'b']],
         ], $erasures);
-        $this->assertStringContainsString('Threads erased at the course service: 2.', $output);
+        $this->assertStringContainsString('Threads erased at the course service: 2;', $output);
     }
 
     /**
@@ -138,22 +138,29 @@ final class erase_remote_data_test extends \advanced_testcase {
     }
 
     /**
-     * A request the service rejects as not matching its contract ends the task instead of retrying it.
+     * A request the service rejects as not matching its contract is not closed: the task stays queued.
      *
      * @dataProvider contract_failures
      * @param string $errorcode
      * @param string $module
      * @param int|null $status
      */
-    public function test_a_contract_error_is_not_retried(string $errorcode, string $module, ?int $status): void {
+    public function test_a_contract_error_is_not_closed(string $errorcode, string $module, ?int $status): void {
         erase_remote_data::queue_user(5, ['a']);
         $this->failure = new \moodle_exception($errorcode, $module, '', $status);
 
-        $output = $this->run_tasks();
+        ob_start();
+        try {
+            $this->runAdhocTasks(erase_remote_data::class);
+            $this->fail('A rejected erasure must make the task fail.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error_remote_erase_pending', $e->errorcode);
+        } finally {
+            ob_end_clean();
+        }
 
-        $this->assertStringContainsString('it is not retried', $output);
         $queued = manager::get_adhoc_tasks(erase_remote_data::class);
-        $this->assertSame([], $queued);
+        $this->assertCount(1, $queued);
     }
 
     /**

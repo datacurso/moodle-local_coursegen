@@ -1,3 +1,17 @@
+## [Unreleased]
+
+## Added
+
+- **Receipt and verification of the erasure at the course service (Mindfree, LCG-PRIV-005)**
+  Every `\local_coursegen\task\erase_remote_data` run now leaves a receipt (`\local_coursegen\local\service\erasure_receipt`: people, threads requested and cleared, entries left, dates, complete or pending) and, after the service confirms, asks it for an export to check that nothing of the erased threads is left. The receipts are kept for a year, declared in the Privacy API metadata and included in the export of the person. Tests: `tests/task/erase_remote_data_receipt_test.php`
+- **A notice that the free text is sent to the AI service**
+  The prompt boxes of the course planner and of the activity chat now say that what the teacher writes goes to the Datacurso AI service and that personal data must not be included. Test: `tests/courseai_page_template_test.php`
+
+## Changed
+
+- **An erasure the service refuses, or that clears nothing, is no longer closed**
+  A refusal, zero threads cleared when some were named, or data still shown by the verification export leaves a pending receipt, raises the new event `\local_coursegen\event\remote_erasure_pending` and fails the task, so it stays queued, shows as a failed task in the site administration and is retried. This replaces the 2.0.17 behaviour of logging a rejected request and ending the task. Tests: `tests/task/erase_remote_data_test.php`, `tests/task/erase_remote_data_receipt_test.php`
+
 ## [2.0.17] - 2026-12-04
 
 **Compatibility note:** This version is compatible with **Moodle 4.5** only.

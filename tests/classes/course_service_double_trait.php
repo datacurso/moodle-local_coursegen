@@ -41,6 +41,9 @@ trait course_service_double_trait {
     /** @var array|null Body the double answers with instead of the service one, if any. */
     protected ?array $answer = null;
 
+    /** @var array|null Body the double answers the erase route with instead of the service one, if any. */
+    protected ?array $eraseanswer = null;
+
     /** @var array Data the export route answers with. */
     protected array $exportdata = ['requests' => [], 'token_usage' => [], 'threads' => []];
 
@@ -76,6 +79,9 @@ trait course_service_double_trait {
         }
         if ($path === remote_data_service::EXPORT_PATH) {
             return ['status' => 'exported', 'data' => $this->exportdata];
+        }
+        if ($this->eraseanswer !== null) {
+            return $this->eraseanswer;
         }
         $threadids = $payload['thread_ids'] ?? [];
         $erased = count($threadids);

@@ -17,6 +17,8 @@
 namespace local_coursegen\task;
 
 use core\task\adhoc_task;
+use local_coursegen\event\remote_erasure_pending;
+use local_coursegen\local\service\erasure_receipt;
 use local_coursegen\local\service\remote_data_service;
 
 /**
@@ -24,10 +26,11 @@ use local_coursegen\local\service\remote_data_service;
  *
  * Queued by the deletion (Privacy API, deleted user, deleted course) before the local rows that
  * hold the thread ids go, so a deletion never depends on the service being reachable at that
- * moment: a failed call throws and Moodle runs the task again later, up to its attempt limit. A
- * request the service rejects as not matching its contract fails the same way on every attempt,
- * so the task logs it and ends instead. Either way, the service deletes the threads when their
- * retention expires.
+ * moment: a failed call throws and Moodle runs the task again later, up to its attempt limit. The
+ * task is never closed on a refusal, on zero threads cleared when some were named, or when a
+ * verification export still shows the data: it leaves a pending receipt (erasure_receipt), raises
+ * the remote_erasure_pending event and fails, so Moodle lists it as a failed task. The service
+ * deletes the threads when their retention expires in any case.
  *
  * Custom data, one of:
  * - userid (int) and threadids (string[]): a person, with the threads the plugin held for them;
@@ -78,43 +81,137 @@ class erase_remote_data extends adhoc_task {
     }
 
     /**
-     * Ask the service to erase the threads.
+     * Ask the service to erase the threads, verify it, and leave a receipt.
+     *
+     * The task only ends when the service confirmed, cleared something when threads were named, and
+     * a verification export shows nothing left. Anything else leaves a pending receipt, raises
+     * the remote_erasure_pending event and fails the task, so Moodle lists it as failed and runs it
+     * again. Mindfree, LCG-PRIV-005.
      *
      * @return void
-     * @throws \moodle_exception When the service fails in a way a later attempt may not repeat.
+     * @throws \moodle_exception When the erasure did not happen or could not be proven.
      */
     public function execute(): void {
         $data = (array)$this->get_custom_data();
-        try {
-            $erased = $this->erase($data);
-        } catch (\moodle_exception $e) {
-            if (!remote_data_service::is_contract_error($e)) {
-                throw $e;
-            }
-            mtrace('The course service rejected the erasure request; it is not retried: ' . $e->getMessage());
+        $id = 'task' . ($this->get_id() ?: md5(json_encode($data)));
+        $owners = $this->owners($data);
+        $receipt = [
+            'userids' => array_keys($owners),
+            'requested' => array_sum(array_map('count', $owners)),
+            'erased' => null,
+            'remaining' => null,
+            'status' => erasure_receipt::STATUS_PENDING,
+            'reason' => erasure_receipt::REASON_UNREACHABLE,
+            'timecreated' => erasure_receipt::all()[$id]['timecreated'] ?? time(),
+            'timecompleted' => 0,
+        ];
+        if (!isset($data['userid']) && !empty($data['threadids']) && $owners === []) {
+            // Queued by release 2.0.15 or 2.0.16 without the owners, which the service needs.
+            mtrace('The threads of this task were queued without their owners and cannot be erased at the service.');
+            $receipt['reason'] = erasure_receipt::REASON_NO_OWNERS;
+            $this->record_pending($id, $receipt);
             return;
         }
-        mtrace("Threads erased at the course service: {$erased}.");
+        try {
+            $service = new remote_data_service();
+            $receipt['erased'] = $this->erase($service, $data, $owners);
+            $receipt['remaining'] = $this->remaining($service, $data, $owners);
+        } catch (\moodle_exception $e) {
+            if (!remote_data_service::is_contract_error($e)) {
+                erasure_receipt::save($id, $receipt);
+                throw $e;
+            }
+            mtrace('The course service did not confirm the erasure: ' . $e->getMessage());
+            $receipt['reason'] = erasure_receipt::REASON_REFUSED;
+            $this->fail_pending($id, $receipt);
+        }
+        if ($receipt['requested'] > 0 && $receipt['erased'] === 0) {
+            $receipt['reason'] = erasure_receipt::REASON_NOTHING_ERASED;
+            $this->fail_pending($id, $receipt);
+        }
+        if ($receipt['remaining'] > 0) {
+            $receipt['reason'] = erasure_receipt::REASON_DATA_LEFT;
+            $this->fail_pending($id, $receipt);
+        }
+        $receipt['status'] = erasure_receipt::STATUS_COMPLETE;
+        $receipt['reason'] = '';
+        $receipt['timecompleted'] = time();
+        erasure_receipt::save($id, $receipt);
+        mtrace("Threads erased at the course service: {$receipt['erased']}; entries left after verifying: 0.");
+    }
+
+    /**
+     * Record a pending receipt, raise the alert and fail the task so it is not closed.
+     *
+     * @param string $id Receipt id.
+     * @param array $receipt Receipt, with its reason.
+     * @return never
+     * @throws \moodle_exception Always.
+     */
+    private function fail_pending(string $id, array $receipt): void {
+        $this->record_pending($id, $receipt);
+        throw new \moodle_exception('error_remote_erase_pending', 'local_coursegen', '', $receipt['reason']);
+    }
+
+    /**
+     * Record a pending receipt and raise the alert.
+     *
+     * @param string $id Receipt id.
+     * @param array $receipt Receipt, with its reason.
+     * @return void
+     */
+    private function record_pending(string $id, array $receipt): void {
+        erasure_receipt::save($id, $receipt);
+        remote_erasure_pending::create([
+            'other' => ['receiptid' => $id, 'reason' => $receipt['reason']],
+        ])->trigger();
+    }
+
+    /**
+     * Who the task erases and which threads it names for each: user id => thread ids (string[]).
+     *
+     * @param array $data Custom data of the task.
+     * @return array
+     */
+    private function owners(array $data): array {
+        if (isset($data['userid'])) {
+            return [(int)$data['userid'] => self::strings($data['threadids'] ?? [])];
+        }
+        return self::threads_by_user($data['threadsbyuser'] ?? []);
     }
 
     /**
      * Send the erasure the custom data describes.
      *
+     * @param remote_data_service $service
      * @param array $data Custom data of the task.
+     * @param array $owners User id => thread ids.
      * @return int Number of threads the service cleared.
      */
-    private function erase(array $data): int {
-        $service = new remote_data_service();
+    private function erase(remote_data_service $service, array $data, array $owners): int {
         if (isset($data['userid'])) {
-            $threadids = self::strings($data['threadids'] ?? []);
-            return $service->erase_user((int)$data['userid'], $threadids);
+            return $service->erase_user((int)$data['userid'], $owners[(int)$data['userid']]);
         }
-        if (!empty($data['threadids'])) {
-            // Queued by release 2.0.15 or 2.0.16 without the owners, which the service needs.
-            mtrace('The threads of this task were queued without their owners and cannot be erased at the service.');
+        return $service->erase_threads($owners);
+    }
+
+    /**
+     * Ask the service for an export and count what is still there.
+     *
+     * A person erased as a whole must have nothing left; named threads must have no entry left.
+     *
+     * @param remote_data_service $service
+     * @param array $data Custom data of the task.
+     * @param array $owners User id => thread ids.
+     * @return int Entries left.
+     */
+    private function remaining(remote_data_service $service, array $data, array $owners): int {
+        $left = 0;
+        foreach ($owners as $userid => $threadids) {
+            $named = isset($data['userid']) ? null : $threadids;
+            $left += $service->remaining_after_erase((int)$userid, $named);
         }
-        $threadsbyuser = self::threads_by_user($data['threadsbyuser'] ?? []);
-        return $service->erase_threads($threadsbyuser);
+        return $left;
     }
 
     /**
