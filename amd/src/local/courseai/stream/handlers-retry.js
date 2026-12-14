@@ -27,8 +27,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import RetryCountdown, {
-    knownNotGeneratedText, notGeneratedText,
+import {RetryCountdown, knownNotGeneratedText, notGeneratedText,
 } from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {reaskText, StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';

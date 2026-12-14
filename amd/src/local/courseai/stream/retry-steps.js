@@ -29,7 +29,7 @@
  */
 
 import {getString} from 'core/str';
-import RetryCountdown from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {RetryCountdown} from 'local_coursegen/local/courseai/stream/retry-countdown';
 
 const COMPONENT = 'local_coursegen';
 

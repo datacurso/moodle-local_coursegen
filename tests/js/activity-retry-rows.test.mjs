@@ -7,8 +7,7 @@ import {makeDocument, makeElement, settle} from './fake-dom.mjs';
 import {applyEvent} from '../../amd/src/local/courseai/template/generation_events.js';
 import {forgetRowStatuses, reapplyRowStatuses} from '../../amd/src/local/courseai/template/row_status.js';
 import {clearRowLabels, rowLabelOf} from '../../amd/src/local/courseai/template/row_labels.js';
-import RetryCountdown, {
-    isRetryEvent, retryWording, secondsLeft,
+import {RetryCountdown, isRetryEvent, retryWording, secondsLeft,
 } from '../../amd/src/local/courseai/stream/retry-countdown.js';
 
 const LABEL = '[data-region="local_coursegen/template/row-generation-label"]';

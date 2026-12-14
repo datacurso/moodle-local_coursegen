@@ -125,7 +125,7 @@ export const forgetNotGeneratedText = () => {
 /**
  * Tells one retry, again every second, until its wait is over or it is stopped.
  */
-export default class RetryCountdown {
+export class RetryCountdown {
     /**
      * @param {Object} data An activity_retry or activity_retry_wait event: {attempt, of, seconds}.
      * @param {Function} onText Receives each sentence, the first one at once.

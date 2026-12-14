@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120150
+
+### Fixed
+- **The retry labels work in the browser: «No se generó» is shown and the activity window no longer goes blank**  
+  The module with the retry countdown handed only its countdown to the other modules once built, so every other part of it arrived empty: a given-up activity kept its frozen countdown instead of «No se generó» on template rows and free course cards, and the activity window went blank at its first retry notice. The countdown is now shared the same way as the rest of the module.
+
 ## [2.0.16] - 2026120149
 
 ### Fixed

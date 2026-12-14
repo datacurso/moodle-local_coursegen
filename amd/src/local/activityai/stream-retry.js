@@ -24,7 +24,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import RetryCountdown, {isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {RetryCountdown, isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {
     isReaskEvent, isStepRetryEvent, reaskText, StepRetryCountdown,
 } from 'local_coursegen/local/courseai/stream/retry-steps';
