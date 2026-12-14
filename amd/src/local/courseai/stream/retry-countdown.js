@@ -115,6 +115,17 @@ export default class RetryCountdown {
     }
 
     /**
+     * The sentence that tells the retry with some seconds left; a countdown for something else words it its own way.
+     *
+     * @param {number} seconds Seconds left before the new attempt.
+     * @returns {Promise<string>}
+     */
+    sentence(seconds) {
+        const {key, param} = retryWording(this.data, seconds);
+        return getString(key, COMPONENT, param);
+    }
+
+    /**
      * Tell the retry with the seconds left; once none are left it is told one last time, without them.
      *
      * @param {number} [now] Milliseconds since the epoch.
@@ -122,8 +133,7 @@ export default class RetryCountdown {
      */
     async tick(now = Date.now()) {
         const seconds = secondsLeft(this.deadline, now);
-        const {key, param} = retryWording(this.data, seconds);
-        const text = await getString(key, COMPONENT, param);
+        const text = await this.sentence(seconds);
         if (this.stopped) {
             return;
         }

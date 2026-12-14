@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120147
+
+### Changed
+- **Every smaller retry of a generation is shown too: a part of an activity written again, and a step of the run tried again**  
+  When the AI writes a part of an activity that has a problem, it asks for that part again. The row of the activity (the card in a free course, the status line in a single activity) now says so, for example «Corrigiendo el capítulo 2 (intento 2 de 2)…», naming the chapter, question, page, block, entry, discussion, rubric, description, title, item or summary, or «una parte de la actividad» when the part has no name. Several activities can show their own label at once, and it leaves as soon as the activity starts again or is made. When a step of the run that is not an activity (the course plan, the section names or summaries, the visual style, the language, the units, the syllabus split, the course settings, the guideline, the titles, the course cover or the section images) is tried again, the line under the phase (template) or the status line (free course and single activity) reads «Reintentando el plan del curso (intento 2 de 3)… en 10 s», counting the seconds down, or without them when it is asked again at once.
+
 ## [2.0.16] - 2026120146
 
 ### Changed

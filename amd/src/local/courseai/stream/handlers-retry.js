@@ -14,11 +14,13 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The activities of a free course that the service tries again or gives up on.
+ * The activities of a free course that the service tries again or gives up on, and the steps of its run it tries again.
  *
  * `activity_retry` and `activity_retry_wait` put the card of the activity in the retrying state with its attempt and
  * the wait counted down; `activity_progress_failed` puts it in the not generated state: it is not done and is not
- * counted, the run then ends with a retryable `failed` and its Retry button makes what is missing.
+ * counted, the run then ends with a retryable `failed` and its Retry button makes what is missing. `activity_reask` puts
+ * on the card which part of the activity is asked again; `step_retry` puts on the status line of the thread which step
+ * is tried again, with its wait counted down until the next event.
  *
  * @module     local_coursegen/local/courseai/stream/handlers-retry
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -26,6 +28,11 @@
  */
 
 import RetryCountdown, {notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {reaskText, StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
+import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
+
+/** @type {StepRetryCountdown|null} The countdown of a step tried again, at most one. */
+let stepCountdown = null;
 
 /**
  * The tracked activity at a flat index, or null.
@@ -93,6 +100,24 @@ export const handleActivityRetry = (data, ctx) => {
 };
 
 /**
+ * Show a label on the card of an activity once its sentence is known, unless another label took its place meanwhile.
+ *
+ * @param {Object} activity A tracked activity.
+ * @param {Object} label The label put on it: {kind, text}.
+ * @param {Promise<string>} sentence
+ * @param {Object} ctx
+ * @returns {Promise<void>}
+ */
+const fillLabel = async(activity, label, sentence, ctx) => {
+    const text = await sentence;
+    if (activity.label !== label) {
+        return;
+    }
+    label.text = text;
+    ctx.renderTracker();
+};
+
+/**
  * Handle 'activity_progress_failed': the card shows the activity was not generated. It is not done and not counted.
  *
  * @param {Object} data {index, name, code}
@@ -109,10 +134,47 @@ export const handleActivityProgressFailed = async(data, ctx) => {
     const label = {kind: 'failed', text: ''};
     activity.label = label;
     ctx.renderTracker();
-    const text = await notGeneratedText();
-    if (activity.label !== label) {
+    await fillLabel(activity, label, notGeneratedText(), ctx);
+};
+
+/**
+ * Handle 'activity_reask': the card says which part of the activity is asked again and which attempt.
+ *
+ * @param {Object} data {index, part, number, attempt, of}
+ * @param {Object} ctx
+ * @returns {Promise<void>}
+ */
+export const handleActivityReask = async(data, ctx) => {
+    const activity = trackedActivity(ctx.state, Number(data.index));
+    if (!activity) {
         return;
     }
-    label.text = text;
-    ctx.renderTracker();
+    dropLabel(activity);
+    activity.status = 'retrying';
+    const label = {kind: 'reask', text: ''};
+    activity.label = label;
+    await fillLabel(activity, label, reaskText(data), ctx);
+};
+
+/**
+ * Stop counting down the wait of a step tried again: the run moved on.
+ */
+export const stopStepRetry = () => {
+    if (stepCountdown) {
+        stepCountdown.stop();
+    }
+    stepCountdown = null;
+};
+
+/**
+ * Handle 'step_retry': the status line of the thread says which step is tried again and which attempt, and counts
+ * the wait down.
+ *
+ * @param {Object} data {step, attempt, of, seconds}
+ * @param {Object} ctx
+ */
+export const handleStepRetry = (data, ctx) => {
+    stopStepRetry();
+    stepCountdown = new StepRetryCountdown(data, (text) => showWorkingIndicator(ctx.texts || {}, text));
+    stepCountdown.start();
 };

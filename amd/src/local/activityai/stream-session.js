@@ -22,7 +22,7 @@
  */
 
 import RelaySource from 'local_coursegen/local/courseai/stream/relay-source';
-import {isRetryEvent, showRetry, stopRetry} from 'local_coursegen/local/activityai/stream-retry';
+import {showRetryEvent, stopRetry} from 'local_coursegen/local/activityai/stream-retry';
 
 let eventSource = null;
 
@@ -96,9 +96,9 @@ export const connectStream = async(stateManager, runid, deps) => {
 
         eventSource.onmessage = (event) => {
             const data = safeJsonParse(event.data);
-            // A retry counts its wait down on the status line until the next event says how the run goes on.
-            if (isRetryEvent(data)) {
-                showRetry(stateManager, runid, data);
+            // A retry, a part asked again or a step tried again stays on the status line, a wait counted down, until
+            // the next event says how the run goes on.
+            if (showRetryEvent(stateManager, runid, data)) {
                 return;
             }
             stopRetry();

@@ -15,24 +15,32 @@
 
 /**
  * The status line of an Activity AI run while the service tries the activity again: "Retrying (attempt N of 10)… in
- * S s", counted down every second. The next event of the stream, or its end, stops the countdown.
+ * S s", counted down every second; while it asks one part of the activity again: "Fixing chapter 2 (attempt 2 of
+ * 2)…"; and while it tries a step of the run again: "Retrying the course plan (attempt 2 of 3)… in S s". The next event
+ * of the stream, or its end, stops the countdown.
  *
  * @module     local_coursegen/local/activityai/stream-retry
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import RetryCountdown from 'local_coursegen/local/courseai/stream/retry-countdown';
+import RetryCountdown, {isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {
+    isReaskEvent, isStepRetryEvent, reaskText, StepRetryCountdown,
+} from 'local_coursegen/local/courseai/stream/retry-steps';
 
-export {isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
+export {isRetryEvent};
 
 /** @type {RetryCountdown|null} The countdown on show, at most one. */
 let countdown = null;
+/** Grows each time what is on show is stopped: a sentence still being worded for an older event is not written. */
+let shown = 0;
 
 /**
  * Stop the countdown on show, if any.
  */
 export const stopRetry = () => {
+    shown++;
     if (countdown) {
         countdown.stop();
     }
@@ -67,4 +75,59 @@ export const showRetry = (stateManager, runid, data) => {
     stopRetry();
     countdown = new RetryCountdown(data, (text) => writeStatus(stateManager, runid, text));
     countdown.start();
+};
+
+/**
+ * The service asks one part of the activity again: its status line says which part and which attempt.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {Object} data An activity_reask event: {part, number, attempt, of}.
+ * @returns {Promise<void>}
+ */
+export const showReask = async(stateManager, runid, data) => {
+    stopRetry();
+    const current = shown;
+    const text = await reaskText(data);
+    if (current === shown) {
+        writeStatus(stateManager, runid, text);
+    }
+};
+
+/**
+ * The service tries a step of the run again: its status line says which step and which attempt, and counts the wait
+ * down.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {Object} data A step_retry event: {step, attempt, of, seconds}.
+ */
+export const showStepRetry = (stateManager, runid, data) => {
+    stopRetry();
+    countdown = new StepRetryCountdown(data, (text) => writeStatus(stateManager, runid, text));
+    countdown.start();
+};
+
+/**
+ * Show a retry of the stream on the status line of a run, when the event is one.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {Object|null} data A stream event.
+ * @returns {boolean} Whether the event was a retry, and so is shown.
+ */
+export const showRetryEvent = (stateManager, runid, data) => {
+    if (isRetryEvent(data)) {
+        showRetry(stateManager, runid, data);
+        return true;
+    }
+    if (isStepRetryEvent(data)) {
+        showStepRetry(stateManager, runid, data);
+        return true;
+    }
+    if (isReaskEvent(data)) {
+        showReask(stateManager, runid, data).catch(() => undefined);
+        return true;
+    }
+    return false;
 };

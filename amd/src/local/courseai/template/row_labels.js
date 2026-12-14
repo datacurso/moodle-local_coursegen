@@ -15,7 +15,8 @@
 
 /**
  * The label under the name of an activity row while the service tries it again ("Retrying (attempt 2 of 10)… in 18 s",
- * counting down) or once it gave up on it ("Not generated"). Several rows can be retrying at the same time, each with
+ * counting down), while it asks one part of it again ("Fixing chapter 2 (attempt 2 of 2)…") or once it gave up on it
+ * ("Not generated"). Several rows can be retrying at the same time, each with
  * its own label. The labels survive the structure being drawn again and the run failing: a row that was not generated
  * says so until it is started again.
  *
@@ -25,6 +26,7 @@
  */
 
 import RetryCountdown, {notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {reaskText} from 'local_coursegen/local/courseai/stream/retry-steps';
 import Selectors from 'local_coursegen/local/courseai/template/selectors';
 import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
 
@@ -80,12 +82,12 @@ const removeLabelElement = (uid) => {
 };
 
 /**
- * What one row says about its generation: retrying (with its countdown) or not generated.
+ * What one row says about its generation: retrying (with its countdown), a part asked again or not generated.
  */
 class RowLabel {
     /**
      * @param {string} uid
-     * @param {string} kind 'retrying' or 'failed'.
+     * @param {string} kind 'retrying', 'reask' or 'failed'.
      */
     constructor(uid, kind) {
         this.uid = uid;
@@ -134,7 +136,7 @@ class RowLabel {
  * Put a new label on a row, in place of the one it had.
  *
  * @param {string} uid
- * @param {string} kind 'retrying' or 'failed'.
+ * @param {string} kind 'retrying', 'reask' or 'failed'.
  * @returns {RowLabel}
  */
 const replaceLabel = (uid, kind) => {
@@ -157,6 +159,18 @@ export const showRowRetry = (data) => {
     const label = replaceLabel(String(data.uid), 'retrying');
     label.countdown = new RetryCountdown(data, (text) => label.setText(text));
     label.countdown.start();
+};
+
+/**
+ * The row of an activity one part of which the service asks again says which part and which attempt.
+ *
+ * @param {Object} data An activity_reask event: {uid, part, number, attempt, of}.
+ * @returns {Promise<void>}
+ */
+export const showRowReask = async(data) => {
+    const label = replaceLabel(String(data.uid), 'reask');
+    const text = await reaskText(data);
+    label.setText(text);
 };
 
 /**

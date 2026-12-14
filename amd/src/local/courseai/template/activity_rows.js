@@ -16,7 +16,8 @@
 /**
  * What the stream says about each activity of a template run, applied to its row of the structure, its item of the
  * progress list and the status bar of the thread: it starts, it is tried again (with its attempt and the wait counted
- * down on the row), it is made, or it is given up on and its row says it was not generated.
+ * down on the row), one of its parts is asked again, it is made, or it is given up on and its row says it was not
+ * generated.
  *
  * @module     local_coursegen/local/courseai/template/activity_rows
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -35,7 +36,7 @@ import {isWaiting, resetStatus} from 'local_coursegen/local/courseai/template/ge
 import {getString} from 'core/str';
 import {markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {
-    clearRowLabel, clearRowLabels, showRowNotGenerated, showRowRetry,
+    clearRowLabel, clearRowLabels, showRowNotGenerated, showRowReask, showRowRetry,
 } from 'local_coursegen/local/courseai/template/row_labels';
 import {forgetRetries, tellFailure, tellRetry} from 'local_coursegen/local/courseai/template/generation_narration';
 
@@ -225,5 +226,17 @@ export const retryActivity = (data) => {
 export const waitActivity = (data) => {
     markRow(data.uid, 'retrying');
     showRowRetry(data);
+    return '';
+};
+
+/**
+ * One part of an activity is asked again because its answer had a problem: its row says which part and which attempt.
+ *
+ * @param {Object} data An activity_reask event: {uid, part, number, attempt, of}.
+ * @returns {string} ''
+ */
+export const reaskActivity = (data) => {
+    markRow(data.uid, 'retrying');
+    showRowReask(data).catch(() => undefined);
     return '';
 };

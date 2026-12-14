@@ -31,13 +31,14 @@ import {
     showUnitCopies,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
+import {resetStatus, showNotice, showStepRetry} from 'local_coursegen/local/courseai/template/generation_status';
 import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {tellMap, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 import {
-    failActivityRow, finishActivity, retryActivity, reviewActivities, startActivities, startActivity, waitActivity,
+    failActivityRow, finishActivity, reaskActivity, retryActivity, reviewActivities, startActivities, startActivity,
+    waitActivity,
 } from 'local_coursegen/local/courseai/template/activity_rows';
 
 export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
@@ -103,6 +104,13 @@ const EVENT_HANDLERS = {
     activity_retry: retryActivity,
     // The AI service asked to wait inside one activity: its row reads the same as a retry.
     activity_retry_wait: waitActivity,
+    // One part of an activity is asked again: its row says which part and which attempt.
+    activity_reask: reaskActivity,
+    // A step of the run that is not an activity is tried again: the line under the phase counts its wait down.
+    step_retry: (data) => {
+        showStepRetry(data);
+        return '';
+    },
     activity_progress_done: finishActivity,
     activity_progress_failed: failActivityRow,
     // The AI has questions before it starts: the pass ends so they can be answered, as it does for the review.

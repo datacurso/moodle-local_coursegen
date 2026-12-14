@@ -142,7 +142,7 @@ span.local_coursegen-sparkles-icon.white {
 
 /* Activity AI Modal Styles - Consistent with Course AI Modal */
 
-/* Generation: an activity the service tries again, or gave up on, carries a label under its name.
+/* Generation: an activity the service tries again, asks a part of again, or gave up on, carries a label under its name.
    The label is not tied to body.cg-generating: a row that was not generated keeps saying so after the run fails. */
 .cg-gen-row-label {
     display: inline-block;
@@ -155,7 +155,9 @@ span.local_coursegen-sparkles-icon.white {
     font-weight: 500;
 }
 
-.cg-gen-row-label.is-retrying {
+/* A retry, or a part of the activity asked again: the same amber label. */
+.cg-gen-row-label.is-retrying,
+.cg-gen-row-label.is-reask {
     background: #fff4e0;
     color: #8a5300;
 }

@@ -22,7 +22,7 @@
  * Handler modules:
  *   handlers-content.js  — section, activity, detail, token, course_identity
  *   handlers-progress.js — activity_progress_init/start/done, image_progress_*
- *   handlers-retry.js — activity_retry, activity_retry_wait, activity_progress_failed
+ *   handlers-retry.js — activity_retry, activity_retry_wait, activity_progress_failed, activity_reask, step_retry
  *   handlers-lifecycle.js — status, error, review_needed, completed, failed
  *
  * @module     local_coursegen/local/courseai/stream/handlers
@@ -50,7 +50,13 @@ import {
     handleImageProgressDone,
 } from './handlers-progress';
 
-import {handleActivityRetry, handleActivityProgressFailed} from './handlers-retry';
+import {
+    handleActivityProgressFailed,
+    handleActivityReask,
+    handleActivityRetry,
+    handleStepRetry,
+    stopStepRetry,
+} from './handlers-retry';
 
 import {
     handleStatus,
@@ -98,6 +104,8 @@ const HANDLERS = {
     activity_progress_failed: handleActivityProgressFailed,
     activity_retry: handleActivityRetry,
     activity_retry_wait: handleActivityRetry,
+    activity_reask: handleActivityReask,
+    step_retry: handleStepRetry,
     image_progress_init: handleImageProgressInit,
     image_progress_tick: handleImageProgressTick,
     image_progress_done: handleImageProgressDone,
@@ -115,6 +123,10 @@ const HANDLERS = {
  * @returns {Promise<void>}
  */
 export const routeEvent = async(data, ctx) => {
+    // A step tried again counts its wait down on the status line until the next event says how the run goes on.
+    if (data.type !== 'step_retry') {
+        stopStepRetry();
+    }
     const handler = HANDLERS[data.type];
     if (handler) {
         await handler(data, ctx);
