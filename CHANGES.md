@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120151
+
+### Fixed
+- **The activity window says when an activity could not be generated after its retries, and offers «Intentar de nuevo»**  
+  When the AI service gave up on the activity after its 10 retries, the window kept «Reintentando (intento 10 de 10)… en 107 s» as its last line. The countdown now stops and the window reads «No se generó» with «No se pudo generar la actividad '…' tras sus reintentos. Puedes intentarlo de nuevo.» and the «Intentar de nuevo» button.
+- **The retry countdown of the activity window is one line that changes in place**  
+  Every second of the wait was added as a new line («… en 120 s», «… en 119 s», …). The countdown now changes its own line, and when the wait ends or the next step arrives it stays as one line, «Reintentando (intento N de 10)…».
+- **Status messages the AI service words with a language string are shown in the person's language**  
+  After «Intentar de nuevo» the window showed «Retrying the activity generation...» in English; it now reads «Reintentando la generación de la actividad…» in every language of the plugin. A status without a language string is shown as before.
+- **When Moodle cannot create the generated activity, the window says why and offers «Intentar de nuevo»**  
+  The window showed only «Hubo un problema al generar el recurso solicitado. Inténtelo de nuevo más tarde.». It now shows the reason Moodle gave («No se pudo crear la actividad: …»), never internal error names, and «Intentar de nuevo» creates the activity again from the same result, without generating it again. The details of the failure are kept in the site log (event «No se pudo crear una actividad generada»). A result that names its resource type but not its module is now created as that module.
+- **A free course that stopped because an activity was not generated no longer adds «Error al generar el curso.»**  
+  The thread already says «No se pudo generar la actividad '…' tras sus reintentos»; the generic line under it is no longer drawn. Other failures still show it.
+
+### Added
+- **`local_coursegen_create_mod` returns a new optional field `retriable`**, true when trying the creation again may work.
+
 ## [2.0.16] - 2026120150
 
 ### Fixed

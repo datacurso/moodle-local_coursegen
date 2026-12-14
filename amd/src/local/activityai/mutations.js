@@ -25,7 +25,7 @@ import notification from 'core/notification';
 import * as repository from 'local_coursegen/local/activityai/repository';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {closeStream, connectStream} from 'local_coursegen/local/activityai/stream-session';
-import {createActivityFromJob} from 'local_coursegen/local/activityai/activity-creation';
+import {createActivityFromJob, retryActivityCreation} from 'local_coursegen/local/activityai/activity-creation';
 
 let uiTexts = {};
 
@@ -161,6 +161,7 @@ class Mutations {
             prompt,
             markdown: '',
             status: '',
+            statuskey: '',
             reviewneeded: false,
             completed: false,
             error: '',
@@ -260,6 +261,7 @@ class Mutations {
             prompt: '',
             markdown: '',
             status: uiTexts.activityai_status_plan_accepted_generating,
+            statuskey: '',
             reviewneeded: false,
             completed: false,
             error: '',
@@ -314,6 +316,12 @@ class Mutations {
             return;
         }
 
+        if (run.errorCode === 'create_failed') {
+            // The activity was generated; only its creation in Moodle failed, so only the creation is tried again.
+            await retryActivityCreation(stateManager, uiTexts, runid);
+            return;
+        }
+
         stateManager.setReadOnly(false);
         run.error = '';
         run.errorCode = '';
@@ -338,6 +346,7 @@ class Mutations {
                 prompt: run.prompt || '',
                 markdown: '',
                 status: uiTexts.activityai_status_retrying,
+                statuskey: '',
                 reviewneeded: false,
                 completed: false,
                 error: '',
@@ -364,6 +373,7 @@ class Mutations {
                 prompt: run.prompt || '',
                 markdown: '',
                 status: uiTexts.activityai_status_retrying,
+                statuskey: '',
                 reviewneeded: false,
                 completed: false,
                 error: '',

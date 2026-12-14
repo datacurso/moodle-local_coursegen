@@ -23,8 +23,11 @@
 
 import RelaySource from 'local_coursegen/local/courseai/stream/relay-source';
 import {showRetryEvent, stopRetry} from 'local_coursegen/local/activityai/stream-retry';
+import {localizeMessage} from 'local_coursegen/local/courseai/i18n';
 
 let eventSource = null;
+/** Counts the events of the stream: a sentence read late is not written over the event that came after it. */
+let eventSerial = 0;
 
 const formatTemplate = (template, data = {}) => {
     if (!template) {
@@ -42,6 +45,68 @@ const safeJsonParse = (text) => {
     } catch (e) {
         return null;
     }
+};
+
+/**
+ * The words of an event in the person's language: its language string when it carries one, else its own text.
+ *
+ * @param {Object} data A stream event: {string_id, string_args}.
+ * @param {string} text What the event says in English.
+ * @returns {Promise<string>}
+ */
+const eventWords = (data, text) => localizeMessage({
+    // eslint-disable-next-line camelcase
+    string_id: data.string_id,
+    string: text,
+    // eslint-disable-next-line camelcase
+    string_args: data.string_args || null,
+});
+
+/**
+ * Write the status of a run once its words are read, unless another event came meanwhile.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {Object} data A status event with a language string.
+ * @returns {Promise<void>}
+ */
+const writeLocalizedStatus = async(stateManager, runid, data) => {
+    const serial = eventSerial;
+    const text = await eventWords(data, String(data.text || ''));
+    const run = stateManager.state.runs.get(runid);
+    if (serial !== eventSerial || !run) {
+        return;
+    }
+    stateManager.setReadOnly(false);
+    run.status = text;
+    run.statuskey = '';
+    stateManager.setReadOnly(true);
+};
+
+/**
+ * The run failed: it says why in the person's language and, when the service says so, offers to try again.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} runid
+ * @param {Object} data A failed event: {code, retriable, message, string_id, string_args}.
+ * @param {Object} uiTexts
+ * @returns {Promise<void>}
+ */
+const failRun = async(stateManager, runid, data, uiTexts) => {
+    const state = stateManager.state;
+    const text = await eventWords(data, String(data.message || ''));
+    stateManager.setReadOnly(false);
+    const run = state.runs.get(runid);
+    if (run) {
+        run.error = text || String(uiTexts.activityai_error_unknown);
+        run.errorCode = String(data.code || 'stream_error');
+        run.retriable = Boolean(data.retriable);
+        run.reviewneeded = false;
+        run.completed = false;
+    }
+    state.session.locked = false;
+    state.session.phase = 'idle';
+    stateManager.setReadOnly(true);
 };
 
 export const closeStream = () => {
@@ -67,7 +132,7 @@ export const closeStream = () => {
  * @param {StateManager} stateManager
  * @param {number} runid Run the events belong to.
  * @param {{uiTexts: Object, createActivity: Function}} deps Texts, and the action that creates the activity from
- *     the state manager and the texts.
+ *     the state manager, the texts and the run.
  * @returns {Promise<void>}
  */
 export const connectStream = async(stateManager, runid, deps) => {
@@ -95,6 +160,7 @@ export const connectStream = async(stateManager, runid, deps) => {
         };
 
         eventSource.onmessage = (event) => {
+            eventSerial++;
             const data = safeJsonParse(event.data);
             // A retry, a part asked again or a step tried again stays on the status line, a wait counted down, until
             // the next event says how the run goes on.
@@ -110,10 +176,16 @@ export const connectStream = async(stateManager, runid, deps) => {
                 stateManager.setReadOnly(true);
                 return;
             }
+            // Only a countdown changes its line in place; whatever comes next is a line of its own.
+            currentRun.statuskey = '';
 
             if (data && data.type === 'token') {
                 currentRun.status = uiTexts.activityai_status_generating_content;
                 currentRun.markdown += data.text || '';
+            } else if (data && data.type === 'status' && data.string_id) {
+                stateManager.setReadOnly(true);
+                writeLocalizedStatus(stateManager, runid, data).catch(() => undefined);
+                return;
             } else if (data && data.type === 'status') {
                 currentRun.status = String(data.text || '');
             } else if (data && data.type === 'image_progress_init') {
@@ -184,7 +256,7 @@ export const connectStream = async(stateManager, runid, deps) => {
                 // Only create the Moodle activity when generation is complete.
                 if (shouldCreateActivity) {
                     (async() => {
-                        await createActivity(stateManager, uiTexts);
+                        await createActivity(stateManager, uiTexts, runid);
                         resolve();
                     })();
                     return;
@@ -193,21 +265,11 @@ export const connectStream = async(stateManager, runid, deps) => {
                 resolve();
                 return;
             } else if (data && data.type === 'failed') {
-                currentRun.error = String(
-                    data.message || uiTexts.activityai_error_unknown
-                );
-                currentRun.errorCode = String(data.code || 'stream_error');
-                currentRun.retriable = Boolean(data.retriable);
+                // The countdown already stopped; the run says why it failed in the person's language.
                 currentRun.status = '';
-                currentRun.reviewneeded = false;
-                currentRun.completed = false;
-
-                state.session.locked = false;
-                state.session.phase = 'idle';
-
                 stateManager.setReadOnly(true);
                 closeStream();
-                resolve();
+                failRun(stateManager, runid, data, uiTexts).catch(() => undefined).then(resolve);
                 return;
             } else {
                 currentRun.markdown += event ? event.data || '' : '';

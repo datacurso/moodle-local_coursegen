@@ -348,6 +348,7 @@ export const handleCompleted = async(data, ctx) => {
         setCompletionStatsFromGeneratedResult, closeStream, createCourseFromSession,
         hideStreamBar,
     } = ctx;
+    state.activityGivenUp = false;
     hideFeedbackThinking();
     if (typeof hideStreamBar === 'function') {
         hideStreamBar();
@@ -415,8 +416,12 @@ export const handleFailed = async(data, ctx) => {
     if (data.detail) {
         failedText += '\n' + String(data.detail);
     }
+    // A run stopped because an activity was given up already said so in the thread: the generic failure is not
+    // drawn again under it. A failure with its own message, or any other failure, is.
+    const toldByActivity = Boolean(state.activityGivenUp) && !data.message;
+    state.activityGivenUp = false;
     // Meaningful (fatal) milestone: surface failure as a permanent error turn.
-    if (typeof emitLog === 'function') {
+    if (typeof emitLog === 'function' && !toldByActivity) {
         emitLog({actor: 'ai', kind: 'danger', message: failedText});
     }
     state.currentStage = 'failed';

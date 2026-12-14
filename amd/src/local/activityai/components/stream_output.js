@@ -27,6 +27,7 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {regions, activityRegions} from 'local_coursegen/selectors';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {bsClass} from 'local_coursegen/local/bootstrap_classes';
+import {addStatus} from 'local_coursegen/local/activityai/status-history';
 
 export default class extends BaseComponent {
     create() {
@@ -88,6 +89,11 @@ export default class extends BaseComponent {
     }
 
     async _renderRun({element}) {
+        // The line is taken before waiting for the texts: by then the run may already say something else.
+        const runId = element.id;
+        const previousHistory = addStatus(this.statusHistoryByRunId.get(runId) || [], element.status, element.statuskey);
+        this.statusHistoryByRunId.set(runId, previousHistory);
+
         await this._ensureTexts();
 
         const root = this.element.closest(activityRegions.root) || this.element;
@@ -108,7 +114,6 @@ export default class extends BaseComponent {
             existingActions.remove();
         }
 
-        const runId = element.id;
         let wrapper = output.querySelector(`[data-run-id="${runId}"]`);
         if (!wrapper) {
             wrapper = document.createElement('div');
@@ -126,13 +131,6 @@ export default class extends BaseComponent {
                 .replaceAll("'", '&#039;');
         };
 
-        const previousHistory = this.statusHistoryByRunId.get(runId) || [];
-        const statusText = String(element.status || '');
-        if (statusText && previousHistory[previousHistory.length - 1] !== statusText) {
-            previousHistory.push(statusText);
-        }
-        this.statusHistoryByRunId.set(runId, previousHistory);
-
         const isWorking = Boolean(this.reactive.state?.session?.locked)
             && !element.error
             && !element.reviewneeded
@@ -140,7 +138,7 @@ export default class extends BaseComponent {
         const beforeStatuses = [];
         const afterStatuses = [];
 
-        previousHistory.forEach((text, index) => {
+        previousHistory.forEach(({text}, index) => {
             const isLast = index === previousHistory.length - 1;
             let icon;
 
@@ -201,6 +199,8 @@ export default class extends BaseComponent {
             const headlineByCode = {
                 'high_demand': this.texts.activityai_error_high_demand,
                 'stream_error': this.texts.activityai_error_disconnected,
+                'activity_not_generated': this.texts.courseai_activity_not_generated,
+                'create_failed': this.texts.activityai_error_create_activity,
             };
             const headline = headlineByCode[element.errorCode] || this.texts.activityai_error_generation_failed;
             const detail = String(element.error || '');

@@ -129,6 +129,8 @@ const fillLabel = async(activity, label, sentence, ctx) => {
  * @returns {Promise<void>}
  */
 export const handleActivityProgressFailed = async(data, ctx) => {
+    // The thread already says this activity was not generated: the end of the run does not add a generic failure.
+    ctx.state.activityGivenUp = true;
     const activity = trackedActivity(ctx.state, Number(data.index));
     if (!activity) {
         return;
