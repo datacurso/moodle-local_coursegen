@@ -27,12 +27,16 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import RetryCountdown, {notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import RetryCountdown, {
+    knownNotGeneratedText, notGeneratedText,
+} from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {reaskText, StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 
 /** @type {StepRetryCountdown|null} The countdown of a step tried again, at most one. */
 let stepCountdown = null;
+/** The texts of the run whose step is tried again: the status line goes back to their working text. */
+let stepTexts = {};
 
 /**
  * The tracked activity at a flat index, or null.
@@ -118,7 +122,8 @@ const fillLabel = async(activity, label, sentence, ctx) => {
 };
 
 /**
- * Handle 'activity_progress_failed': the card shows the activity was not generated. It is not done and not counted.
+ * Handle 'activity_progress_failed': the card shows the activity was not generated, at once when the sentence was read
+ * before (each retry reads it). It is not done and not counted.
  *
  * @param {Object} data {index, name, code}
  * @param {Object} ctx
@@ -131,9 +136,12 @@ export const handleActivityProgressFailed = async(data, ctx) => {
     }
     dropLabel(activity);
     activity.status = 'failed';
-    const label = {kind: 'failed', text: ''};
+    const label = {kind: 'failed', text: knownNotGeneratedText()};
     activity.label = label;
     ctx.renderTracker();
+    if (label.text !== '') {
+        return;
+    }
     await fillLabel(activity, label, notGeneratedText(), ctx);
 };
 
@@ -157,13 +165,16 @@ export const handleActivityReask = async(data, ctx) => {
 };
 
 /**
- * Stop counting down the wait of a step tried again: the run moved on.
+ * Stop counting down the wait of a step tried again: the run moved on, so the status line goes back to saying that
+ * the AI is working instead of keeping the last second of the wait frozen. With no step tried again nothing changes.
  */
 export const stopStepRetry = () => {
-    if (stepCountdown) {
-        stepCountdown.stop();
+    if (!stepCountdown) {
+        return;
     }
+    stepCountdown.stop();
     stepCountdown = null;
+    showWorkingIndicator(stepTexts, stepTexts.courseai_log_ai_working);
 };
 
 /**
@@ -175,6 +186,7 @@ export const stopStepRetry = () => {
  */
 export const handleStepRetry = (data, ctx) => {
     stopStepRetry();
+    stepTexts = ctx.texts || {};
     stepCountdown = new StepRetryCountdown(data, (text) => showWorkingIndicator(ctx.texts || {}, text));
     stepCountdown.start();
 };

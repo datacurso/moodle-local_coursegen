@@ -39,6 +39,7 @@ import {
     clearRowLabel, clearRowLabels, showRowNotGenerated, showRowReask, showRowRetry,
 } from 'local_coursegen/local/courseai/template/row_labels';
 import {forgetRetries, tellFailure, tellRetry} from 'local_coursegen/local/courseai/template/generation_narration';
+import {forgetAllGivenUp, forgetGivenUp, noteGivenUp} from 'local_coursegen/local/courseai/template/given_up';
 
 /** The activities being written, by uid, in the order they started: the last one is the one the status bar names. */
 const running = new Map();
@@ -135,6 +136,7 @@ export const reviewActivities = (data, progress) => {
  */
 export const finishActivity = (data, progress, paintStage) => {
     clearRowLabel(data.uid);
+    forgetGivenUp(data.uid);
     markRow(data.uid, 'done');
     forgetRetries(data.uid);
     writeActivity(data.uid, data.text || '');
@@ -160,6 +162,7 @@ export const finishActivity = (data, progress, paintStage) => {
  */
 export const failActivityRow = (data, progress) => {
     running.delete(String(data.uid));
+    noteGivenUp(data);
     markRow(data.uid, 'failed');
     showRowNotGenerated(data).catch(() => undefined);
     failActivity(data.uid, progress);
@@ -179,6 +182,7 @@ export const startActivities = (data, progress, paintStage) => {
     resetStatus();
     running.clear();
     clearRowLabels();
+    forgetAllGivenUp();
     resetProgress(progress, data);
     openChecklist(progress);
     paintStage('activities');
@@ -195,6 +199,7 @@ export const startActivities = (data, progress, paintStage) => {
  */
 export const startActivity = (data, progress, paintStage) => {
     clearRowLabel(data.uid);
+    forgetGivenUp(data.uid);
     markRow(data.uid, 'running');
     addActivity(data);
     running.delete(String(data.uid));

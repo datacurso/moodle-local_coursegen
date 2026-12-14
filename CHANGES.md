@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120148
+
+### Fixed
+- **An activity that runs out of its retries reads «No se generó» at once, and the run offers «Intentar de nuevo» instead of retrying by itself**  
+  When the service gave up on an activity after its 10 retries, its row (template) kept the last retry frozen («Reintentando (intento 10 de 10)… en 108 s») and its card (free course) lost its label, instead of reading «No se generó». The row and the card now say it at the moment the service gives up, and the last retry never stays on them. In a template run that then fails, the page no longer starts its own 10 retries of the whole run: the activities were already tried 10 times, so the card «Intentar de nuevo» is offered at once, saying which activities were not generated. A run that fails for any other reason (the connection, or the AI service before any activity gave up) is still retried by itself as before.
+- **The status line no longer keeps a finished step retry frozen in a free course**  
+  After a step of the run was tried again, the status line kept «Reintentando un paso de la generación (intento 2 de 11)… en 10 s» while the activities were being written, minutes later. As soon as the run moves on, the status line goes back to saying that the AI is working.
+
+### Added
+- **The message of an activity the AI service could not generate after its retries is shown in the person's language**  
+  The service now tells that an activity was given up with its own message («No se pudo generar la actividad '…' tras sus reintentos. Puedes intentarlo de nuevo.»). The plugin shows it in every language it supports; the message older services send is still understood.
+
+### Changed
+- **The manual retry button reads the same in every mode**  
+  The button that tries a stopped generation again reads «Intentar de nuevo» («Try again») in a free course and in a single activity too, as it already did in a template run.
+
 ## [2.0.16] - 2026120147
 
 ### Changed

@@ -68,8 +68,8 @@ import {
     renderControl,
 } from 'local_coursegen/local/courseai/template/generation_control';
 import {askToRetry} from 'local_coursegen/local/courseai/template/generation_retry';
-import {retriesOver, retriesUsedByService, waitBeforeRetry} from 'local_coursegen/local/courseai/template/auto_retry';
-import {ATTEMPTS, delayFor, isRetryable} from 'local_coursegen/local/courseai/template/retry_schedule';
+import {retriesOver} from 'local_coursegen/local/courseai/template/auto_retry';
+import {retryByItself} from 'local_coursegen/local/courseai/template/self_retry';
 import {resetStatus} from 'local_coursegen/local/courseai/template/generation_status';
 import {applySessionName} from 'local_coursegen/local/courseai/template/session_name';
 import {hideWorkingIndicator, showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
@@ -393,56 +393,6 @@ export const runGenerationStream = async(streamUrl, buildCourse, sessionId, cont
     }
 };
 
-/** Whether the failures in a row that are being retried started with the AI failing and not the connection. */
-let aiInSeries = false;
-
-/**
- * Try again by itself, waiting longer each time, and say so while it does.
- *
- * The wait before each retry doubles, and the person sees which retry it is, of how many, and how long is left. The
- * count is the one of the failures in a row: it is handed in, so that a run that went on between two failures starts
- * again from the first retry.
- *
- * @param {Error} error What stopped the run.
- * @param {number} sessionId
- * @param {Function} next Counts one more failure in a row and returns the count.
- * @param {Function} count Returns the failures in a row.
- * @returns {Promise<true|Error>} True when the run was opened again; otherwise what stopped it last, for the person to
- *     decide on: the first failure, or a refusal of the retry itself (a license with no credits left is not retried).
- */
-const retryByItself = async(error, sessionId, next, count) => {
-    let reason = error;
-    while (isRetryable(reason) && retriesUsedByService() + count() < ATTEMPTS) {
-        // What the person reads is the cause the series started with: when the AI failed first, the retries that follow
-        // are about the AI, even if the pass that failed again ended without saying why.
-        const ownsFailure = reason.fromService === true;
-        if (ownsFailure) {
-            aiInSeries = true;
-        } else if (count() === 0) {
-            aiInSeries = false;
-        }
-        const attempt = next();
-        // The retries of one failure are made one after the other: each one waits for the one before it.
-        // eslint-disable-next-line no-await-in-loop
-        await waitBeforeRetry({
-            attempt,
-            total: ATTEMPTS,
-            seconds: delayFor(attempt),
-            aiFailed: aiInSeries,
-        });
-        try {
-            // eslint-disable-next-line no-await-in-loop
-            await retryTemplateGeneration(sessionId);
-            return true;
-        } catch (retryError) {
-            // The service did not take the retry: the next one comes later still. A refusal keeps its own code (no credits
-            // left...), which waiting does not mend, so the retries stop and the person reads why.
-            reason = Object.assign(retryError, {code: retryError.code || retryError.errorcode || 'connection'});
-        }
-    }
-    return reason;
-};
-
 /**
  * The passes of one run: open the stream, apply what it says, and decide what the end of each pass means.
  *
@@ -529,7 +479,7 @@ const runPasses = async(streamUrl, buildCourse, sessionId, control, reopened = f
             // person decides. While it retries by itself the title does not say it is stopped, the card says it retries.
             await paintStage('paused');
             const why = outcome || error;
-            if (!await askToRetry(why.code, why.message)) {
+            if (!await askToRetry(why.code, why.message, why.names)) {
                 closeView(why.message);
                 throw new GenerationStopped(why.message);
             }

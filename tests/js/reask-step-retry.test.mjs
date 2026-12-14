@@ -174,6 +174,24 @@ test('free course: a step tried again reads on the status line with its wait, un
     assert.equal(indicator.text, 'Next', 'a stopped countdown writes nothing more');
 });
 
+test('free course: once the run moves on, the step tried again leaves the status line for the working text', async() => {
+    const {ctx} = freeCourse();
+    ctx.texts = {courseai_log_ai_working: 'Working'};
+    handleStepRetry({type: 'step_retry', step: 'other', attempt: 2, of: 11, seconds: 10}, ctx);
+    await settle();
+    assert.ok(indicator.text.startsWith(STEP_RETRYING), indicator.text);
+
+    // The next event of any other kind stops the countdown before it is handled (routeEvent of stream/handlers.js).
+    stopStepRetry();
+    await settle();
+    assert.equal(indicator.text, 'Working', 'the frozen countdown is not left on the status line');
+
+    stopStepRetry();
+    indicator.text = 'Next';
+    await settle();
+    assert.equal(indicator.text, 'Next', 'with no step tried again, stopping writes nothing');
+});
+
 test('activity mode: a part asked again and a step tried again read on the status line of the run', async() => {
     const {run, stateManager} = activityRun();
     assert.ok(showRetryEvent(stateManager, 3, {type: 'activity_reask', part: 'question', number: 4, attempt: 1, of: 2}));

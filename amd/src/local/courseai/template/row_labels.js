@@ -25,7 +25,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import RetryCountdown, {notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import RetryCountdown, {
+    knownNotGeneratedText, notGeneratedText,
+} from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {reaskText} from 'local_coursegen/local/courseai/stream/retry-steps';
 import Selectors from 'local_coursegen/local/courseai/template/selectors';
 import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
@@ -110,11 +112,16 @@ class RowLabel {
     }
 
     /**
-     * Put the label on the row of its activity, when that row is on the page.
+     * Put the label on the row of its activity, when that row is on the page. A label whose sentence is not known yet
+     * takes away the one the row showed, so a retry that is over is never left frozen on it.
      */
     paint() {
+        if (this.text === '') {
+            removeLabelElement(this.uid);
+            return;
+        }
         const region = regionOf(this.uid);
-        if (!region || this.text === '') {
+        if (!region) {
             return;
         }
         const element = labelElementOf(region);
@@ -174,13 +181,19 @@ export const showRowReask = async(data) => {
 };
 
 /**
- * The row of an activity the service gave up on says it was not generated.
+ * The row of an activity the service gave up on says it was not generated, at once when the sentence was read before
+ * (each retry reads it), and the retry it showed leaves the row in any case.
  *
  * @param {Object} data An activity_progress_failed event: {uid}.
  * @returns {Promise<void>}
  */
 export const showRowNotGenerated = async(data) => {
     const label = replaceLabel(String(data.uid), 'failed');
+    const known = knownNotGeneratedText();
+    label.setText(known);
+    if (known !== '') {
+        return;
+    }
     const text = await notGeneratedText();
     label.setText(text);
 };

@@ -68,12 +68,59 @@ export const retryWording = (data, seconds) => {
     return {key: 'courseai_activity_retrying_now', param};
 };
 
+/** "Not generated" once it was read in the person's language, so a row can say it at the moment it is given up. */
+let notGeneratedKnown = '';
+/** @type {Promise<string>|null} The reading of "not generated" under way or done. */
+let notGeneratedLoad = null;
+
 /**
- * "Not generated", in the person's language.
+ * Keep "not generated" once it is read.
+ *
+ * @param {string} text
+ * @returns {string}
+ */
+const keepNotGenerated = (text) => {
+    notGeneratedKnown = text;
+    return text;
+};
+
+/**
+ * A reading that failed is not kept: the next one asks again.
+ *
+ * @param {Error} error
+ * @returns {Promise<never>}
+ */
+const dropNotGenerated = (error) => {
+    notGeneratedLoad = null;
+    return Promise.reject(error);
+};
+
+/**
+ * "Not generated", in the person's language. It is read once and kept.
  *
  * @returns {Promise<string>}
  */
-export const notGeneratedText = () => getString('courseai_activity_not_generated', COMPONENT);
+export const notGeneratedText = () => {
+    if (!notGeneratedLoad) {
+        notGeneratedLoad = getString('courseai_activity_not_generated', COMPONENT).then(keepNotGenerated, dropNotGenerated);
+    }
+    return notGeneratedLoad;
+};
+
+/**
+ * "Not generated" when it was already read, or '' when it was not yet.
+ *
+ * @returns {string}
+ */
+export const knownNotGeneratedText = () => notGeneratedKnown;
+
+/**
+ * Forget "not generated": the tests start each case without it.
+ */
+export const forgetNotGeneratedText = () => {
+    notGeneratedKnown = '';
+    notGeneratedLoad = null;
+};
 
 /**
  * Tells one retry, again every second, until its wait is over or it is stopped.
@@ -98,6 +145,8 @@ export default class RetryCountdown {
      * @returns {RetryCountdown}
      */
     start() {
+        // An activity that is retried may be given up next: what its row then says is read now, so it shows at once.
+        notGeneratedText().catch(() => undefined);
         this.tick();
         this.timer = setInterval(() => this.tick(), TICK_MS);
         return this;

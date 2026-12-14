@@ -28,6 +28,8 @@ import {noticeFeed} from 'local_coursegen/local/courseai/template/thread_feed';
 const CARD_ID = 'cgRetryCard';
 // The failure of a run whose activities have a mold with nothing for the AI to fill: trying again cannot mend it.
 export const UNFILLABLE = 'template_source_invalid';
+// The run failed because activities used their ten retries: the card lists them and the page does not retry by itself.
+export const GAVE_UP = 'activities_not_generated';
 // A refusal because of the license (see classes/local/service/license_failure.php): no credits left, a license not
 // valid or not allowed here, a consumption limit. Waiting does not mend it: the person is told why and where to fix it.
 export const NO_CREDITS = 'notenoughtokens';
@@ -35,6 +37,7 @@ export const LICENSE_CODES = [NO_CREDITS, 'license_not_allowed', 'invalidlicense
 const MANAGE_CREDITS_URL = 'https://shop.datacurso.com/index.php?m=tokens_manager';
 const STRINGS = [
     'courseai_template_error_title',
+    'courseai_template_error_not_generated',
     'courseai_template_error_text',
     'courseai_template_error_high_demand',
     'courseai_template_retry',
@@ -70,6 +73,9 @@ const wordsFor = (code, detail, texts) => {
     }
     if (code === 'high_demand') {
         return {title: texts.courseai_template_error_title, text: texts.courseai_template_error_high_demand};
+    }
+    if (code === GAVE_UP) {
+        return {title: texts.courseai_template_error_title, text: texts.courseai_template_error_not_generated};
     }
     if (code === UNFILLABLE) {
         return {title: texts.courseai_template_error_title, text: texts.courseai_template_error_unfillable};
@@ -110,15 +116,33 @@ const manageCreditsLink = (label, primary = false) => {
 };
 
 /**
+ * A list of names, one per line, as plain text.
+ *
+ * @param {string[]} items
+ * @returns {HTMLElement}
+ */
+const itemList = (items) => {
+    const list = document.createElement('ul');
+    list.className = 'mb-2';
+    items.forEach((item) => {
+        const entry = document.createElement('li');
+        entry.textContent = item;
+        list.append(entry);
+    });
+    return list;
+};
+
+/**
  * Put a failure in the thread of the left column, as one more message of it and not as a banner or a dialog over the
  * page: the same markup as any other turn of the thread (see ui/log.js).
  *
  * @param {string} title
  * @param {string} text
  * @param {HTMLElement[]} actions The buttons and links of the card.
+ * @param {string[]} [items] What the text is about, one per line under it: the activities not generated.
  * @returns {HTMLElement} The card.
  */
-const threadCard = (title, text, actions) => {
+const threadCard = (title, text, actions, items = []) => {
     document.getElementById(CARD_ID)?.remove();
     const card = document.createElement('div');
     card.id = CARD_ID;
@@ -140,7 +164,12 @@ const threadCard = (title, text, actions) => {
     const buttons = document.createElement('span');
     buttons.className = 'cg-card-actions';
     buttons.append(...actions);
-    message.append(heading, body, buttons);
+    message.append(heading, body);
+    if (items.length) {
+        const list = itemList(items);
+        message.append(list);
+    }
+    message.append(buttons);
     content.append(message);
     card.append(bar, content);
     const host = noticeFeed() || document.getElementById('courseaiChatScroll') || document.body;
@@ -155,9 +184,10 @@ const threadCard = (title, text, actions) => {
  * @param {string} code The code the service gave to the failure.
  * @param {string} detail What the service said about it: for a mold with nothing to fill, the names of the activities;
  *     for a refusal because of the license, its message.
+ * @param {string[]} [names] The activities that were not generated after their retries, listed on the card.
  * @returns {Promise<boolean>} True to try again, false to close.
  */
-export const askToRetry = async(code, detail = '') => {
+export const askToRetry = async(code, detail = '', names = []) => {
     const keys = [...STRINGS, 'courseai_template_error_unfillable'];
     const values = await getStrings([
         ...STRINGS.map((key) => ({key, component: 'local_coursegen'})),
@@ -171,7 +201,7 @@ export const askToRetry = async(code, detail = '') => {
     if (LICENSE_CODES.includes(code)) {
         actions.push(manageCreditsLink(texts.courseai_license_manage));
     }
-    const card = threadCard(title, text, actions);
+    const card = threadCard(title, text, actions, names || []);
     return new Promise((resolve) => {
         retryButton.addEventListener('click', () => {
             card.remove();
