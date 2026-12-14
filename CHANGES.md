@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120152
+
+### Fixed
+- **A free course whose activity was given up says it once**  
+  The generic «Error al generar el curso.» was still drawn under «No se pudo generar la actividad … tras sus reintentos», because the service always sends its generic course failure. That generic failure is no longer repeated after a given-up activity; a failure with its own message is still shown.
+
 ## [2.0.16] - 2026120151
 
 ### Fixed

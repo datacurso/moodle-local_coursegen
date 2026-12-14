@@ -416,9 +416,10 @@ export const handleFailed = async(data, ctx) => {
     if (data.detail) {
         failedText += '\n' + String(data.detail);
     }
-    // A run stopped because an activity was given up already said so in the thread: the generic failure is not
-    // drawn again under it. A failure with its own message, or any other failure, is.
-    const toldByActivity = Boolean(state.activityGivenUp) && !data.message;
+    // A run stopped because an activity was given up already said so in the thread: the generic failure (no message,
+    // or the service's generic «course failed») is not drawn again under it. A failure with its own message is.
+    const generic = !data.message || (data.message && data.message.string_id === 'course_failed');
+    const toldByActivity = Boolean(state.activityGivenUp) && generic;
     state.activityGivenUp = false;
     // Meaningful (fatal) milestone: surface failure as a permanent error turn.
     if (typeof emitLog === 'function' && !toldByActivity) {

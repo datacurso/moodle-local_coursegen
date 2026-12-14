@@ -51,6 +51,14 @@ test('a run that fails for another reason still says the generic failure, and th
         ['Error generating the course.']);
 });
 
+test('the generic course failure the service sends is not drawn again after an activity was given up', async() => {
+    const {ctx, lines} = freeCourse();
+    await handleActivityProgressFailed({type: 'activity_progress_failed', index: 4, name: 'Closing summary'}, ctx);
+    await handleFailed({type: 'failed', retryable: true,
+        message: {string_id: 'course_failed', string: 'Error al generar el curso.'}}, ctx);
+    assert.deepEqual(lines.filter((line) => line.kind === 'danger').map((line) => line.message), []);
+});
+
 test('a failure with its own message is said even after an activity was given up', async() => {
     const {ctx, lines} = freeCourse();
     await handleActivityProgressFailed({type: 'activity_progress_failed', index: 4, name: 'Closing summary'}, ctx);
