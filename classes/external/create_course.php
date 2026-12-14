@@ -27,6 +27,7 @@ namespace local_coursegen\external;
 use aiprovider_datacurso\local\plugin_settings;
 use core_external\external_api;
 use core_external\external_function_parameters;
+use core_external\external_multiple_structure;
 use core_external\external_value;
 use core_external\external_single_structure;
 use local_coursegen\event\generation_result_applied;
@@ -36,6 +37,7 @@ use local_coursegen\local\service\course_review_service;
 use local_coursegen\local\service\course_session_service;
 use local_coursegen\local\service\creation_permissions;
 use local_coursegen\local\service\create_course_service;
+use local_coursegen\local\service\created_activities;
 use local_coursegen\local\service\import_permissions;
 use local_coursegen\task\import_generated_course_task;
 use moodle_exception;
@@ -173,6 +175,14 @@ class create_course extends external_api {
         $outcome = create_course_service::create_course($session, $resultdata, $overrides);
         // Internal bookkeeping for the template flow; not part of this contract.
         unset($outcome['generatedcms']);
+        // What the course really has, and what could not be created in it, for the person to read and try again.
+        if (!empty($outcome['success']) && !empty($outcome['courseid'])) {
+            $counts = created_activities::counts((int)$outcome['courseid'], (array)($resultdata['generated_activities'] ?? []));
+            $outcome['createdactivities'] = $counts['activities'];
+            $outcome['createdsections'] = $counts['sections'];
+            $outcome['failedactivities'] = created_activities::failures((array)($outcome['activityerrors'] ?? []));
+        }
+        unset($outcome['activityerrors']);
         $outcome['importqueued'] = false;
         $outcome['targetcourseid'] = 0;
         $outcome['importstate'] = '';
@@ -316,6 +326,34 @@ class create_course extends external_api {
                 VALUE_DEFAULT,
                 0
             ),
+            'createdactivities' => new external_value(
+                PARAM_INT,
+                'Activities the created course has, read from the course',
+                VALUE_OPTIONAL
+            ),
+            'createdsections' => new external_value(
+                PARAM_INT,
+                'Sections of the created course that hold activities',
+                VALUE_OPTIONAL
+            ),
+            'failedactivities' => self::failed_activities_structure(),
         ]);
+    }
+
+    /**
+     * The activities that could not be created, as returned by create_course and retry_course_activities.
+     *
+     * @return external_multiple_structure
+     */
+    public static function failed_activities_structure(): external_multiple_structure {
+        return new external_multiple_structure(
+            new external_single_structure([
+                'key' => new external_value(PARAM_TEXT, 'Key to send to retry_course_activities'),
+                'title' => new external_value(PARAM_TEXT, 'Name of the activity'),
+                'reason' => new external_value(PARAM_TEXT, 'Why it could not be created, for the person to read'),
+            ]),
+            'Activities that could not be created',
+            VALUE_OPTIONAL
+        );
     }
 }

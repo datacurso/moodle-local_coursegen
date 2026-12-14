@@ -55,6 +55,15 @@ $functions = [
         'capabilities' => 'moodle/course:create,local/coursegen:createfreecoursewithai',
         'loginrequired' => true,
     ],
+    'local_coursegen_retry_course_activities' => [
+        'classname' => 'local_coursegen\external\retry_course_activities',
+        'methodname' => 'execute',
+        'description' => 'Create again the activities of a free course that could not be created',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'moodle/course:manageactivities,local/coursegen:createfreecoursewithai',
+        'loginrequired' => true,
+    ],
     'local_coursegen_get_course_settings' => [
         'classname' => 'local_coursegen\external\get_course_settings',
         'methodname' => 'execute',

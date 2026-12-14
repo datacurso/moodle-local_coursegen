@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120149
+
+### Fixed
+- **A free course says how many activities it really has, lists those that could not be created, and offers to try them again**  
+  The completion of a free course counted the activities of the plan: it read «Se crearon 5 actividades en 2 secciones» when the course had none, because an activity that Moodle could not create was only noted for developers. The counts are now read from the course Moodle built («Se crearon N actividades en M secciones», or «El curso se creó, pero no se pudo crear ninguna de sus actividades.»). When some are missing the card reads «El curso se creó, pero faltan actividades», without confetti, lists them under «No se pudieron crear:» with why («Sus archivos ya no están disponibles en el servicio de IA.», or «Moodle no pudo guardarla con el contenido generado. El detalle quedó en los registros del sitio.»), and «Intentar de nuevo» creates only those, never a second copy of one the course already has. Each failure is kept in the site log (event «No se pudo crear una actividad generada»). A course made from a template already stopped and said which activities could not be created, so it is unchanged.
+
+### Added
+- **Web service `local_coursegen_retry_course_activities`** creates again the listed activities of a free course. `local_coursegen_create_course` returns three new optional fields: `createdactivities`, `createdsections` and `failedactivities` (key, title and reason of each).
+
 ## [2.0.16] - 2026120148
 
 ### Fixed

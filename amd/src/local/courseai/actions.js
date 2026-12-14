@@ -25,7 +25,8 @@
 
 import { setCompactChatState } from './ui-planning';
 import FormAutocomplete from 'core/form-autocomplete';
-import { buildCompletionSummary } from './actions/summary';
+import { showCreatedOutcome } from './actions/created-activities';
+import { retryCourseActivities } from 'local_coursegen/repository/course';
 import { showCourseReviewPanel, createCourseFromSession } from './actions/course-create';
 import { sendFeedbackAction } from './actions/feedback';
 import { handleGenerate } from './actions/generate';
@@ -177,15 +178,28 @@ export const createCourseaiActions = (deps) => {
         const importCompleted = Boolean(result?.importcompleted);
         finishGenerationLayout();
         if (importProgressView) { importProgressView.style.display = 'none'; }
-        if (completionTitle) {
-            completionTitle.textContent = importCompleted
-                ? texts.courseai_import_completed_title
-                : texts.courseai_completion_title;
-        }
-        if (completionSummary) {
-            completionSummary.textContent = importCompleted
-                ? texts.import_completed
-                : buildCompletionSummary(state, texts, formatTemplate);
+        let missing = 0;
+        if (importCompleted) {
+            if (completionTitle) { completionTitle.textContent = texts.courseai_import_completed_title; }
+            if (completionSummary) { completionSummary.textContent = texts.import_completed; }
+        } else {
+            // What the course really has: the counts Moodle reports, and the activities that could not be created,
+            // which the person can try again.
+            missing = showCreatedOutcome({
+                result, state, texts, formatTemplate,
+                elements: {
+                    title: completionTitle,
+                    summary: completionSummary,
+                    failedBox: document.getElementById('completionFailed'),
+                },
+                retry: async(keys) => {
+                    const next = await retryCourseActivities({recordid: state.sessionid, keys});
+                    if (!next || !next.success) {
+                        throw new Error(next?.message || texts.courseai_error_create_course);
+                    }
+                    return next;
+                },
+            });
         }
         if (btnOpenMoodleCourseLabel) {
             btnOpenMoodleCourseLabel.textContent = importCompleted
@@ -198,6 +212,12 @@ export const createCourseaiActions = (deps) => {
         // second fires ~1.5s later: late enough to read as a distinct second pop, but
         // while the first is still falling so there is NO empty gap between them (2s
         // left a dead pause; 1.2s felt almost simultaneous).
+        // A course with missing activities is not celebrated.
+        const emoji = completionView ? completionView.querySelector('.pc-completion-emoji') : null;
+        if (emoji) { emoji.textContent = missing ? '\u26A0\uFE0F' : '\uD83C\uDF89'; }
+        if (missing) {
+            return;
+        }
         const confettiLayer = document.getElementById('pcConfetti');
         fireConfetti(confettiLayer);
         window.setTimeout(() => fireConfetti(confettiLayer), 1500);
