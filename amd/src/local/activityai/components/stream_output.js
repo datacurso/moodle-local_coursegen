@@ -246,7 +246,14 @@ export default class extends BaseComponent {
             this._renderReviewActions(output);
         }
 
-        window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+        // The window can live in a scrollable modal, where scrolling the page moves nothing: bring the end of the
+        // run (a given-up message and its «Intentar de nuevo», or the latest text) into view wherever it scrolls.
+        const last = wrapper.lastElementChild || wrapper;
+        if (typeof last.scrollIntoView === 'function') {
+            last.scrollIntoView({block: 'end', behavior: 'smooth'});
+        } else {
+            window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'});
+        }
     }
 
     _renderReviewActions(output) {

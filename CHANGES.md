@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120153
+
+### Fixed
+- **The activity window shows why a run stopped without scrolling by hand**  
+  The window lives in a scrollable dialog, where scrolling the page moved nothing, so «No se generó» and «Intentar de nuevo» stayed out of sight below the run. The end of the run is now brought into view wherever the window scrolls.
+
 ## [2.0.16] - 2026120152
 
 ### Fixed
