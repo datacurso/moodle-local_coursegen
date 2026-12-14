@@ -1,0 +1,212 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * The label under the name of an activity row while the service tries it again ("Retrying (attempt 2 of 10)… in 18 s",
+ * counting down) or once it gave up on it ("Not generated"). Several rows can be retrying at the same time, each with
+ * its own label. The labels survive the structure being drawn again and the run failing: a row that was not generated
+ * says so until it is started again.
+ *
+ * @module     local_coursegen/local/courseai/template/row_labels
+ * @copyright  2026 Wilber Narvaez <https://datacurso.com>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+import RetryCountdown, {notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import Selectors from 'local_coursegen/local/courseai/template/selectors';
+import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
+
+/** The data-region value of a label, the one Selectors.regions.rowGenerationLabel finds. */
+const LABEL_REGION = 'local_coursegen/template/row-generation-label';
+
+/** @type {Map<string, RowLabel>} The label of each row that has one, by uid. */
+const labels = new Map();
+
+/**
+ * The region under the name of the row of one activity, where its notices and its label go.
+ *
+ * @param {string} uid
+ * @returns {Element|undefined}
+ */
+const regionOf = (uid) => {
+    const regions = document.querySelectorAll(Selectors.regions.generationNotices);
+    return Array.from(regions).find((region) => region.dataset.noticeUid === uid);
+};
+
+/**
+ * The label element of a region, made when it has none.
+ *
+ * @param {Element} region
+ * @returns {Element}
+ */
+const labelElementOf = (region) => {
+    const existing = region.querySelector(Selectors.regions.rowGenerationLabel);
+    if (existing) {
+        return existing;
+    }
+    const element = document.createElement('span');
+    element.setAttribute('data-region', LABEL_REGION);
+    element.setAttribute('role', 'status');
+    region.appendChild(element);
+    return element;
+};
+
+/**
+ * Take the label element out of the row of one activity.
+ *
+ * @param {string} uid
+ */
+const removeLabelElement = (uid) => {
+    const region = regionOf(uid);
+    if (!region) {
+        return;
+    }
+    const element = region.querySelector(Selectors.regions.rowGenerationLabel);
+    if (element) {
+        element.remove();
+    }
+};
+
+/**
+ * What one row says about its generation: retrying (with its countdown) or not generated.
+ */
+class RowLabel {
+    /**
+     * @param {string} uid
+     * @param {string} kind 'retrying' or 'failed'.
+     */
+    constructor(uid, kind) {
+        this.uid = uid;
+        this.kind = kind;
+        this.text = '';
+        this.countdown = null;
+    }
+
+    /**
+     * Show a new sentence, unless another label took the place of this one meanwhile.
+     *
+     * @param {string} text
+     */
+    setText(text) {
+        if (labels.get(this.uid) !== this) {
+            return;
+        }
+        this.text = text;
+        this.paint();
+    }
+
+    /**
+     * Put the label on the row of its activity, when that row is on the page.
+     */
+    paint() {
+        const region = regionOf(this.uid);
+        if (!region || this.text === '') {
+            return;
+        }
+        const element = labelElementOf(region);
+        element.className = `cg-gen-row-label is-${this.kind}`;
+        element.textContent = this.text;
+    }
+
+    /**
+     * Stop its countdown, if it has one.
+     */
+    stop() {
+        if (this.countdown) {
+            this.countdown.stop();
+        }
+    }
+}
+
+/**
+ * Put a new label on a row, in place of the one it had.
+ *
+ * @param {string} uid
+ * @param {string} kind 'retrying' or 'failed'.
+ * @returns {RowLabel}
+ */
+const replaceLabel = (uid, kind) => {
+    const previous = labels.get(uid);
+    if (previous) {
+        previous.stop();
+    }
+    const label = new RowLabel(uid, kind);
+    labels.set(uid, label);
+    return label;
+};
+
+/**
+ * The row of an activity the service is about to try again: it says which attempt and counts the wait down.
+ *
+ * @param {Object} data An activity_retry or activity_retry_wait event: {uid, attempt, of, seconds}.
+ * @returns {void}
+ */
+export const showRowRetry = (data) => {
+    const label = replaceLabel(String(data.uid), 'retrying');
+    label.countdown = new RetryCountdown(data, (text) => label.setText(text));
+    label.countdown.start();
+};
+
+/**
+ * The row of an activity the service gave up on says it was not generated.
+ *
+ * @param {Object} data An activity_progress_failed event: {uid}.
+ * @returns {Promise<void>}
+ */
+export const showRowNotGenerated = async(data) => {
+    const label = replaceLabel(String(data.uid), 'failed');
+    const text = await notGeneratedText();
+    label.setText(text);
+};
+
+/**
+ * The row of an activity that starts again or is made has no label any more.
+ *
+ * @param {string|number} uid
+ */
+export const clearRowLabel = (uid) => {
+    const key = String(uid);
+    const label = labels.get(key);
+    if (!label) {
+        return;
+    }
+    label.stop();
+    labels.delete(key);
+    removeLabelElement(key);
+};
+
+/**
+ * No row has a label any more: a new pass over the activities starts.
+ */
+export const clearRowLabels = () => {
+    const uids = [...labels.keys()];
+    uids.forEach(clearRowLabel);
+};
+
+/**
+ * Whether a row has a label, and which: for the tests and the renderer.
+ *
+ * @param {string|number} uid
+ * @returns {{kind: string, text: string}|null}
+ */
+export const rowLabelOf = (uid) => {
+    const label = labels.get(String(uid));
+    if (!label) {
+        return null;
+    }
+    return {kind: label.kind, text: label.text};
+};
+
+onRowsRepainted(() => labels.forEach((label) => label.paint()));

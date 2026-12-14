@@ -44,6 +44,7 @@ export default {
     regions: {
         unitsField: '[data-region="local_coursegen/template/units"]',
         generationNotices: '[data-region="local_coursegen/template/generation-notices"]',
+        rowGenerationLabel: '[data-region="local_coursegen/template/row-generation-label"]',
         spaceButtonLabel: '[data-region="local_coursegen/template/space-button-label"]',
     },
 };

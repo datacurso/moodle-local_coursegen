@@ -141,3 +141,56 @@ span.local_coursegen-sparkles-icon.white {
 }
 
 /* Activity AI Modal Styles - Consistent with Course AI Modal */
+
+/* Generation: an activity the service tries again, or gave up on, carries a label under its name.
+   The label is not tied to body.cg-generating: a row that was not generated keeps saying so after the run fails. */
+.cg-gen-row-label {
+    display: inline-block;
+    align-self: flex-start;
+    margin-top: .25rem;
+    padding: .1rem .5rem;
+    border-radius: 1rem;
+    font-size: .75rem;
+    line-height: 1.4;
+    font-weight: 500;
+}
+
+.cg-gen-row-label.is-retrying {
+    background: #fff4e0;
+    color: #8a5300;
+}
+
+.cg-gen-row-label.is-failed {
+    background: #fdecea;
+    color: #a1261b;
+}
+
+/* RETRYING: the card stays lit like one being written, with a slower amber ring on its icon. */
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-retrying .activity-item {
+    opacity: .9;
+}
+
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-retrying .activity-icon {
+    position: relative;
+}
+
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-retrying .activity-icon::after {
+    content: '';
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    box-sizing: border-box;
+    border: 2px solid rgba(214, 137, 16, .3);
+    border-top-color: #d68910;
+    background: #fff;
+    box-shadow: 0 0 0 2px #fff;
+    animation: spin 1.6s linear infinite;
+}
+
+/* NOT GENERATED: the card stays dim, without spinner or check; its label (kept in colour) says it is not done. */
+body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-failed .activity-item {
+    opacity: .82;
+}

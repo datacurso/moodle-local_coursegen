@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120146
+
+### Changed
+- **Every activity the AI tries again says so on its row, with its attempt and the wait**  
+  While a course is created from a template, a free course is created or a single activity is generated, an activity whose content failed is tried again up to 10 times with growing waits. Its row (the card in a free course, the status line in a single activity) now reads «Reintentando (intento N de 10)… en S s», counting the seconds down, also while the AI service asks to wait. Several activities can be retrying at the same time, each on its own row. An activity that could not be made after its attempts reads «No se generó» instead of going back to waiting (template) or showing as done (free course), and keeps saying so after the run stops; the existing «Intentar de nuevo» (template) and «Reintentar» (free course and single activity) buttons then make what is missing.
+
 ## [2.0.16] - 2026120145
 
 ### Fixed
