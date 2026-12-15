@@ -123,6 +123,19 @@ export const retryTemplateGeneration = (sessionId) => fetchMany([{
 }])[0];
 
 /**
+ * Go on without the activities a run gave up on after their retries: the service sets them aside. Opening the stream
+ * again is what goes on with the run. Template and free course runs use it.
+ *
+ * @param {number} sessionId The local session id.
+ * @param {string} mode 'template' or 'course'.
+ * @returns {Promise<Object>} {skipped: [{uid, index, name}]}
+ */
+export const skipFailedActivities = (sessionId, mode) => fetchMany([{
+    methodname: 'local_coursegen_skip_failed_activities',
+    args: {sessionid: sessionId, mode},
+}])[0];
+
+/**
  * Keep the name the AI proposed on the session, so the list of recent courses shows it.
  *
  * @param {number} sessionId

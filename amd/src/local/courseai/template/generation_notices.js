@@ -27,6 +27,7 @@
 import Templates from 'core/templates';
 import {getString} from 'core/str';
 import Selectors from 'local_coursegen/local/courseai/template/selectors';
+import {LABEL_REGION} from 'local_coursegen/local/courseai/template/row_labels';
 
 /** The string that words each kind of notice the service reports. */
 const NOTICE_STRINGS = {
@@ -34,13 +35,16 @@ const NOTICE_STRINGS = {
 };
 
 /**
- * Empty the notices of every row.
+ * Empty the notices of every row. The label of the row («Se omitirá», «No se generó») is not a notice and stays: the
+ * review draws the notices again right after an activity is set aside.
  *
  * @returns {void}
  */
 const clearNotices = () => {
     document.querySelectorAll(Selectors.regions.generationNotices).forEach((region) => {
-        region.replaceChildren();
+        Array.from(region.children)
+            .filter((child) => child.getAttribute('data-region') !== LABEL_REGION)
+            .forEach((child) => child.remove());
     });
 };
 

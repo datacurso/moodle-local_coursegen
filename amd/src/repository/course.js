@@ -107,3 +107,25 @@ export async function createCourse({recordid, fullname, shortname, category, sta
         },
     ])[0];
 }
+
+/**
+ * Create again the activities of a free course that could not be created.
+ *
+ * The server creates only those of the keys that the course does not have yet.
+ *
+ * @param {Object} params
+ * @param {number} params.recordid The planning session of the course
+ * @param {string[]} params.keys The keys of the failed activities, as create_course listed them
+ * @return {Promise<Object>} {success, message, createdactivities, createdsections, failedactivities}
+ */
+export async function retryCourseActivities({recordid, keys}) {
+    return ajax.call([
+        {
+            methodname: "local_coursegen_retry_course_activities",
+            args: {
+                recordid: Number(recordid) || 0,
+                keys: (Array.isArray(keys) ? keys : []).map(String),
+            },
+        },
+    ])[0];
+}

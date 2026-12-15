@@ -33,6 +33,7 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {createLog} from 'local_coursegen/local/courseai/ui/log';
 import {resetChecklist} from 'local_coursegen/local/courseai/template/generation_checklist';
 import {listIsShown} from 'local_coursegen/local/courseai/template/thread_feed';
+import {forgetManualRetries} from 'local_coursegen/local/courseai/ui/manual_retries';
 
 const STRING_KEYS = [
     'courseai_template_log_starting',
@@ -216,10 +217,11 @@ export const restorePicker = () => {
 };
 
 /**
- * Empty the thread and the progress list, for a run that starts over.
+ * Empty the thread and the progress list, for a run that starts over: it has made no manual retry yet.
  */
 export const resetThread = () => {
     log = null;
+    forgetManualRetries();
     const node = document.getElementById('cgLog');
     if (node) {
         node.innerHTML = '';

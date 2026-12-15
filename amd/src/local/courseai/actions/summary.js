@@ -44,14 +44,40 @@ export const getSummaryCounts = (state) => {
 };
 
 /**
+ * Whether a creation result reports what the course really has.
+ *
+ * @param {Object|null} result create_course or retry_course_activities answer
+ * @returns {boolean}
+ */
+export const reportsCreatedCounts = (result) => Boolean(result) && typeof result.createdactivities === 'number';
+
+/**
  * Build the localised completion-summary string shown on the completion card.
+ *
+ * When the result reports what was created, the counts are those of the course Moodle built: an activity of the plan
+ * that could not be created is never counted, nor are the images of a course with missing activities.
  *
  * @param {Object}   state
  * @param {Object}   texts
  * @param {Function} formatTemplate
+ * @param {Object|null} result create_course answer, when there is one
  * @returns {string}
  */
-export const buildCompletionSummary = (state, texts, formatTemplate) => {
+export const buildCompletionSummary = (state, texts, formatTemplate, result = null) => {
+    if (reportsCreatedCounts(result)) {
+        const activities = result.createdactivities;
+        if (activities === 0) {
+            return texts.courseai_completion_summary_none;
+        }
+        const units = Number(result.createdsections) || 0;
+        const complete = !Array.isArray(result.failedactivities) || result.failedactivities.length === 0;
+        if (state.withImages && complete) {
+            const {images} = getSummaryCounts(state);
+            return formatTemplate(texts.courseai_completion_summary_with_images, {units, activities, images});
+        }
+        return formatTemplate(texts.courseai_completion_summary_no_images, {units, activities});
+    }
+
     const {units, activities, images} = getSummaryCounts(state);
     if (state.withImages) {
         return formatTemplate(texts.courseai_completion_summary_with_images, {

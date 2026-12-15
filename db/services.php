@@ -55,6 +55,15 @@ $functions = [
         'capabilities' => 'moodle/course:create,local/coursegen:createfreecoursewithai',
         'loginrequired' => true,
     ],
+    'local_coursegen_retry_course_activities' => [
+        'classname' => 'local_coursegen\external\retry_course_activities',
+        'methodname' => 'execute',
+        'description' => 'Create again the activities of a free course that could not be created',
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'moodle/course:manageactivities,local/coursegen:createfreecoursewithai',
+        'loginrequired' => true,
+    ],
     'local_coursegen_get_course_settings' => [
         'classname' => 'local_coursegen\external\get_course_settings',
         'methodname' => 'execute',
@@ -263,6 +272,14 @@ $functions = [
         'type' => 'write',
         'ajax' => true,
         'capabilities' => 'local/coursegen:createtemplatecoursewithai',
+        'loginrequired' => true,
+    ],
+    'local_coursegen_skip_failed_activities' => [
+        'classname' => 'local_coursegen\\external\\skip_failed_activities',
+        'methodname' => 'execute',
+        'description' => 'Let a run go on without the activities it gave up on after their retries',
+        'type' => 'write',
+        'ajax' => true,
         'loginrequired' => true,
     ],
     'local_coursegen_answer_template_questions' => [

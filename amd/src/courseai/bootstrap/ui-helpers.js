@@ -54,11 +54,9 @@ export const makeEmitLog = (state) => {
      * section to reveal — so this just forwards to the feed renderer.
      *
      * @param {Object} logParams
-     * @returns {void}
+     * @returns {HTMLElement|undefined} The entry added, so a message about one item can be changed in place later.
      */
-    const emitLog = (logParams) => {
-        courseaiLog.add(logParams);
-    };
+    const emitLog = (logParams) => courseaiLog.add(logParams);
 
     /**
      * Wipe the thread feed (both containers). Called when the user leaves a

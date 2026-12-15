@@ -15,7 +15,8 @@
 
 /**
  * SSE structured progress event handlers:
- * activity_progress_init/start/done/failed and image_progress_init/tick/done.
+ * activity_progress_init/start/done and image_progress_init/tick/done. A retried or failed activity is handled in
+ * handlers-retry.js.
  *
  * Each handler signature: (data, ctx) => void
  *
@@ -25,6 +26,8 @@
  */
 
 import {setTrackerFlatStatus} from 'local_coursegen/local/courseai/stream/tracker';
+import {clearActivityLabel} from 'local_coursegen/local/courseai/stream/handlers-retry';
+import {tellGenerated} from 'local_coursegen/local/courseai/stream/given-up-notes';
 
 /**
  * When every activity's CONTENT has been generated, the graph still runs the tail
@@ -75,6 +78,7 @@ export const handleActivityProgressInit = (data, ctx) => {
  * @param {Object} ctx
  */
 export const handleActivityProgressStart = (data, ctx) => {
+    clearActivityLabel(ctx.state, Number(data.index));
     setTrackerFlatStatus(ctx.state, Number(data.index), 'in_progress');
     ctx.state.activityProgressStarted = (ctx.state.activityProgressStarted || 0) + 1;
     ctx.updateProgress();
@@ -88,20 +92,9 @@ export const handleActivityProgressStart = (data, ctx) => {
  * @param {Object} ctx
  */
 export const handleActivityProgressDone = (data, ctx) => {
-    setTrackerFlatStatus(ctx.state, Number(data.index), 'done');
-    ctx.state.activityProgressDone = (ctx.state.activityProgressDone || 0) + 1;
-    ctx.updateProgress();
-    ctx.renderTracker();
-    resolveGenerationHeaderIfDone(ctx.state, ctx);
-};
-
-/**
- * Handle 'activity_progress_failed': treat as done for progress purposes.
- *
- * @param {Object} data
- * @param {Object} ctx
- */
-export const handleActivityProgressFailed = (data, ctx) => {
+    clearActivityLabel(ctx.state, Number(data.index));
+    // An activity given up before and generated now: its message in the thread says it was generated.
+    tellGenerated(Number(data.index), ctx).catch(() => undefined);
     setTrackerFlatStatus(ctx.state, Number(data.index), 'done');
     ctx.state.activityProgressDone = (ctx.state.activityProgressDone || 0) + 1;
     ctx.updateProgress();

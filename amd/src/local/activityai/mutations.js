@@ -25,7 +25,8 @@ import notification from 'core/notification';
 import * as repository from 'local_coursegen/local/activityai/repository';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {closeStream, connectStream} from 'local_coursegen/local/activityai/stream-session';
-import {createActivityFromJob} from 'local_coursegen/local/activityai/activity-creation';
+import {createActivityFromJob, retryActivityCreation} from 'local_coursegen/local/activityai/activity-creation';
+import {openRetryRun, settleRetryRun, showRetryResolved} from 'local_coursegen/local/activityai/manual-retry';
 
 let uiTexts = {};
 
@@ -161,6 +162,7 @@ class Mutations {
             prompt,
             markdown: '',
             status: '',
+            statuskey: '',
             reviewneeded: false,
             completed: false,
             error: '',
@@ -260,6 +262,7 @@ class Mutations {
             prompt: '',
             markdown: '',
             status: uiTexts.activityai_status_plan_accepted_generating,
+            statuskey: '',
             reviewneeded: false,
             completed: false,
             error: '',
@@ -284,7 +287,8 @@ class Mutations {
      * This mutation will keep pending until the stream ends.
      *
      * @param {StateManager} stateManager
-     * @param {{runid: number}} payload
+     * @param {{runid: number, beforeCreate: (Function|undefined)}} payload The run, and what must be shown before the
+     *     activity is created and the window leaves.
      * @returns {Promise<void>}
      */
     async connectStream(stateManager, payload) {
@@ -294,6 +298,7 @@ class Mutations {
         await connectStream(stateManager, runid, {
             uiTexts,
             createActivity: createActivityFromJob,
+            beforeCreate: payload.beforeCreate,
         });
     }
 
@@ -302,9 +307,10 @@ class Mutations {
      *
      * @param {StateManager} stateManager
      * @param {{runid: number}} payload
+     * @param {{wait: (Function|undefined)}} [options] How long the note «Se generó» stays before the window leaves.
      * @returns {Promise<void>}
      */
-    async retryRun(stateManager, payload) {
+    async retryRun(stateManager, payload, options = {}) {
         await ensureUiTexts();
 
         const runid = Number(payload?.runid) || 0;
@@ -314,68 +320,44 @@ class Mutations {
             return;
         }
 
+        if (run.errorCode === 'create_failed') {
+            // The activity was generated; only its creation in Moodle failed, so only the creation is tried again.
+            await retryActivityCreation(stateManager, uiTexts, runid);
+            return;
+        }
+
+        // Init failures happen before a session exists (startSession threw, so there is no jobid/stream to reconnect
+        // to): the original prompt is replayed from scratch.
+        if (run.phase === 'planning' && !state.session.jobid) {
+            stateManager.setReadOnly(false);
+            run.error = '';
+            run.errorCode = '';
+            run.retriable = false;
+            stateManager.setReadOnly(true);
+            await this.submitPrompt(stateManager, {prompt: run.prompt || ''});
+            return;
+        }
+
+        if (run.phase === 'planning' || run.phase === 'generation') {
+            // Reconnecting to the stream makes the backend retry the failed step on the same thread; a plan already
+            // approved is not approved again. It is a manual retry: a new run, counted, and the failed run keeps one
+            // note that follows it.
+            const retryRunId = openRetryRun(stateManager, run, uiTexts);
+            // The activity created leaves the window, so the run given up reads «Se generó» before that, long enough
+            // to be read; a retry that fails again settles once the stream ends.
+            await this.connectStream(stateManager, {
+                runid: retryRunId,
+                beforeCreate: () => showRetryResolved(stateManager, runid, retryRunId, options.wait),
+            });
+            settleRetryRun(stateManager, runid, retryRunId);
+            return;
+        }
+
         stateManager.setReadOnly(false);
         run.error = '';
         run.errorCode = '';
         run.retriable = false;
         stateManager.setReadOnly(true);
-
-        if (run.phase === 'planning') {
-            // Init failures happen before a session exists (startSession threw, so there is
-            // no jobid/stream to reconnect to): replay the original prompt from scratch.
-            if (!state.session.jobid) {
-                await this.submitPrompt(stateManager, {prompt: run.prompt || ''});
-                return;
-            }
-
-            const retryRunId = Date.now();
-            stateManager.setReadOnly(false);
-            state.session.locked = true;
-            state.session.phase = 'planning';
-            state.runs.set(retryRunId, {
-                id: retryRunId,
-                phase: 'planning',
-                prompt: run.prompt || '',
-                markdown: '',
-                status: uiTexts.activityai_status_retrying,
-                reviewneeded: false,
-                completed: false,
-                error: '',
-                errorCode: '',
-                retriable: false,
-            });
-            stateManager.setReadOnly(true);
-
-            await this.connectStream(stateManager, {runid: retryRunId});
-            return;
-        }
-
-        if (run.phase === 'generation') {
-            // The plan is already approved: reconnecting to the stream makes the backend
-            // retry the generation on the failed thread. Re-sending an "accept" feedback
-            // here would be a no-op (the approval interrupt was already consumed).
-            const retryRunId = Date.now();
-            stateManager.setReadOnly(false);
-            state.session.locked = true;
-            state.session.phase = 'generation';
-            state.runs.set(retryRunId, {
-                id: retryRunId,
-                phase: 'generation',
-                prompt: run.prompt || '',
-                markdown: '',
-                status: uiTexts.activityai_status_retrying,
-                reviewneeded: false,
-                completed: false,
-                error: '',
-                errorCode: '',
-                retriable: false,
-            });
-            stateManager.setReadOnly(true);
-
-            await this.connectStream(stateManager, {runid: retryRunId});
-            return;
-        }
-
         await this.submitPrompt(stateManager, {prompt: run.prompt || ''});
     }
 }

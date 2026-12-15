@@ -14,8 +14,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * What a generation tells the person while it runs, under the phase it is in: that the AI provider asked to wait,
- * or that a request is being tried again or is slow. The pictures of the run are counted by the images pill.
+ * What a generation tells the person while it runs, under the phase it is in: that the AI service asked to wait,
+ * that a request is being tried again or is slow, or that a step of the run is tried again, with its wait counted down.
+ * The pictures of the run are counted by the images pill.
  *
  * The service sends stable codes and numbers, never sentences; every sentence here is a language string.
  *
@@ -26,6 +27,7 @@
 
 import {getString} from 'core/str';
 import {serviceRecovered, showServiceRetry} from 'local_coursegen/local/courseai/template/auto_retry';
+import {StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
 
 const NOTICE_ID = 'cgGenNotice';
 /** A notice about a slow request leaves the screen after this long if nothing else replaces it. */
@@ -38,6 +40,8 @@ const NOTICE_STRINGS = {
 };
 
 let noticeTimer = null;
+/** @type {StepRetryCountdown|null} The countdown of a step tried again, while it is on screen. */
+let stepCountdown = null;
 /** The code of the notice on screen, empty when none is. */
 let shownCode = '';
 
@@ -64,6 +68,16 @@ const ensureElements = () => {
 };
 
 /**
+ * Stop counting down the wait of a step tried again, if one is.
+ */
+const stopStepRetry = () => {
+    if (stepCountdown) {
+        stepCountdown.stop();
+    }
+    stepCountdown = null;
+};
+
+/**
  * Empty everything this module shows: a new run, or a phase that has nothing to add.
  *
  * @returns {void}
@@ -74,6 +88,7 @@ export const resetStatus = () => {
         return;
     }
     clearTimeout(noticeTimer);
+    stopStepRetry();
     shownCode = '';
     elements.notice.hidden = true;
     elements.notice.textContent = '';
@@ -109,6 +124,7 @@ export const showNotice = async(data) => {
         return '';
     }
     clearTimeout(noticeTimer);
+    stopStepRetry();
     const text = await getString(key, 'local_coursegen', {
         seconds: data.seconds,
         attempt: data.attempt,
@@ -125,4 +141,26 @@ export const showNotice = async(data) => {
         }, NOTICE_SECONDS * 1000);
     }
     return text;
+};
+
+/**
+ * A step of the run that is not an activity is tried again: the line under the phase says which step and which
+ * attempt, and counts the wait down. The next phase, or what the run does next, takes it away.
+ *
+ * @param {Object} data A step_retry event: {step, attempt, of, seconds}.
+ * @returns {void}
+ */
+export const showStepRetry = (data) => {
+    const elements = ensureElements();
+    if (!elements) {
+        return;
+    }
+    clearTimeout(noticeTimer);
+    stopStepRetry();
+    shownCode = 'step_retry';
+    stepCountdown = new StepRetryCountdown(data, (text) => {
+        elements.notice.textContent = text;
+        elements.notice.hidden = false;
+    });
+    stepCountdown.start();
 };

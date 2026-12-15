@@ -99,9 +99,9 @@ test('the retries of the service and of the page are one count of ten', async() 
     await settle();
     for (let i = 0; i < 10; i++) {
         const source = RelaySource.instances[i];
-        // the service says it made its first retry and that an activity failed, then the run fails again
+        // the service says it made its first retry, then the run fails again (no activity was given up: a run that
+        // failed because activities used their retries is not retried by the page, see given-up-run.test.mjs)
         source.emit('message', {type: 'template_notice', code: 'retrying', attempt: 1, of: 10, seconds: 2});
-        source.emit('message', {type: 'activity_progress_failed', index: 0, uid: 'a', cmid: -1});
         source.emit('message', {type: 'failed', message: 'x', code: 'generation_failed', retriable: true});
         await settle();
     }

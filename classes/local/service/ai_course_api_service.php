@@ -223,6 +223,18 @@ class ai_course_api_service {
     }
 
     /**
+     * Set aside, by the person's choice, the activities a free course run gave up on after their retries.
+     *
+     * The run then goes on without them; opening the stream again is what runs it. A later retry still generates them.
+     *
+     * @param string $sessionid External planning session identifier.
+     * @return array Decoded response: {ok, skipped: [{index, name}]}.
+     */
+    public function skip_failed(string $sessionid): array {
+        return (array) $this->client->request('POST', '/course/skip-failed/' . $sessionid, []);
+    }
+
+    /**
      * Send human feedback for an existing AI activity generation job.
      *
      * @param string $threadid External activity generation identifier.

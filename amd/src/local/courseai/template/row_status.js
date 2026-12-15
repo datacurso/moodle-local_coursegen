@@ -14,9 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The generation state (waiting, writing, done) of each activity row of the structure preview. The rows are drawn
- * again every time the structure changes, which drops their classes, so the state is kept here by uid and given back
- * after each render. This module imports nothing so both the stream events and the renderer can use it.
+ * The generation state (waiting, writing, retrying, done, not generated) of each activity row of the structure
+ * preview. The rows are drawn again every time the structure changes, which drops their classes, so the state is kept
+ * here by uid and given back after each render. This module imports nothing so both the stream events and the renderer
+ * can use it; what else a row shows (a retry label) registers with onRowsRepainted.
  *
  * @module     local_coursegen/local/courseai/template/row_status
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -27,12 +28,17 @@
 export const STATUS_CLASS = {
     pending: 'cg-gen-pending',
     running: 'cg-gen-active',
+    retrying: 'cg-gen-retrying',
     done: 'cg-gen-done',
+    failed: 'cg-gen-failed',
 };
 export const ALL_STATUS_CLASSES = Object.values(STATUS_CLASS);
 
 /** @type {Map<string, string>} The last status of each uid, a key of STATUS_CLASS. */
 const statuses = new Map();
+
+/** @type {Set<Function>} What else a row shows about its generation, painted again after each render. */
+const repainters = new Set();
 
 /**
  * Put one status on the row of a uid, when that row is on the page.
@@ -65,6 +71,16 @@ export const markRow = (uid, status) => {
  */
 export const reapplyRowStatuses = () => {
     statuses.forEach((status, uid) => paintRow(uid, status));
+    repainters.forEach((repaint) => repaint());
+};
+
+/**
+ * Paint something more on the rows every time the structure is drawn again, such as the label of a retry.
+ *
+ * @param {Function} repaint Called with no arguments after the statuses are given back.
+ */
+export const onRowsRepainted = (repaint) => {
+    repainters.add(repaint);
 };
 
 /**

@@ -142,7 +142,7 @@ export const updateTrackerActivityStatusByCoordinates = (state, sectionIndex, ac
 };
 
 /**
- * Mark every tracked activity as done and reset the current index.
+ * Mark every tracked activity as done and reset the current index. An activity that was not generated keeps saying so.
  *
  * @param {Object} state
  * @param {Function} renderTracker - callback to re-render after mutation
@@ -152,7 +152,7 @@ export const markAllTrackerActivitiesDone = (state, renderTracker) => {
     if (!tracker || !Array.isArray(tracker.flat)) {
         return;
     }
-    tracker.flat.forEach((activity) => {
+    tracker.flat.filter((activity) => activity.status !== 'failed').forEach((activity) => {
         activity.status = 'done';
     });
     tracker.currentIndex = -1;

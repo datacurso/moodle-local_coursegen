@@ -670,7 +670,7 @@ class create_course_service {
      * @param array $resultdata Result data from the Datacurso API.
      * @return array The same data, with section numbers starting at 1.
      */
-    private static function move_plan_out_of_general_section(array $resultdata): array {
+    public static function move_plan_out_of_general_section(array $resultdata): array {
         $sections = $resultdata['sections_info'] ?? null;
         if (!is_array($sections) || $sections === []) {
             return $resultdata;
@@ -734,7 +734,7 @@ class create_course_service {
      * @param array $subsectionsinfo subsections_info from the API result.
      * @return array<string,array{name:string,description:string,parentsection:int,delegatedsectionnum:?int}>
      */
-    private static function index_declared_subsections(array $subsectionsinfo): array {
+    public static function index_declared_subsections(array $subsectionsinfo): array {
         $subsections = [];
         foreach ($subsectionsinfo as $info) {
             $id = (string)($info['id'] ?? '');
@@ -828,7 +828,7 @@ class create_course_service {
      * @param array $activityerrors Error accumulator (by reference semantics via return not needed; appended).
      * @return void
      */
-    private static function materialize_remaining_subsections(int $courseid, array $subsections, array &$activityerrors): void {
+    public static function materialize_remaining_subsections(int $courseid, array $subsections, array &$activityerrors): void {
         $pending = array_filter($subsections, static function (array $subsection): bool {
             return $subsection['delegatedsectionnum'] === null;
         });
@@ -841,16 +841,19 @@ class create_course_service {
             return;
         }
 
-        foreach ($pending as $subsection) {
+        foreach ($pending as $subsectionid => $subsection) {
             try {
                 self::materialize_subsection($course, $subsection);
             } catch (\Throwable $e) {
                 $activityerrors[] = [
+                    'key' => created_activities::SUBSECTION_PREFIX . $subsectionid,
                     'resource_type' => 'subsection',
                     'section' => (int)$subsection['parentsection'],
                     'message' => get_string('error_activity_creation_failed', 'local_coursegen'),
                     'title' => (string)$subsection['name'],
+                    'cause' => self::failure_cause($e),
                 ];
+                created_activities::log_failure($courseid, 'subsection', $e);
                 debugging('local_coursegen: empty subsection creation skipped. ' . $e->getMessage());
             }
         }
@@ -877,7 +880,7 @@ class create_course_service {
      * @param int|null $sourcecourseid Course whose files the payload may reference (template base course).
      * @return array Activity creation errors.
      */
-    private static function process_generated_activities(
+    public static function process_generated_activities(
         int $courseid,
         array $activities,
         array &$subsections = [],
@@ -897,7 +900,7 @@ class create_course_service {
 
         $total = count($activities);
         $done = 0;
-        foreach ($activities as $activity) {
+        foreach ($activities as $position => $activity) {
             self::report_progress('activities', $done, $total);
             $done++;
             $sectionnum = 0;
@@ -918,12 +921,16 @@ class create_course_service {
                     // activities of the subsection (parameters.section is
                     // always the top-level parent).
                     $errors[] = [
+                        'key' => created_activities::SUBSECTION_PREFIX . $subsectionid,
                         'resource_type' => 'subsection',
                         'section' => (int)$sectionnum,
                         'message' => get_string('error_activity_creation_failed', 'local_coursegen'),
                         'title' => (string)$subsections[$subsectionid]['name'],
+                        'cause' => self::failure_cause($e),
+                        'flattened' => true,
                     ];
                     unset($subsections[$subsectionid]);
+                    created_activities::log_failure($courseid, 'subsection', $e);
                     debugging('local_coursegen: subsection creation failed, flattening its activities. ' . $e->getMessage());
                 }
             }
@@ -938,12 +945,14 @@ class create_course_service {
                 $resource = (string)($activity['resource_type'] ?? 'unknown');
                 $title = (string)($activity['parameters']['name'] ?? $activity['parameters']['title'] ?? '');
                 $errors[] = [
+                    'key' => created_activities::key_of($activity, $position),
                     'resource_type' => $resource,
                     'section' => (int)$sectionnum,
                     'message' => get_string('error_activity_creation_failed', 'local_coursegen'),
                     'title' => $title,
                     'cause' => self::failure_cause($e),
                 ];
+                created_activities::log_failure($courseid, $resource, $e);
                 $context = [
                     'resource_type' => $resource,
                     'section' => (int)$sectionnum,
