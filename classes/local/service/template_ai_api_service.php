@@ -151,6 +151,19 @@ class template_ai_api_service {
     }
 
     /**
+     * Set aside, by the person's choice, the activities the run gave up on after their retries.
+     *
+     * The run then goes on without them to the review; opening the stream again is what runs it. A later retry
+     * still generates them.
+     *
+     * @param string $threadid
+     * @return array Decoded response: {ok, skipped: [{uid, name}]}.
+     */
+    public function skip_failed(string $threadid): array {
+        return (array) $this->client->request('POST', '/course-template/skip-failed/' . $threadid, []);
+    }
+
+    /**
      * Answer the questions a run asked before it started, or go on without answering.
      *
      * Writing the answers is all this does; opening the stream again is what goes on with the run.

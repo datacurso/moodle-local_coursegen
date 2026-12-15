@@ -7,3 +7,5 @@ export const showWorkingIndicator = (options, text) => {
 export const hideWorkingIndicator = () => {
     state.shown = false;
 };
+export const hideFeedbackThinking = () => {};
+export const leftHasRealContent = () => false;

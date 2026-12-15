@@ -19,3 +19,6 @@ export const reset = () => {
     calls.length = 0;
     Object.keys(handlers).forEach((key) => delete handlers[key]);
 };
+
+// The modules that import the default object of core/ajax get the same call.
+export default {call};

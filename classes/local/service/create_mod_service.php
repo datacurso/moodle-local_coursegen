@@ -153,15 +153,15 @@ class create_mod_service {
      *
      * @param array $resultinfo Response payload from the AI service.
      * @return void
-     * @throws \Exception If resource_type or parameters are missing.
+     * @throws \moodle_exception If resource_type or parameters are missing.
      */
     private static function validate_resultinfo($resultinfo) {
         if (!isset($resultinfo['resource_type'])) {
-            throw new \Exception(\get_string('error_missing_resource_type', 'local_coursegen'));
+            throw new \moodle_exception('error_missing_resource_type', 'local_coursegen');
         }
 
         if (!isset($resultinfo['parameters'])) {
-            throw new \Exception(\get_string('error_missing_parameters', 'local_coursegen'));
+            throw new \moodle_exception('error_missing_parameters', 'local_coursegen');
         }
     }
 
@@ -205,7 +205,7 @@ class create_mod_service {
      *
      * @param string $modname Module plugin name.
      * @return void
-     * @throws \Exception If the mod_form file is not found or the module is not installed.
+     * @throws \moodle_exception If the mod_form file is not found or the module is not installed.
      * @throws \moodle_exception If the module is disabled by the administrator.
      */
     private static function validate_mod_existence($modname) {
@@ -213,7 +213,7 @@ class create_mod_service {
 
         $modmoodleform = self::get_mod_form_file_path($modname);
         if (!file_exists($modmoodleform)) {
-            throw new \Exception(\get_string('error_invalid_resource_type', 'local_coursegen', $modname));
+            throw new \moodle_exception('error_invalid_resource_type', 'local_coursegen', '', $modname);
         }
 
         // Existing on disk is not enough: the module must be installed on the
@@ -221,7 +221,7 @@ class create_mod_service {
         // fail halfway (or succeed into an unusable, hidden activity type).
         $module = $DB->get_record('modules', ['name' => $modname]);
         if (!$module) {
-            throw new \Exception(\get_string('error_invalid_resource_type', 'local_coursegen', $modname));
+            throw new \moodle_exception('error_invalid_resource_type', 'local_coursegen', '', $modname);
         }
         if ((int) $module->visible !== 1) {
             throw new \moodle_exception('error_module_disabled', 'local_coursegen', '', $modname);
@@ -263,6 +263,10 @@ class create_mod_service {
         $parameters->section = $sectionnum;
         $parameters->beforemod = $beforemod;
         $parameters->module = $moduleid;
+        if (empty($parameters->modulename)) {
+            // Moodle creates the module its parameters name; an older result names it only by its resource type.
+            $parameters->modulename = $modname;
+        }
 
         $parameters = self::process_mod_parameters($modname, $parameters);
 

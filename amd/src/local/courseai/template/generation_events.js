@@ -27,149 +27,22 @@
  */
 
 import {
-    addActivity,
-    closeActivity,
-    failActivity,
-    openChecklist,
     showAddedStructure,
     showUnitCopies,
-    writeActivity,
 } from 'local_coursegen/local/courseai/template/generation_checklist';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
-import {isWaiting, resetStatus, showNotice} from 'local_coursegen/local/courseai/template/generation_status';
-import {getString} from 'core/str';
+import {resetStatus, showNotice, showStepRetry} from 'local_coursegen/local/courseai/template/generation_status';
 import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
-import {
-    forgetRetries, tellFailure, tellMap, tellRetry, tellSection,
-} from 'local_coursegen/local/courseai/template/generation_narration';
+import {tellMap, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
-
+import {skipActivity} from 'local_coursegen/local/courseai/template/skipped_activities';
+import {
+    failActivityRow, finishActivity, reaskActivity, retryActivity, reviewActivities, startActivities, startActivity,
+    waitActivity,
+} from 'local_coursegen/local/courseai/template/activity_rows';
 
 export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
-
-/** The activities being written, by uid, in the order they started: the last one is the one the status bar names. */
-const running = new Map();
-
-/**
- * The run moved: a notice about a wait that is over leaves, and the status bar of the thread says again what is being
- * written, the activity started last or, when none is going, the phase. While the AI provider still asks to wait,
- * that notice stays.
- *
- * @param {Object} progress Mutable {total, done} counters.
- * @param {Function} paintStage Shows one phase label, by key.
- * @returns {void}
- */
-const showMoving = (progress, paintStage) => {
-    if (isWaiting() || (progress.total > 0 && progress.done >= progress.total)) {
-        return;
-    }
-    resetStatus();
-    const names = [...running.values()].filter(Boolean);
-    if (names.length === 0) {
-        if (typeof paintStage === 'function') {
-            paintStage('activities');
-        }
-        return;
-    }
-    getString('courseai_template_working_activity', 'local_coursegen', names[names.length - 1])
-        .then((text) => showWorkingIndicator({}, text))
-        .catch(() => undefined);
-};
-
-/**
- * Reset the progress counters for a phase that is starting over.
- *
- * @param {Object} progress Mutable {total, done} counters.
- * @param {Object} data
- */
-const resetProgress = (progress, data) => {
-    progress.total = Math.max(0, Number(data.total) || 0);
-    progress.done = 0;
-    progress.doneUids = new Set();
-};
-
-/**
- * Count one finished activity once: the same activity is never counted twice, whatever the stream repeats.
- *
- * @param {string} uid
- * @param {Object} progress Mutable {total, done, doneUids} counters.
- * @returns {boolean} Whether it was not counted before.
- */
-const countDone = (uid, progress) => {
-    if (!(progress.doneUids instanceof Set)) {
-        progress.doneUids = new Set();
-    }
-    if (progress.doneUids.has(uid)) {
-        return false;
-    }
-    progress.doneUids.add(uid);
-    progress.done = progress.doneUids.size;
-    return true;
-};
-
-/**
- * The review lists every activity the run wrote: it is what the count shows, even when the stream that told each one
- * was cut and some of their events never arrived (the run went on and was reached again).
- *
- * @param {Object} data A review_needed event with its generated_activities.
- * @param {Object} progress Mutable {total, done, doneUids} counters.
- * @returns {string} 'review'
- */
-const reviewActivities = (data, progress) => {
-    const written = (Array.isArray(data.generated_activities) ? data.generated_activities : [])
-        .filter((activity) => activity && activity.uid);
-    progress.total = Math.max(Number(progress.total) || 0, written.length);
-    for (const activity of written) {
-        const uid = String(activity.uid);
-        // Every written activity ends as done, counted before or not: its row may have been drawn again since.
-        markRow(uid, 'done');
-        if (countDone(uid, progress)) {
-            closeActivity(uid, progress);
-        }
-    }
-    return 'review';
-};
-
-/**
- * One activity's generation failed or finished; count it and, once every
- * activity is accounted for, move the header on to the next phase.
- *
- * @param {Object} data
- * @param {Object} progress Mutable {total, done} counters.
- * @param {Function} paintStage Shows one phase label, by key.
- * @returns {string} ''
- */
-const finishActivity = (data, progress, paintStage) => {
-    markRow(data.uid, 'done');
-    forgetRetries(data.uid);
-    writeActivity(data.uid, data.text || '');
-    running.delete(String(data.uid));
-    if (countDone(String(data.uid), progress)) {
-        closeActivity(data.uid, progress);
-    }
-    showMoving(progress, paintStage);
-    if (progress.total > 0 && progress.done >= progress.total) {
-        paintStage('saving');
-    }
-    return '';
-};
-
-/**
- * One activity's generation failed: it stops looking "in progress", but it is not done, so it carries no check, it is
- * not counted and the header does not move on to saving: the run itself then fails, and a retry makes what is missing.
- *
- * @param {Object} data
- * @param {Object} progress Mutable {total, done} counters.
- * @returns {string} ''
- */
-const failActivityRow = (data, progress) => {
-    running.delete(String(data.uid));
-    markRow(data.uid, 'pending');
-    failActivity(data.uid, progress);
-    tellFailure(data).catch(() => undefined);
-    return '';
-};
 
 /** The stages that start once every activity is written, when the number of pictures is final. */
 const TOTAL_FINAL_STAGES = ['activity_images', 'saving'];
@@ -211,22 +84,8 @@ const EVENT_HANDLERS = {
         return '';
     },
     review_needed: reviewActivities,
-    activity_progress_init: (data, progress, paintStage) => {
-        resetStatus();
-        running.clear();
-        resetProgress(progress, data);
-        openChecklist(progress);
-        paintStage('activities');
-        return '';
-    },
-    activity_progress_start: (data, progress, paintStage) => {
-        markRow(data.uid, 'running');
-        addActivity(data);
-        running.delete(String(data.uid));
-        running.set(String(data.uid), data.name || '');
-        showMoving(progress, paintStage);
-        return '';
-    },
+    activity_progress_init: startActivities,
+    activity_progress_start: startActivity,
     // What the AI plans, section by section, and every plan it had to write again or could not write, is told as it
     // happens, like free mode tells its plan.
     template_plan_map: (data) => {
@@ -242,10 +101,17 @@ const EVENT_HANDLERS = {
         showPlan(data.sections).catch(() => undefined);
         return '';
     },
-    // An attempt that failed is told with why, and the activity is shown working again while it is tried again.
-    activity_retry: (data) => {
-        markRow(data.uid, 'running');
-        tellRetry(data).catch(() => undefined);
+    // An attempt that failed is told with why, and the row says which attempt and counts the wait down.
+    activity_retry: retryActivity,
+    // The AI service asked to wait inside one activity: its row reads the same as a retry.
+    activity_retry_wait: waitActivity,
+    // One part of an activity is asked again: its row says which part and which attempt.
+    activity_reask: reaskActivity,
+    // The person chose to go on without an activity given up: its row and the thread say it will be left out.
+    activity_skipped: skipActivity,
+    // A step of the run that is not an activity is tried again: the line under the phase counts its wait down.
+    step_retry: (data) => {
+        showStepRetry(data);
         return '';
     },
     activity_progress_done: finishActivity,

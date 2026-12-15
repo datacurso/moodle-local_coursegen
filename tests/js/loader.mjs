@@ -12,6 +12,8 @@ const STUBS = {
     'local_coursegen/local/courseai/template/agent_steps': new URL('./stubs/agent-steps.mjs', import.meta.url),
     'local_coursegen/local/courseai/ui/markdown': new URL('./stubs/markdown.mjs', import.meta.url),
     'core/str': new URL('./stubs/core-str.mjs', import.meta.url),
+    'core/modal_save_cancel': new URL('./stubs/core-modal-save-cancel.mjs', import.meta.url),
+    'core/modal_events': new URL('./stubs/core-modal-events.mjs', import.meta.url),
     'local_coursegen/local/courseai/ui/log': new URL('./stubs/log.mjs', import.meta.url),
     'core/templates': new URL('./stubs/core-templates.mjs', import.meta.url),
     'local_coursegen/local/courseai/ui/feedback-progress': new URL('./stubs/feedback-progress.mjs', import.meta.url),

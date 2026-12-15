@@ -1164,6 +1164,8 @@
         </span>
         <h3 class="pc-completion-title" id="completionTitle">{{#str}}courseai_completion_title, local_coursegen{{/str}}</h3>
         <p class="pc-completion-summary" id="completionSummary">{{#str}}courseai_completion_summary_default, local_coursegen{{/str}}</p>
+        {{! The activities of a free course that could not be created, with "Try again" (filled by JS). }}
+        <div class="pc-completion-failed" id="completionFailed" role="status" hidden></div>
         <div class="pc-completion-actions">
           <button class="btn-completion-primary" id="btnOpenMoodleCourse" type="button">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

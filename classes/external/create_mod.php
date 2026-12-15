@@ -27,6 +27,7 @@ use local_coursegen\event\generation_failed;
 use local_coursegen\event\generation_result_applied;
 use local_coursegen\local\service\ai_course_api_service;
 use local_coursegen\local\service\create_mod_service;
+use local_coursegen\local\service\created_activities;
 use local_coursegen\local\service\module_job_service;
 
 defined('MOODLE_INTERNAL') || die();
@@ -78,6 +79,8 @@ class create_mod extends external_api {
             'beforemod' => $beforemod,
         ]);
 
+        // The AI result once it was read: a failure from then on is a failure to create the activity in Moodle.
+        $result = null;
         try {
             $courseid = $params['courseid'];
             $sectionnum = $params['sectionnum'];
@@ -151,7 +154,7 @@ class create_mod extends external_api {
                 'ok' => false,
                 'message' => $e->getMessage(),
             ];
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             // A replayed job surfaces its own localized error to the caller.
             if ($e instanceof \moodle_exception && $e->errorcode === 'error_job_already_used') {
                 throw $e;
@@ -163,11 +166,41 @@ class create_mod extends external_api {
                 'context' => isset($context) ? $context : \context_system::instance(),
                 'other' => ['reason' => get_class($e)],
             ])->trigger();
+            if (is_array($result)) {
+                created_activities::log_failure((int) $params['courseid'], (string) ($result['resource_type'] ?? ''), $e);
+            }
+            $reason = self::readable_reason($e);
             return [
                 'ok' => false,
-                'message' => get_string('error_generating_resource', 'local_coursegen'),
+                'message' => $reason !== ''
+                    ? get_string('activityai_create_failed_reason', 'local_coursegen', $reason)
+                    : get_string('error_generating_resource', 'local_coursegen'),
+                'retriable' => true,
             ];
         }
+    }
+
+    /**
+     * The reason of a failure in words the person can read, or '' when it has none.
+     *
+     * Only an error that carries a language string of Moodle or of a plugin has one: its string is read again
+     * without the debugging detail a developer site appends to the message. Programming and database errors,
+     * and any other exception, keep their detail in the site log and developer debugging.
+     *
+     * @param \Throwable $error
+     * @return string
+     */
+    private static function readable_reason(\Throwable $error): string {
+        if (!($error instanceof \moodle_exception) || $error instanceof \coding_exception
+                || $error instanceof \dml_exception) {
+            return '';
+        }
+        $component = $error->module !== '' ? $error->module : 'error';
+        if (!get_string_manager()->string_exists($error->errorcode, $component)) {
+            return '';
+        }
+        $text = strip_tags(get_string($error->errorcode, $component, $error->a));
+        return trim(preg_replace('/\s+/u', ' ', $text));
     }
 
 
@@ -192,6 +225,7 @@ class create_mod extends external_api {
         return new external_single_structure([
             'ok' => new external_value(PARAM_BOOL, 'Response status from server'),
             'message' => new external_value(PARAM_TEXT, 'Response message from server', VALUE_OPTIONAL),
+            'retriable' => new external_value(PARAM_BOOL, 'Whether trying the creation again may work', VALUE_OPTIONAL),
             'data' => new external_single_structure([
                 'activityurl' => new external_value(PARAM_URL, 'Activity URL', VALUE_OPTIONAL),
                 'cmid' => new external_value(PARAM_INT, 'Course module ID', VALUE_OPTIONAL),

@@ -21,8 +21,11 @@
  *
  * Handler modules:
  *   handlers-content.js  — section, activity, detail, token, course_identity
- *   handlers-progress.js — activity_progress_*, image_progress_*
- *   handlers-lifecycle.js — status, error, review_needed, completed, failed
+ *   handlers-progress.js — activity_progress_init/start/done, image_progress_*
+ *   handlers-retry.js — activity_retry, activity_retry_wait, activity_progress_failed, activity_reask, activity_skipped,
+ *     step_retry
+ *   handlers-lifecycle.js — status, review_needed, completed
+ *   handlers-failure.js — error, failed
  *
  * @module     local_coursegen/local/courseai/stream/handlers
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -44,19 +47,26 @@ import {
     handleActivityProgressInit,
     handleActivityProgressStart,
     handleActivityProgressDone,
-    handleActivityProgressFailed,
     handleImageProgressInit,
     handleImageProgressTick,
     handleImageProgressDone,
 } from './handlers-progress';
 
 import {
+    handleActivityProgressFailed,
+    handleActivityReask,
+    handleActivityRetry,
+    handleActivitySkipped,
+    handleStepRetry,
+    stopStepRetry,
+} from './handlers-retry';
+
+import {
     handleStatus,
-    handleError,
     handleReviewNeeded,
     handleCompleted,
-    handleFailed,
 } from './handlers-lifecycle';
+import {handleError, handleFailed} from './handlers-failure';
 
 import {hideWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {renderSubsectionsDecision} from 'local_coursegen/local/courseai/ui/subsections-decision';
@@ -94,6 +104,11 @@ const HANDLERS = {
     activity_progress_start: handleActivityProgressStart,
     activity_progress_done: handleActivityProgressDone,
     activity_progress_failed: handleActivityProgressFailed,
+    activity_retry: handleActivityRetry,
+    activity_retry_wait: handleActivityRetry,
+    activity_reask: handleActivityReask,
+    activity_skipped: handleActivitySkipped,
+    step_retry: handleStepRetry,
     image_progress_init: handleImageProgressInit,
     image_progress_tick: handleImageProgressTick,
     image_progress_done: handleImageProgressDone,
@@ -111,6 +126,10 @@ const HANDLERS = {
  * @returns {Promise<void>}
  */
 export const routeEvent = async(data, ctx) => {
+    // A step tried again counts its wait down on the status line until the next event says how the run goes on.
+    if (data.type !== 'step_retry') {
+        stopStepRetry();
+    }
     const handler = HANDLERS[data.type];
     if (handler) {
         await handler(data, ctx);
