@@ -283,6 +283,7 @@ $string['courseai_template_failure_blocked'] = 'No se encontró lo que necesita.
 $string['courseai_template_failure_invalid_answer'] = 'La respuesta de la IA no siguió la estructura que necesita esta actividad.';
 $string['courseai_template_failure_no_suitable_video'] = 'No se encontró un video de YouTube que exista, se pueda insertar y se ajuste a lo pedido.';
 $string['courseai_template_failure_provider'] = 'El servicio de IA no respondió a tiempo o rechazó la solicitud.';
+$string['courseai_template_failure_repeated_content'] = 'La IA escribió el mismo texto dos veces en esta actividad.';
 $string['courseai_template_failure_template_source_invalid'] = 'Su actividad en la plantilla no tiene ningún espacio [[coursegen:...]] para que la IA escriba. Revisa esta actividad en la configuración de la plantilla.';
 $string['courseai_template_failure_unexpected'] = 'Ocurrió un error inesperado.';
 $string['courseai_template_map_failed'] = 'No se pudo escribir el mapa del curso después de varios intentos; la generación se detiene y puedes reintentarla.';

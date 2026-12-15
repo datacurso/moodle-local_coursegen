@@ -478,6 +478,7 @@ $string['courseai_targetmode_label'] = 'Назначение';
 $string['courseai_targetmode_new'] = 'Создать как новый курс';
 $string['courseai_template_activity_retrying'] = '{$a->title}: {$a->status} — последняя проблема: {$a->reason}';
 $string['courseai_template_error_not_generated'] = 'Эти элементы не удалось создать даже после автоматических повторных попыток. Уже созданное сохраняется: повторите попытку, и будет создано только недостающее.';
+$string['courseai_template_failure_repeated_content'] = 'ИИ дважды написал один и тот же текст в этом задании.';
 $string['courseai_template_selected_activity'] = 'Выбранный элемент';
 $string['courseai_toggle_details'] = 'Показать детали прогресса';
 $string['courseai_untitled'] = 'Новый курс';

@@ -290,6 +290,7 @@ $string['courseai_template_failure_blocked'] = 'What it needs could not be found
 $string['courseai_template_failure_invalid_answer'] = 'The AI answer did not follow the structure this activity needs.';
 $string['courseai_template_failure_no_suitable_video'] = 'No YouTube video could be found that exists, can be embedded and fits what is asked.';
 $string['courseai_template_failure_provider'] = 'The AI service did not answer in time or rejected the request.';
+$string['courseai_template_failure_repeated_content'] = 'The AI wrote the same text twice in this activity.';
 $string['courseai_template_failure_template_source_invalid'] = 'Its activity in the template has no [[coursegen:...]] space for the AI to write in. Review this activity in the template configuration.';
 $string['courseai_template_failure_unexpected'] = 'An unexpected error happened.';
 $string['courseai_template_map_failed'] = 'The course map could not be written after several attempts; the generation stops and can be retried.';
