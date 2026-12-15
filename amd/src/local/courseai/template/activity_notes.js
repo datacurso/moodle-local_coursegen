@@ -15,8 +15,9 @@
 
 /**
  * One entry of the thread per activity of a template run: while the service tries it again, the entry says which
- * attempt, the wait counted down and the last problem, changed in place; once it is generated the entry leaves. An
- * activity given up has one message, and when a manual retry generates it that message says so.
+ * attempt, the wait counted down and the last problem, changed in place; a part of it asked again, or a wait of the AI
+ * service, during a retry is told in the same entry, inside that attempt, as its row tells it; once it is generated
+ * the entry leaves. An activity given up has one message, and when a manual retry generates it that message says so.
  *
  * The service sends stable fields, never sentences; every sentence here is a language string.
  *
@@ -30,18 +31,11 @@ import {turn} from 'local_coursegen/local/courseai/template/thread';
 import {ItemNotes} from 'local_coursegen/local/courseai/ui/item_notes';
 import {manualRetries} from 'local_coursegen/local/courseai/ui/manual_retries';
 import {RetryCountdown} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {WaitCountdown} from 'local_coursegen/local/courseai/stream/wait-countdown';
+import {reasonOf, titleOf} from 'local_coursegen/local/courseai/template/activity_note_words';
+import {reaskText} from 'local_coursegen/local/courseai/stream/retry-steps';
 
 const COMPONENT = 'local_coursegen';
-
-/** Why an activity failed, by the code the service sends; an unknown code reads as an unexpected error. */
-const REASON_STRINGS = {
-    template_source_invalid: 'courseai_template_failure_template_source_invalid',
-    no_suitable_video: 'courseai_template_failure_no_suitable_video',
-    blocked: 'courseai_template_failure_blocked',
-    provider: 'courseai_template_failure_provider',
-    invalid_answer: 'courseai_template_failure_invalid_answer',
-    unexpected: 'courseai_template_failure_unexpected',
-};
 
 /** The entry of each activity, by uid. */
 const notes = new ItemNotes((kind, text) => turn('ai', kind, text, false, Date.now(), true));
@@ -49,27 +43,10 @@ const notes = new ItemNotes((kind, text) => turn('ai', kind, text, false, Date.n
 const countdowns = new Map();
 /** @type {Map<string, number>} Grows with each event of an activity: a sentence read late is not written over a newer one. */
 const serials = new Map();
+/** @type {Map<string, Object>} The values of the entry of each activity being retried, by uid: {title, reason}. */
+const retrying = new Map();
 /** @type {Map<string, string>} The name of each activity whose entry tells it was given up, by uid. */
 const givenUp = new Map();
-
-/**
- * Why an activity failed, in the person's language.
- *
- * @param {Object} data An event with a failure code.
- * @returns {Promise<string>}
- */
-const reasonOf = (data) => {
-    const key = REASON_STRINGS[data.code] || REASON_STRINGS.unexpected;
-    return getString(key, COMPONENT);
-};
-
-/**
- * The name the person reads for an activity.
- *
- * @param {Object} data A stream event.
- * @returns {string}
- */
-const titleOf = (data) => String(data.title || data.name || '');
 
 /**
  * One more event of an activity: its countdown stops, and what an older event was wording is dropped.
@@ -103,7 +80,8 @@ const isCurrent = (uid, serial) => serials.get(uid) === serial;
  * @param {string} uid
  * @param {number} serial
  * @param {Object} param The values of the sentence: {title, reason}.
- * @param {string} status The retry with its wait: "Retrying (attempt N of 10)… in S s".
+ * @param {string} status The retry with its wait, "Retrying (attempt N of 10)… in S s", or with the part of the
+ *     activity asked again, "Retrying (attempt N of 10) · fixing question 3…".
  * @returns {Promise<void>}
  */
 const writeRetry = async(uid, serial, param, status) => {
@@ -129,11 +107,52 @@ export const tellRetry = async(data) => {
         return;
     }
     const param = {title: titleOf(data), reason};
+    retrying.set(uid, param);
     const countdown = new RetryCountdown(data, (status) => {
         writeRetry(uid, serial, param, status).catch(() => undefined);
     });
     countdowns.set(uid, countdown);
     countdown.start();
+};
+
+/**
+ * The AI service asks to wait inside an activity being retried: its one entry counts the wait down inside the
+ * attempt, with the last problem, as its row does. Before any retry the activity has no entry, and none is added.
+ *
+ * @param {Object} data An activity_retry_wait event: {uid, seconds}.
+ * @param {{attempt: number, of: number}|null} attempt The attempt the retries of the activity reached.
+ */
+export const tellWait = (data, attempt) => {
+    const uid = String(data.uid);
+    const param = retrying.get(uid);
+    if (!attempt || !param) {
+        return;
+    }
+    const serial = nextEvent(uid);
+    const countdown = new WaitCountdown(data, (status) => {
+        writeRetry(uid, serial, param, status).catch(() => undefined);
+    }, attempt);
+    countdowns.set(uid, countdown);
+    countdown.start();
+};
+
+/**
+ * One part of an activity being retried is asked again: its one entry tells it inside the attempt, with the last
+ * problem, as its row does. Before any retry the activity has no entry, and none is added.
+ *
+ * @param {Object} data An activity_reask event: {uid, part, number}.
+ * @param {{attempt: number, of: number}|null} attempt The attempt the retries of the activity reached.
+ * @returns {Promise<void>}
+ */
+export const tellReask = async(data, attempt) => {
+    const uid = String(data.uid);
+    const param = retrying.get(uid);
+    if (!attempt || !param) {
+        return;
+    }
+    const serial = nextEvent(uid);
+    const status = await reaskText(data, attempt);
+    await writeRetry(uid, serial, param, status);
 };
 
 /**
@@ -145,6 +164,7 @@ export const tellRetry = async(data) => {
 export const tellFailure = async(data) => {
     const uid = String(data.uid);
     const serial = nextEvent(uid);
+    retrying.delete(uid);
     givenUp.set(uid, titleOf(data));
     const reason = await reasonOf(data);
     const text = await getString('courseai_template_activity_failed', COMPONENT, {title: titleOf(data), reason});
@@ -164,6 +184,7 @@ export const tellFailure = async(data) => {
 export const tellGenerated = async(data) => {
     const uid = String(data.uid);
     const serial = nextEvent(uid);
+    retrying.delete(uid);
     const wasGivenUp = givenUp.has(uid);
     const title = titleOf(data) || givenUp.get(uid) || '';
     givenUp.delete(uid);
@@ -189,6 +210,7 @@ export const tellGenerated = async(data) => {
 export const tellSkipped = async(data) => {
     const uid = String(data.uid);
     const serial = nextEvent(uid);
+    retrying.delete(uid);
     const title = titleOf(data) || givenUp.get(uid) || '';
     givenUp.set(uid, title);
     const text = await getString('courseai_activity_skipped_note', COMPONENT, title);
@@ -205,6 +227,7 @@ export const forgetActivityNotes = () => {
     countdowns.forEach((countdown) => countdown.stop());
     countdowns.clear();
     serials.clear();
+    retrying.clear();
     givenUp.clear();
     notes.clear();
 };

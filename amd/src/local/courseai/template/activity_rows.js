@@ -15,9 +15,8 @@
 
 /**
  * What the stream says about each activity of a template run, applied to its row of the structure, its item of the
- * progress list and the status bar of the thread: it starts, it is tried again (with its attempt and the wait counted
- * down on the row), one of its parts is asked again, it is made, or it is given up on and its row says it was not
- * generated.
+ * progress list and the status bar of the thread: it starts, it is made, or it is given up on and its row says it was
+ * not generated. Its retries are told by activity_retries.
  *
  * @module     local_coursegen/local/courseai/template/activity_rows
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -36,9 +35,10 @@ import {isWaiting, resetStatus} from 'local_coursegen/local/courseai/template/ge
 import {getString} from 'core/str';
 import {markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {
-    clearRowLabel, clearRowLabels, rowLabelOf, showRowNotGenerated, showRowReask, showRowRetry, showRowSkipped,
+    clearRowLabel, clearRowLabels, rowLabelOf, showRowNotGenerated, showRowSkipped,
 } from 'local_coursegen/local/courseai/template/row_labels';
-import {tellFailure, tellGenerated, tellRetry} from 'local_coursegen/local/courseai/template/activity_notes';
+import {tellFailure, tellGenerated} from 'local_coursegen/local/courseai/template/activity_notes';
+import {forgetAllAttempts, forgetAttempt} from 'local_coursegen/local/courseai/template/activity_retries';
 import {forgetAllGivenUp, forgetGivenUp, noteGivenUp} from 'local_coursegen/local/courseai/template/given_up';
 
 /** The activities being written, by uid, in the order they started: the last one is the one the status bar names. */
@@ -146,6 +146,7 @@ export const reviewActivities = (data, progress) => {
 export const finishActivity = (data, progress, paintStage) => {
     clearRowLabel(data.uid);
     forgetGivenUp(data.uid);
+    forgetAttempt(data.uid);
     markRow(data.uid, 'done');
     tellGenerated(data).catch(() => undefined);
     writeActivity(data.uid, data.text || '');
@@ -171,6 +172,7 @@ export const finishActivity = (data, progress, paintStage) => {
  */
 export const failActivityRow = (data, progress) => {
     running.delete(String(data.uid));
+    forgetAttempt(data.uid);
     noteGivenUp(data);
     markRow(data.uid, 'failed');
     showRowNotGenerated(data).catch(() => undefined);
@@ -192,6 +194,7 @@ export const startActivities = (data, progress, paintStage) => {
     running.clear();
     clearRowLabels({keepSkipped: true});
     forgetAllGivenUp();
+    forgetAllAttempts();
     resetProgress(progress, data);
     openChecklist(progress);
     paintStage('activities');
@@ -209,48 +212,11 @@ export const startActivities = (data, progress, paintStage) => {
 export const startActivity = (data, progress, paintStage) => {
     clearRowLabel(data.uid);
     forgetGivenUp(data.uid);
+    forgetAttempt(data.uid);
     markRow(data.uid, 'running');
     addActivity(data);
     running.delete(String(data.uid));
     running.set(String(data.uid), data.name || '');
     showMoving(progress, paintStage);
-    return '';
-};
-
-/**
- * An attempt of one activity failed and it is tried again: its row says which attempt and counts the wait down, and
- * the thread tells why.
- *
- * @param {Object} data An activity_retry event: {uid, name, attempt, of, seconds, code}.
- * @returns {string} ''
- */
-export const retryActivity = (data) => {
-    markRow(data.uid, 'retrying');
-    showRowRetry(data);
-    tellRetry(data).catch(() => undefined);
-    return '';
-};
-
-/**
- * The AI service asked to wait inside one activity: its row reads the same as a retry, with the wait counted down.
- *
- * @param {Object} data An activity_retry_wait event: {uid, name, attempt, of, seconds}.
- * @returns {string} ''
- */
-export const waitActivity = (data) => {
-    markRow(data.uid, 'retrying');
-    showRowRetry(data);
-    return '';
-};
-
-/**
- * One part of an activity is asked again because its answer had a problem: its row says which part and which attempt.
- *
- * @param {Object} data An activity_reask event: {uid, part, number, attempt, of}.
- * @returns {string} ''
- */
-export const reaskActivity = (data) => {
-    markRow(data.uid, 'retrying');
-    showRowReask(data).catch(() => undefined);
     return '';
 };

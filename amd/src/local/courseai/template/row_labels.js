@@ -15,10 +15,11 @@
 
 /**
  * The label under the name of an activity row while the service tries it again ("Retrying (attempt 2 of 10)… in 18 s",
- * counting down), while it asks one part of it again ("Fixing chapter 2 (attempt 2 of 2)…") or once it gave up on it
- * ("Not generated") or the person chose to go on without it ("Will be left out"). Several rows can be retrying at
- * the same time, each with its own label. The labels survive the structure being drawn again and the run failing: a
- * row that was not generated says so until it is started again.
+ * counting down), while it asks one part of it again ("Fixing chapter 2…", or "Retrying (attempt 4 of 10) · fixing
+ * chapter 2…" once the activity was retried) or once it gave up on it ("Not generated") or the person chose to go on
+ * without it ("Will be left out"). Several rows can be retrying at the same time, each with its own label. The labels
+ * survive the structure being drawn again and the run failing: a row that was not generated says so until it is
+ * started again.
  *
  * @module     local_coursegen/local/courseai/template/row_labels
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -26,156 +27,41 @@
  */
 
 import {getString} from 'core/str';
-import {RetryCountdown, knownNotGeneratedText, notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {knownNotGeneratedText, notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {activityCountdown} from 'local_coursegen/local/courseai/stream/wait-countdown';
 import {reaskText} from 'local_coursegen/local/courseai/stream/retry-steps';
-import Selectors from 'local_coursegen/local/courseai/template/selectors';
 import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
+import {
+    LABEL_REGION, labels, removeLabelElement, replaceLabel,
+} from 'local_coursegen/local/courseai/template/row_label_store';
 
-/** The data-region value of a label, the one Selectors.regions.rowGenerationLabel finds. */
-export const LABEL_REGION = 'local_coursegen/template/row-generation-label';
-
-/** @type {Map<string, RowLabel>} The label of each row that has one, by uid. */
-const labels = new Map();
+export {LABEL_REGION};
 
 /**
- * The region under the name of the row of one activity, where its notices and its label go.
+ * The row of an activity the service is about to try again, or inside which the AI service asks to wait: it says which
+ * attempt and counts the wait down. A wait has no counter of its own: it is told inside the attempt of the activity.
  *
- * @param {string} uid
- * @returns {Element|undefined}
- */
-const regionOf = (uid) => {
-    const regions = document.querySelectorAll(Selectors.regions.generationNotices);
-    return Array.from(regions).find((region) => region.dataset.noticeUid === uid);
-};
-
-/**
- * The label element of a region, made when it has none.
- *
- * @param {Element} region
- * @returns {Element}
- */
-const labelElementOf = (region) => {
-    const existing = region.querySelector(Selectors.regions.rowGenerationLabel);
-    if (existing) {
-        return existing;
-    }
-    const element = document.createElement('span');
-    element.setAttribute('data-region', LABEL_REGION);
-    element.setAttribute('role', 'status');
-    region.appendChild(element);
-    return element;
-};
-
-/**
- * Take the label element out of the row of one activity.
- *
- * @param {string} uid
- */
-const removeLabelElement = (uid) => {
-    const region = regionOf(uid);
-    if (!region) {
-        return;
-    }
-    const element = region.querySelector(Selectors.regions.rowGenerationLabel);
-    if (element) {
-        element.remove();
-    }
-};
-
-/**
- * What one row says about its generation: retrying (with its countdown), a part asked again or not generated.
- */
-class RowLabel {
-    /**
-     * @param {string} uid
-     * @param {string} kind 'retrying', 'reask', 'failed' or 'skipped'.
-     */
-    constructor(uid, kind) {
-        this.uid = uid;
-        this.kind = kind;
-        this.text = '';
-        this.countdown = null;
-    }
-
-    /**
-     * Show a new sentence, unless another label took the place of this one meanwhile.
-     *
-     * @param {string} text
-     */
-    setText(text) {
-        if (labels.get(this.uid) !== this) {
-            return;
-        }
-        this.text = text;
-        this.paint();
-    }
-
-    /**
-     * Put the label on the row of its activity, when that row is on the page. A label whose sentence is not known yet
-     * takes away the one the row showed, so a retry that is over is never left frozen on it.
-     */
-    paint() {
-        if (this.text === '') {
-            removeLabelElement(this.uid);
-            return;
-        }
-        const region = regionOf(this.uid);
-        if (!region) {
-            return;
-        }
-        const element = labelElementOf(region);
-        element.className = `cg-gen-row-label is-${this.kind}`;
-        element.textContent = this.text;
-    }
-
-    /**
-     * Stop its countdown, if it has one.
-     */
-    stop() {
-        if (this.countdown) {
-            this.countdown.stop();
-        }
-    }
-}
-
-/**
- * Put a new label on a row, in place of the one it had.
- *
- * @param {string} uid
- * @param {string} kind 'retrying', 'reask', 'failed' or 'skipped'.
- * @returns {RowLabel}
- */
-const replaceLabel = (uid, kind) => {
-    const previous = labels.get(uid);
-    if (previous) {
-        previous.stop();
-    }
-    const label = new RowLabel(uid, kind);
-    labels.set(uid, label);
-    return label;
-};
-
-/**
- * The row of an activity the service is about to try again: it says which attempt and counts the wait down.
- *
- * @param {Object} data An activity_retry or activity_retry_wait event: {uid, attempt, of, seconds}.
+ * @param {Object} data An activity_retry or activity_retry_wait event: {type, uid, attempt, of, seconds}.
+ * @param {{attempt: number, of: number}|null} [attempt] The attempt the retries of the activity reached.
  * @returns {void}
  */
-export const showRowRetry = (data) => {
+export const showRowRetry = (data, attempt = null) => {
     const label = replaceLabel(String(data.uid), 'retrying');
-    label.countdown = new RetryCountdown(data, (text) => label.setText(text));
+    label.countdown = activityCountdown(data, (text) => label.setText(text), attempt);
     label.countdown.start();
 };
 
 /**
- * The row of an activity one part of which the service asks again says which part and which attempt.
+ * The row of an activity one part of which the service asks again says which part, inside the attempt of the
+ * activity when it was retried, with no counter of its own.
  *
- * @param {Object} data An activity_reask event: {uid, part, number, attempt, of}.
+ * @param {Object} data An activity_reask event: {uid, part, number}.
+ * @param {{attempt: number, of: number}|null} [attempt] The attempt the retries of the activity reached.
  * @returns {Promise<void>}
  */
-export const showRowReask = async(data) => {
+export const showRowReask = async(data, attempt = null) => {
     const label = replaceLabel(String(data.uid), 'reask');
-    const text = await reaskText(data);
+    const text = await reaskText(data, attempt);
     label.setText(text);
 };
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120311
+
+### Fixed
+- **One attempt counter per activity while a part of it is corrected**  
+  During a retry a template row could read «Corrigiendo una parte de la actividad (intento 2 de 2)…» while its thread entry read «Reintentando (intento 4 de 10)…»: two counters with different totals. A part asked again now has no counter of its own; it is told inside the attempt of the activity, the same on the row and in its thread entry: «Reintentando (intento 4 de 10) · corrigiendo la pregunta 3…», or «Corrigiendo la pregunta 3…» before any retry («corrigiendo una parte» when the part is not named). The free course card and the activity window word it the same way; in the activity window it changes the line of the retries in place.  
+  A wait the AI service asks for inside an activity no longer shows its own «Reintentando (intento X de Y)…» either: it reads «Esperando al servicio de IA… en S s» on the first attempt and «Reintentando (intento N de 10) · esperando al servicio de IA… en S s» during a retry, with the countdown, the same on the row, the card, the activity window line and the thread entry.
+
 ## [2.0.16] - 2026120310
 
 ### Added
