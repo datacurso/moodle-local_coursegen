@@ -131,12 +131,13 @@ export const closeStream = () => {
  *
  * @param {StateManager} stateManager
  * @param {number} runid Run the events belong to.
- * @param {{uiTexts: Object, createActivity: Function}} deps Texts, and the action that creates the activity from
- *     the state manager, the texts and the run.
+ * @param {{uiTexts: Object, createActivity: Function, beforeCreate: (Function|undefined)}} deps Texts, the action
+ *     that creates the activity from the state manager, the texts and the run, and what must be shown before it
+ *     (the window leaves once the activity is created).
  * @returns {Promise<void>}
  */
 export const connectStream = async(stateManager, runid, deps) => {
-    const {uiTexts, createActivity} = deps;
+    const {uiTexts, createActivity, beforeCreate} = deps;
     const state = stateManager.state;
     const run = state.runs.get(runid);
     const streamUrl = String(state.session.streamingurl || '').trim();
@@ -256,6 +257,10 @@ export const connectStream = async(stateManager, runid, deps) => {
                 // Only create the Moodle activity when generation is complete.
                 if (shouldCreateActivity) {
                     (async() => {
+                        if (beforeCreate) {
+                            // Creating the activity leaves the window: what it still has to say is shown first.
+                            await beforeCreate(runid).catch(() => undefined);
+                        }
                         await createActivity(stateManager, uiTexts, runid);
                         resolve();
                     })();

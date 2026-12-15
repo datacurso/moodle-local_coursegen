@@ -78,6 +78,7 @@ import {applySessionName} from 'local_coursegen/local/courseai/template/session_
 import {hideWorkingIndicator, showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {ALL_STATUS_CLASSES, STATUS_CLASS, applyEvent} from 'local_coursegen/local/courseai/template/generation_events';
 import {forgetRowStatuses} from 'local_coursegen/local/courseai/template/row_status';
+import {clearRowLabels} from 'local_coursegen/local/courseai/template/row_labels';
 import {watchOnce} from 'local_coursegen/local/courseai/template/generation_watch';
 import {hideHeader, markHeaderDone, showGeneratingHeader} from 'local_coursegen/local/courseai/template/generation_header';
 
@@ -240,6 +241,8 @@ const openView = async(context) => {
     await announceTemplate(context);
     milestone('courseai_template_log_starting');
     forgetRowStatuses();
+    // A new run: no row keeps a label of the run before, not even «Se omitirá».
+    clearRowLabels();
     generatedRows().forEach((row) => {
         row.classList.remove(...ALL_STATUS_CLASSES);
         row.classList.add(STATUS_CLASS.pending);

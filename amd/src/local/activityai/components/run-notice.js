@@ -143,3 +143,20 @@ export const runNoticeHtml = (element, texts, runId) => {
     }
     return failureHtml(element, texts, runId);
 };
+
+/**
+ * Whether a run drawn again brings itself into view: the newest run does (its text, its given-up message and its
+ * «Intentar de nuevo»), and so does an older one whose note just turned to «Se generó»; an older run drawn again for
+ * any other reason stays where it is, so it never pulls the view away from the newest «Intentar de nuevo».
+ *
+ * @param {Object} element The run drawn.
+ * @param {Map<number, Object>} runs Every run of the window.
+ * @returns {boolean}
+ */
+export const scrollsIntoView = (element, runs) => {
+    if (element.retryoutcome === 'resolved') {
+        return true;
+    }
+    const ids = Array.from(runs.values(), (run) => Number(run.id) || 0);
+    return (Number(element.id) || 0) >= Math.max(0, ...ids);
+};

@@ -32,7 +32,7 @@ import Selectors from 'local_coursegen/local/courseai/template/selectors';
 import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
 
 /** The data-region value of a label, the one Selectors.regions.rowGenerationLabel finds. */
-const LABEL_REGION = 'local_coursegen/template/row-generation-label';
+export const LABEL_REGION = 'local_coursegen/template/row-generation-label';
 
 /** @type {Map<string, RowLabel>} The label of each row that has one, by uid. */
 const labels = new Map();
@@ -226,10 +226,15 @@ export const clearRowLabel = (uid) => {
 };
 
 /**
- * No row has a label any more: a new pass over the activities starts.
+ * No row has a label any more: a new run starts. A new pass of the same run keeps «Se omitirá» on the rows set aside:
+ * that pass goes on without them, and a row started again loses it then.
+ *
+ * @param {{keepSkipped: (boolean|undefined)}} [options]
  */
-export const clearRowLabels = () => {
-    const uids = [...labels.keys()];
+export const clearRowLabels = ({keepSkipped = false} = {}) => {
+    const uids = [...labels.entries()]
+        .filter(([, label]) => !(keepSkipped && label.kind === 'skipped'))
+        .map(([uid]) => uid);
     uids.forEach(clearRowLabel);
 };
 

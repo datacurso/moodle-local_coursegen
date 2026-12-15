@@ -13,6 +13,7 @@ import {
 } from '../../amd/src/local/courseai/stream/handlers-retry.js';
 import {renderGenerationTracker} from '../../amd/src/local/courseai/stream/tracker-renderer.js';
 import {forgetNotGeneratedText} from '../../amd/src/local/courseai/stream/retry-countdown.js';
+import {showNotices} from '../../amd/src/local/courseai/template/generation_notices.js';
 
 const NOT_GENERATED = 'local_coursegen:courseai_activity_not_generated:undefined';
 const ROW_LABEL = '[data-region="local_coursegen/template/row-generation-label"]';
@@ -105,3 +106,55 @@ test('free course: a card given up on before any retry still reads not generated
         await handleActivityProgressFailed({type: 'activity_progress_failed', index: 0}, ctx);
         assert.equal(card.querySelector(CARD_LABEL).textContent, NOT_GENERATED);
     });
+
+test('template: a row set aside keeps «Se omitirá» when the review draws the notices of the rows again', async() => {
+    const {region, progress} = templateRow();
+    applyEvent({type: 'activity_progress_failed', uid: 'a', name: 'A'}, progress, noop);
+    applyEvent({type: 'activity_skipped', uid: 'a', name: 'A', reason: 'not_generated'}, progress, noop);
+    await settle();
+    assert.match(region.querySelector(ROW_LABEL).textContent, /courseai_activity_skipped/);
+
+    await showNotices([{uid: 'b', warnings: []}]);
+
+    const label = region.querySelector(ROW_LABEL);
+    assert.ok(label, 'the label is still on the row after the review');
+    assert.match(label.textContent, /courseai_activity_skipped/);
+    assert.equal(label.className, 'cg-gen-row-label is-skipped');
+});
+
+test('template: a row set aside keeps «Se omitirá» when the pass that goes on without it starts', async() => {
+    const {region, progress} = templateRow();
+    applyEvent({type: 'activity_progress_failed', uid: 'a', name: 'A'}, progress, noop);
+    applyEvent({type: 'activity_skipped', uid: 'a', name: 'A', reason: 'not_generated'}, progress, noop);
+    await settle();
+
+    // The stream that goes on starts a new pass over the activities left: the row set aside is not one of them.
+    applyEvent({type: 'activity_progress_init', total: 0}, progress, noop);
+
+    assert.equal(rowLabelOf('a')?.kind, 'skipped');
+    assert.match(region.querySelector(ROW_LABEL).textContent, /courseai_activity_skipped/);
+});
+
+test('template: the review labels every row set aside «Se omitirá», from its skipped_activities', async() => {
+    const {region, progress} = templateRow();
+    clearRowLabels();
+
+    applyEvent({type: 'review_needed', generated_activities: [], skipped_activities: [{uid: 'a', name: 'A'}]},
+        progress, noop);
+    await settle();
+
+    assert.equal(rowLabelOf('a')?.kind, 'skipped');
+    assert.match(region.querySelector(ROW_LABEL).textContent, /courseai_activity_skipped/);
+});
+
+test('template: an activity set aside and then started again loses «Se omitirá»', async() => {
+    const {region, progress} = templateRow();
+    applyEvent({type: 'activity_skipped', uid: 'a', name: 'A', reason: 'not_generated'}, progress, noop);
+    await settle();
+
+    applyEvent({type: 'activity_progress_init', total: 1}, progress, noop);
+    applyEvent({type: 'activity_progress_start', uid: 'a', name: 'A'}, progress, noop);
+
+    assert.equal(rowLabelOf('a'), null);
+    assert.equal(region.querySelector(ROW_LABEL), null);
+});

@@ -26,7 +26,7 @@ import * as repository from 'local_coursegen/local/activityai/repository';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {closeStream, connectStream} from 'local_coursegen/local/activityai/stream-session';
 import {createActivityFromJob, retryActivityCreation} from 'local_coursegen/local/activityai/activity-creation';
-import {openRetryRun, settleRetryRun} from 'local_coursegen/local/activityai/manual-retry';
+import {openRetryRun, settleRetryRun, showRetryResolved} from 'local_coursegen/local/activityai/manual-retry';
 
 let uiTexts = {};
 
@@ -287,7 +287,8 @@ class Mutations {
      * This mutation will keep pending until the stream ends.
      *
      * @param {StateManager} stateManager
-     * @param {{runid: number}} payload
+     * @param {{runid: number, beforeCreate: (Function|undefined)}} payload The run, and what must be shown before the
+     *     activity is created and the window leaves.
      * @returns {Promise<void>}
      */
     async connectStream(stateManager, payload) {
@@ -297,6 +298,7 @@ class Mutations {
         await connectStream(stateManager, runid, {
             uiTexts,
             createActivity: createActivityFromJob,
+            beforeCreate: payload.beforeCreate,
         });
     }
 
@@ -305,9 +307,10 @@ class Mutations {
      *
      * @param {StateManager} stateManager
      * @param {{runid: number}} payload
+     * @param {{wait: (Function|undefined)}} [options] How long the note «Se generó» stays before the window leaves.
      * @returns {Promise<void>}
      */
-    async retryRun(stateManager, payload) {
+    async retryRun(stateManager, payload, options = {}) {
         await ensureUiTexts();
 
         const runid = Number(payload?.runid) || 0;
@@ -340,7 +343,12 @@ class Mutations {
             // approved is not approved again. It is a manual retry: a new run, counted, and the failed run keeps one
             // note that follows it.
             const retryRunId = openRetryRun(stateManager, run, uiTexts);
-            await this.connectStream(stateManager, {runid: retryRunId});
+            // The activity created leaves the window, so the run given up reads «Se generó» before that, long enough
+            // to be read; a retry that fails again settles once the stream ends.
+            await this.connectStream(stateManager, {
+                runid: retryRunId,
+                beforeCreate: () => showRetryResolved(stateManager, runid, retryRunId, options.wait),
+            });
             settleRetryRun(stateManager, runid, retryRunId);
             return;
         }

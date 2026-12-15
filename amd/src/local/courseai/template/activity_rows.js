@@ -36,7 +36,7 @@ import {isWaiting, resetStatus} from 'local_coursegen/local/courseai/template/ge
 import {getString} from 'core/str';
 import {markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {
-    clearRowLabel, clearRowLabels, showRowNotGenerated, showRowReask, showRowRetry,
+    clearRowLabel, clearRowLabels, rowLabelOf, showRowNotGenerated, showRowReask, showRowRetry, showRowSkipped,
 } from 'local_coursegen/local/courseai/template/row_labels';
 import {tellFailure, tellGenerated, tellRetry} from 'local_coursegen/local/courseai/template/activity_notes';
 import {forgetAllGivenUp, forgetGivenUp, noteGivenUp} from 'local_coursegen/local/courseai/template/given_up';
@@ -122,6 +122,15 @@ export const reviewActivities = (data, progress) => {
             closeActivity(uid, progress);
         }
     }
+    // Every activity set aside reads «Se omitirá» at the review, whatever its row said before.
+    const skipped = (Array.isArray(data.skipped_activities) ? data.skipped_activities : [])
+        .filter((activity) => activity && activity.uid);
+    for (const activity of skipped) {
+        markRow(activity.uid, 'failed');
+        if (rowLabelOf(activity.uid)?.kind !== 'skipped') {
+            showRowSkipped(activity).catch(() => undefined);
+        }
+    }
     return 'review';
 };
 
@@ -171,7 +180,7 @@ export const failActivityRow = (data, progress) => {
 };
 
 /**
- * A new pass over the activities starts: nothing is being written yet and no row keeps a label.
+ * A new pass over the activities starts: nothing is being written yet and no row keeps a label, but «Se omitirá».
  *
  * @param {Object} data An activity_progress_init event: {total}.
  * @param {Object} progress Mutable {total, done} counters.
@@ -181,7 +190,7 @@ export const failActivityRow = (data, progress) => {
 export const startActivities = (data, progress, paintStage) => {
     resetStatus();
     running.clear();
-    clearRowLabels();
+    clearRowLabels({keepSkipped: true});
     forgetAllGivenUp();
     resetProgress(progress, data);
     openChecklist(progress);

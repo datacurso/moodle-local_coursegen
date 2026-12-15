@@ -7,7 +7,9 @@ import assert from 'node:assert/strict';
 import {addStatus, dropStatus} from '../../amd/src/local/activityai/status-history.js';
 import {ACTIVITY_RETRY_KEY, showRetryEvent, stopRetry} from '../../amd/src/local/activityai/stream-retry.js';
 import {openRetryRun, settleRetryRun} from '../../amd/src/local/activityai/manual-retry.js';
-import {runNoticeHtml} from '../../amd/src/local/activityai/components/run-notice.js';
+import {runNoticeHtml, scrollsIntoView} from '../../amd/src/local/activityai/components/run-notice.js';
+import {connectStream, closeStream} from '../../amd/src/local/activityai/stream-session.js';
+import RelaySource from './stubs/relay-source.mjs';
 import {mutations} from '../../amd/src/local/activityai/mutations.js';
 
 const noop = () => undefined;
@@ -114,4 +116,57 @@ test('activity (c): «Intentar de nuevo» on a given-up generation run opens a c
     assert.equal(run.retriedas, 1);
     assert.equal(run.retryoutcome, 'resolved', 'the run given up says it was generated on the retry');
     assert.equal(run.retriable, false);
+});
+
+test('activity (b): the run given up reads «Se generó» before the activity is created and the window leaves', async() => {
+    const {run, state, stateManager} = givenUpWindow();
+    const seen = [];
+    const host = {
+        connectStream: async(manager, {runid, beforeCreate}) => {
+            state.runs.get(runid).completed = true;
+            // The stream creates the activity only after the window had its moment to show the note.
+            await beforeCreate(runid);
+            seen.push(run.retryoutcome);
+        },
+    };
+    await mutations.retryRun.call(host, stateManager, {runid: 1}, {wait: async() => seen.push('shown')});
+
+    assert.deepEqual(seen, ['shown', 'resolved'], 'the note is drawn and left on screen before the creation');
+    assert.match(runNoticeHtml(run, TEXTS, 1), /Se generó en el reintento manual 1\./);
+});
+
+test('activity (b): the stream waits for the note to be shown before it creates the activity', async() => {
+    const run = {id: 9, phase: 'generation', status: '', statuskey: '', markdown: '', error: '', errorCode: '',
+        retriable: false, completed: false, reviewneeded: false};
+    const state = {runs: new Map([[9, run]]), page: {courseid: 5},
+        session: {streamingurl: 'https://service/stream', locked: true, phase: 'generation', jobid: 'job-1'}};
+    const order = [];
+    const ended = connectStream({state, setReadOnly: noop}, 9, {
+        uiTexts: {},
+        beforeCreate: async() => {
+            await tick();
+            order.push('note');
+        },
+        createActivity: async() => order.push('create'),
+    });
+    const source = RelaySource.instances[RelaySource.instances.length - 1];
+    source.onmessage({data: JSON.stringify({type: 'completed', result: {resource_type: 'page'}})});
+    await ended;
+
+    assert.deepEqual(order, ['note', 'create']);
+    closeStream();
+    RelaySource.instances.length = 0;
+});
+
+test('activity (c): only the newest run, or a note that turned to «Se generó», brings itself into view', () => {
+    const {run, state, stateManager} = givenUpWindow();
+    const retryId = openRetryRun(stateManager, run, TEXTS, 2);
+    Object.assign(state.runs.get(retryId), {error: 'No se pudo', errorCode: 'activity_not_generated', retriable: true});
+    settleRetryRun(stateManager, 1, retryId);
+
+    assert.equal(scrollsIntoView(run, state.runs), false, 'the failed run drawn again does not pull the view up');
+    assert.equal(scrollsIntoView(state.runs.get(retryId), state.runs), true, 'the new «Intentar de nuevo» is shown');
+
+    run.retryoutcome = 'resolved';
+    assert.equal(scrollsIntoView(run, state.runs), true, 'the resolved note is brought into view');
 });

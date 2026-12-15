@@ -23,6 +23,17 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+/** How long, in milliseconds, «Se generó en el reintento manual N.» stays on screen before the window leaves. */
+export const RESOLVED_NOTE_MS = 2500;
+
+/**
+ * Wait a while.
+ *
+ * @param {number} milliseconds
+ * @returns {Promise<void>}
+ */
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
 /**
  * Open the run of a manual retry of a failed run, and mark the failed run as taken over by it.
  *
@@ -85,4 +96,19 @@ export const settleRetryRun = (stateManager, failedId, retryId) => {
     stateManager.setReadOnly(false);
     failed.retryoutcome = outcome;
     stateManager.setReadOnly(true);
+};
+
+/**
+ * The manual retry generated the activity and the window is about to leave for it: the run it took over reads «Se
+ * generó en el reintento manual N.» and stays on screen a moment, so the person sees it.
+ *
+ * @param {StateManager} stateManager
+ * @param {number} failedId The run taken over.
+ * @param {number} retryId The run of the manual retry.
+ * @param {Function} [wait] Resolves once the note was on screen long enough.
+ * @returns {Promise<void>}
+ */
+export const showRetryResolved = async(stateManager, failedId, retryId, wait = () => pause(RESOLVED_NOTE_MS)) => {
+    settleRetryRun(stateManager, failedId, retryId);
+    await wait();
 };

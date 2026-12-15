@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120155
+
+### Fixed
+- **The activity window shows «Se generó en el reintento manual N.» before it opens the activity**  
+  The window went to the activity created before the run given up turned to its resolved note, so the note was never seen. The note is now drawn first and stays on screen a moment before the window leaves.
+- **The activity window brings the new «Intentar de nuevo» into view when a manual retry fails again**  
+  The run given up was drawn again after the retry failed and pulled the view back up to it. Only the newest run, or a note that just turned to «Se generó», moves the view now.
+- **A template row set aside keeps «Se omitirá» at the review**  
+  After «Continuar sin estas actividades» the pass that went on without the activity, and then the review drawing the notices of the rows again, took the label away. A new pass of the same run and the notices now leave «Se omitirá» on the rows set aside, and the review labels every activity of its `skipped_activities`; a row started again, or a new run, loses it.
+
 ## [2.0.16] - 2026120154
 
 ### Added

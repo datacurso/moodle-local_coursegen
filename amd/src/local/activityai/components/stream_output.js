@@ -28,7 +28,7 @@ import {regions, activityRegions} from 'local_coursegen/selectors';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {bsClass} from 'local_coursegen/local/bootstrap_classes';
 import {addStatus, dropStatus} from 'local_coursegen/local/activityai/status-history';
-import {RETRY_ACTION, runNoticeHtml, safeText} from 'local_coursegen/local/activityai/components/run-notice';
+import {RETRY_ACTION, runNoticeHtml, safeText, scrollsIntoView} from 'local_coursegen/local/activityai/components/run-notice';
 import {ACTIVITY_RETRY_KEY} from 'local_coursegen/local/activityai/stream-retry';
 
 export default class extends BaseComponent {
@@ -204,6 +204,13 @@ export default class extends BaseComponent {
 
         if (element.reviewneeded) {
             this._renderReviewActions(output);
+        }
+
+        // Only the newest run, or a note that just turned to «Se generó», moves the view: an older run drawn again must
+        // not pull it away from the newest «Intentar de nuevo».
+        const runs = this.reactive.state?.runs;
+        if (runs && !scrollsIntoView(element, runs)) {
+            return;
         }
 
         // The window can live in a scrollable modal, where scrolling the page moves nothing: bring the end of the
