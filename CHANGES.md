@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120313
+
+### Removed
+- **The reason «La IA escribió el mismo texto dos veces» is withdrawn**  
+  The AI service no longer rejects repeated texts, so the plugin no longer has a reason for it (build 2026120312 is undone).
+
 ## [2.0.16] - 2026120311
 
 ### Fixed
