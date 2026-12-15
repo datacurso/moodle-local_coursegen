@@ -51,7 +51,8 @@ test('free course: an activity tried again shows retrying on its card with its a
     assert.equal(state.generationTracker.flat[0].status, 'retrying');
     assert.equal(cards.get('x').className, 'cg-gen-retrying');
     assert.ok(cardLabel(cards.get('x')).textContent.startsWith(RETRYING));
-    assert.ok(cardLabel(cards.get('y')).textContent.startsWith(RETRYING), 'each card has its own label');
+    assert.ok(cardLabel(cards.get('y')).textContent.startsWith('local_coursegen:courseai_activity_waiting:'),
+        'each card has its own label; a wait has no counter of its own');
     clearActivityLabel(state, 0);
     clearActivityLabel(state, 1);
 });

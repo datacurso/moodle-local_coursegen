@@ -19,7 +19,8 @@
  * `activity_retry` and `activity_retry_wait` put the card of the activity in the retrying state with its attempt and
  * the wait counted down; `activity_progress_failed` puts it in the not generated state: it is not done and is not
  * counted, the run then ends with a retryable `failed` and its Retry button makes what is missing. `activity_reask` puts
- * on the card which part of the activity is asked again; `activity_skipped` marks one the person chose to go on
+ * on the card which part of the activity is asked again, inside the attempt of the activity when it was retried;
+ * `activity_skipped` marks one the person chose to go on
  * without; `step_retry` puts on the status line of the thread which step
  * is tried again, with its wait counted down until the next event.
  *
@@ -28,9 +29,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {RetryCountdown, knownNotGeneratedText, notGeneratedText,
-} from 'local_coursegen/local/courseai/stream/retry-countdown';
-import {reaskText, StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
+import {knownNotGeneratedText, notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {activityCountdown} from 'local_coursegen/local/courseai/stream/wait-countdown';
+import {
+    activityAttemptOf, isActivityRetryEvent, reaskText, StepRetryCountdown,
+} from 'local_coursegen/local/courseai/stream/retry-steps';
 import {getString} from 'core/str';
 import {rememberGivenUp, tellSkipped} from 'local_coursegen/local/courseai/stream/given-up-notes';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
@@ -69,7 +72,8 @@ const dropLabel = (activity) => {
 };
 
 /**
- * An activity starts again or is made: its card has no retry or not generated label any more.
+ * An activity starts again or is made: its card has no retry or not generated label any more, and the attempt its
+ * retries reached is forgotten.
  *
  * @param {Object} state
  * @param {number} index Flat index of the activity.
@@ -78,14 +82,16 @@ export const clearActivityLabel = (state, index) => {
     const activity = trackedActivity(state, index);
     if (activity) {
         dropLabel(activity);
+        activity.attempt = null;
     }
 };
 
 /**
  * Handle 'activity_retry' and 'activity_retry_wait': the card shows the activity retrying, which attempt it is and
- * the wait counted down.
+ * the wait counted down. A retry of the activity (not a wait of the AI service inside it) is the attempt its parts
+ * asked again and its waits are told in; a wait has no counter of its own.
  *
- * @param {Object} data {index, name, attempt, of, seconds}
+ * @param {Object} data {type, index, name, attempt, of, seconds}
  * @param {Object} ctx
  */
 export const handleActivityRetry = (data, ctx) => {
@@ -94,13 +100,16 @@ export const handleActivityRetry = (data, ctx) => {
         return;
     }
     dropLabel(activity);
+    if (isActivityRetryEvent(data)) {
+        activity.attempt = activityAttemptOf(data);
+    }
     activity.status = 'retrying';
     const label = {kind: 'retrying', text: ''};
     activity.label = label;
-    activity.retryCountdown = new RetryCountdown(data, (text) => {
+    activity.retryCountdown = activityCountdown(data, (text) => {
         label.text = text;
         ctx.renderTracker();
-    });
+    }, activity.attempt || null);
     activity.retryCountdown.start();
     ctx.renderTracker();
 };
@@ -172,7 +181,8 @@ export const handleActivitySkipped = async(data, ctx) => {
 };
 
 /**
- * Handle 'activity_reask': the card says which part of the activity is asked again and which attempt.
+ * Handle 'activity_reask': the card says which part of the activity is asked again, inside the attempt of the
+ * activity when it was retried, with no counter of its own.
  *
  * @param {Object} data {index, part, number, attempt, of}
  * @param {Object} ctx
@@ -187,7 +197,7 @@ export const handleActivityReask = async(data, ctx) => {
     activity.status = 'retrying';
     const label = {kind: 'reask', text: ''};
     activity.label = label;
-    await fillLabel(activity, label, reaskText(data), ctx);
+    await fillLabel(activity, label, reaskText(data, activity.attempt || null), ctx);
 };
 
 /**

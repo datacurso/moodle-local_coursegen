@@ -17,7 +17,9 @@
  * The words of the smaller retries of a run, in template, free course and activity mode.
  *
  * `activity_reask` {index, uid, name, part, number, attempt, of}: one part of an activity is asked again because its
- * answer had a problem: "Fixing chapter 2 (attempt 2 of 2)…".
+ * answer had a problem. It is told as a detail of the attempt of the activity it happens in, never with a counter of
+ * its own (its `attempt` and `of` count the tries of that part, which the person does not need): "Fixing chapter 2…"
+ * before the activity is retried, "Retrying (attempt 4 of 10) · fixing chapter 2…" during its fourth attempt.
  * `step_retry` {step, attempt, of, seconds}: a step of the run that is not an activity is tried again: "Retrying the
  * course plan (attempt 2 of 3)… in 10 s", with the seconds counting down, or without them when it is asked again at once.
  *
@@ -70,31 +72,63 @@ export const isStepRetryEvent = (data) => Boolean(data) && data.type === 'step_r
 const attemptOf = (data) => ({attempt: Number(data.attempt) || 1, of: Number(data.of) || 1});
 
 /**
- * The language string, and its values, that words a part of an activity asked again.
+ * Whether a stream event tells that the activity itself is tried again (not a wait of the AI service inside it).
  *
- * @param {Object} data An activity_reask event: {part, number, attempt, of}.
- * @returns {{key: string, param: Object}}
+ * @param {Object} data A stream event.
+ * @returns {boolean}
  */
-export const reaskWording = (data) => {
+export const isActivityRetryEvent = (data) => Boolean(data) && data.type === 'activity_retry';
+
+/**
+ * The attempt of the activity a retry starts: {attempt, of}.
+ *
+ * @param {Object} data An activity_retry event.
+ * @returns {{attempt: number, of: number}}
+ */
+export const activityAttemptOf = (data) => attemptOf(data);
+
+/**
+ * The language string, and its value, that names the part of an activity asked again: "question 3" or "a question".
+ *
+ * @param {Object} data An activity_reask event: {part, number}.
+ * @returns {{key: string, param: (number|undefined)}}
+ */
+const partWording = (data) => {
     const part = REASK_PARTS.includes(data.part) ? data.part : 'other';
-    const param = attemptOf(data);
     const number = Number(data.number);
     if (data.number === null || data.number === undefined || !Number.isInteger(number) || number < 1) {
-        return {key: `courseai_activity_reask_${part}`, param};
+        return {key: `courseai_activity_part_${part}`, param: undefined};
     }
-    param.number = number;
-    return {key: `courseai_activity_reask_${part}_number`, param};
+    return {key: `courseai_activity_part_${part}_number`, param: number};
 };
 
 /**
- * "Fixing chapter 2 (attempt 2 of 2)…", in the person's language.
+ * The language strings, and their values, that word a part of an activity asked again: the sentence and the name of
+ * the part. Before the activity is retried the sentence has no counter; during a retry it carries that retry's.
+ *
+ * @param {Object} data An activity_reask event: {part, number}.
+ * @param {{attempt: number, of: number}|null} [attempt] The attempt of the activity, when it was retried.
+ * @returns {{key: string, param: Object, part: {key: string, param: (number|undefined)}}}
+ */
+export const reaskWording = (data, attempt = null) => {
+    const part = partWording(data);
+    if (!attempt) {
+        return {key: 'courseai_activity_fixing', param: {}, part};
+    }
+    return {key: 'courseai_activity_retrying_fixing', param: attemptOf(attempt), part};
+};
+
+/**
+ * "Fixing question 3…", or "Retrying (attempt 4 of 10) · fixing question 3…", in the person's language.
  *
  * @param {Object} data An activity_reask event.
+ * @param {{attempt: number, of: number}|null} [attempt] The attempt of the activity, when it was retried.
  * @returns {Promise<string>}
  */
-export const reaskText = (data) => {
-    const {key, param} = reaskWording(data);
-    return getString(key, COMPONENT, param);
+export const reaskText = async(data, attempt = null) => {
+    const {key, param, part} = reaskWording(data, attempt);
+    const name = await getString(part.key, COMPONENT, part.param);
+    return getString(key, COMPONENT, {...param, part: name});
 };
 
 /**

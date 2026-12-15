@@ -73,13 +73,13 @@ test('template: an activity tried again shows retrying on its row with its attem
     assert.equal(labelOf('a').className, 'cg-gen-row-label is-retrying');
 });
 
-test('template: a wait the AI service asks for inside one activity reads the same as a retry', async() => {
+test('template: a wait the AI service asks for inside one activity reads as a wait, without a counter of its own', async() => {
     startRun();
     applyEvent({type: 'activity_retry_wait', uid: 'b', name: 'B', attempt: 1, of: 10, seconds: 30}, {}, noop);
     await settle();
 
     assert.equal(rows.get('b').className, 'cg-gen-retrying');
-    assert.ok(labelOf('b').textContent.startsWith(RETRYING));
+    assert.ok(labelOf('b').textContent.startsWith('local_coursegen:courseai_activity_waiting:'));
 });
 
 test('template: several activities retry at once, each with its own label', async() => {
