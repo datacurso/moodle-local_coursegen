@@ -478,7 +478,6 @@ $string['courseai_targetmode_label'] = 'Ziel';
 $string['courseai_targetmode_new'] = 'Als neuen Kurs erstellen';
 $string['courseai_template_activity_retrying'] = '{$a->title}: {$a->status} — letztes Problem: {$a->reason}';
 $string['courseai_template_error_not_generated'] = 'Diese Aktivitäten konnten auch nach ihren automatischen Wiederholungen nicht erstellt werden. Was bereits erstellt wurde, bleibt erhalten: Versuchen Sie es erneut, dann wird nur das Fehlende erstellt.';
-$string['courseai_template_failure_repeated_content'] = 'Die KI hat in dieser Aktivität denselben Text zweimal geschrieben.';
 $string['courseai_template_selected_activity'] = 'Ausgewählte Aktivität';
 $string['courseai_toggle_details'] = 'Fortschrittsdetails anzeigen';
 $string['courseai_untitled'] = 'Neuer Kurs';
