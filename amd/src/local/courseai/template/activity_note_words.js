@@ -32,6 +32,7 @@ const REASON_STRINGS = {
     no_suitable_video: 'courseai_template_failure_no_suitable_video',
     blocked: 'courseai_template_failure_blocked',
     provider: 'courseai_template_failure_provider',
+    repeated_content: 'courseai_template_failure_repeated_content',
     invalid_answer: 'courseai_template_failure_invalid_answer',
     unexpected: 'courseai_template_failure_unexpected',
 };

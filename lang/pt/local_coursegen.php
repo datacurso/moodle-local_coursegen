@@ -478,6 +478,7 @@ $string['courseai_targetmode_label'] = 'Destino';
 $string['courseai_targetmode_new'] = 'Criar como um novo curso';
 $string['courseai_template_activity_retrying'] = '{$a->title}: {$a->status} — último problema: {$a->reason}';
 $string['courseai_template_error_not_generated'] = 'Estas atividades não puderam ser geradas, nem mesmo após as novas tentativas automáticas. O que já foi feito é mantido: tente novamente e apenas o que falta será feito.';
+$string['courseai_template_failure_repeated_content'] = 'A IA escreveu o mesmo texto duas vezes nesta atividade.';
 $string['courseai_template_selected_activity'] = 'Atividade selecionada';
 $string['courseai_toggle_details'] = 'Mostrar detalhes do progresso';
 $string['courseai_untitled'] = 'Novo curso';

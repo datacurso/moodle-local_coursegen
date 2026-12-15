@@ -478,6 +478,7 @@ $string['courseai_targetmode_label'] = 'Tujuan';
 $string['courseai_targetmode_new'] = 'Buat sebagai kursus baru';
 $string['courseai_template_activity_retrying'] = '{$a->title}: {$a->status} — masalah terakhir: {$a->reason}';
 $string['courseai_template_error_not_generated'] = 'Aktivitas ini tidak dapat dibuat, bahkan setelah percobaan ulang otomatisnya. Yang sudah dibuat tetap disimpan: coba lagi dan hanya yang belum ada yang akan dibuat.';
+$string['courseai_template_failure_repeated_content'] = 'AI menulis teks yang sama dua kali dalam aktivitas ini.';
 $string['courseai_template_selected_activity'] = 'Aktivitas terpilih';
 $string['courseai_toggle_details'] = 'Tampilkan detail kemajuan';
 $string['courseai_untitled'] = 'Kursus baru';

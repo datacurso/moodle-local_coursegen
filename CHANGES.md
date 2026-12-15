@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. Each change is logged under its own build number, newest first; the release stays as it is.
 
+## [2.0.16] - 2026120157
+
+### Changed
+- **An activity given up because the AI wrote the same text twice says so**  
+  The service now tells this case with the code `repeated_content`; the activity's note reads «La IA escribió el mismo texto dos veces en esta actividad.» instead of saying the answer did not follow the structure.
+
 ## [2.0.16] - 2026120156
 
 ### Fixed
