@@ -38,7 +38,7 @@ import {markRow} from 'local_coursegen/local/courseai/template/row_status';
 import {
     clearRowLabel, clearRowLabels, showRowNotGenerated, showRowReask, showRowRetry,
 } from 'local_coursegen/local/courseai/template/row_labels';
-import {forgetRetries, tellFailure, tellRetry} from 'local_coursegen/local/courseai/template/generation_narration';
+import {tellFailure, tellGenerated, tellRetry} from 'local_coursegen/local/courseai/template/activity_notes';
 import {forgetAllGivenUp, forgetGivenUp, noteGivenUp} from 'local_coursegen/local/courseai/template/given_up';
 
 /** The activities being written, by uid, in the order they started: the last one is the one the status bar names. */
@@ -138,7 +138,7 @@ export const finishActivity = (data, progress, paintStage) => {
     clearRowLabel(data.uid);
     forgetGivenUp(data.uid);
     markRow(data.uid, 'done');
-    forgetRetries(data.uid);
+    tellGenerated(data).catch(() => undefined);
     writeActivity(data.uid, data.text || '');
     running.delete(String(data.uid));
     if (countDone(String(data.uid), progress)) {

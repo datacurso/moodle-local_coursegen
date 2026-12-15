@@ -167,6 +167,12 @@ span.local_coursegen-sparkles-icon.white {
     color: #a1261b;
 }
 
+/* An activity the person chose to go on without: a quiet grey label, it is a choice and not an error. */
+.cg-gen-row-label.is-skipped {
+    background: #eef0f3;
+    color: #4a5260;
+}
+
 /* RETRYING: the card stays lit like one being written, with a slower amber ring on its icon. */
 body.cg-generating :is(#prvSections, #tplModeStructure) .cg-gen-retrying .activity-item {
     opacity: .9;

@@ -22,8 +22,10 @@
  * Handler modules:
  *   handlers-content.js  — section, activity, detail, token, course_identity
  *   handlers-progress.js — activity_progress_init/start/done, image_progress_*
- *   handlers-retry.js — activity_retry, activity_retry_wait, activity_progress_failed, activity_reask, step_retry
- *   handlers-lifecycle.js — status, error, review_needed, completed, failed
+ *   handlers-retry.js — activity_retry, activity_retry_wait, activity_progress_failed, activity_reask, activity_skipped,
+ *     step_retry
+ *   handlers-lifecycle.js — status, review_needed, completed
+ *   handlers-failure.js — error, failed
  *
  * @module     local_coursegen/local/courseai/stream/handlers
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -54,17 +56,17 @@ import {
     handleActivityProgressFailed,
     handleActivityReask,
     handleActivityRetry,
+    handleActivitySkipped,
     handleStepRetry,
     stopStepRetry,
 } from './handlers-retry';
 
 import {
     handleStatus,
-    handleError,
     handleReviewNeeded,
     handleCompleted,
-    handleFailed,
 } from './handlers-lifecycle';
+import {handleError, handleFailed} from './handlers-failure';
 
 import {hideWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {renderSubsectionsDecision} from 'local_coursegen/local/courseai/ui/subsections-decision';
@@ -105,6 +107,7 @@ const HANDLERS = {
     activity_retry: handleActivityRetry,
     activity_retry_wait: handleActivityRetry,
     activity_reask: handleActivityReask,
+    activity_skipped: handleActivitySkipped,
     step_retry: handleStepRetry,
     image_progress_init: handleImageProgressInit,
     image_progress_tick: handleImageProgressTick,

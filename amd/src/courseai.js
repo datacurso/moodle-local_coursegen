@@ -59,6 +59,7 @@ import {makeHydratePlan} from 'local_coursegen/courseai/bootstrap/hydrate-plan';
 import {createExecutionControls} from 'local_coursegen/local/courseai/actions/execution-control';
 import {wireTemplateMode} from 'local_coursegen/local/courseai/template_mode';
 import {showFinishedCourse} from 'local_coursegen/local/courseai/template/finish';
+import {startManualRetry} from 'local_coursegen/local/courseai/stream/retry-offer';
 
 /**
  * Reset the workspace chrome back to the context-gathering view.
@@ -216,14 +217,20 @@ export const init = async(params) => {
 
         let actions = null;
         const streamLifecycle = {};
+        let streamManager = null;
         const createCourseFromSession = makeCreateCourseCallback({
             elements,
             stepsUi,
             texts,
             getActions: () => actions,
+            // The activities the run went on without are tried again: a manual retry that opens the stream again.
+            retrySkipped: () => startManualRetry(state, emitLog, () => {
+                state.isStreaming = true;
+                streamManager.openSSEStream(state.streamingurl, 0, 'generating', true);
+            }),
         });
 
-        const streamManager = createStreamManager({
+        streamManager = createStreamManager({
             state,
             elements,
             stepsUi,

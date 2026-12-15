@@ -36,6 +36,7 @@ import {STATUS_CLASS, ALL_STATUS_CLASSES, markRow} from 'local_coursegen/local/c
 import {markImagesTotalKnown, onPicture} from 'local_coursegen/local/courseai/template/images_panel';
 import {tellMap, tellSection} from 'local_coursegen/local/courseai/template/generation_narration';
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
+import {skipActivity} from 'local_coursegen/local/courseai/template/skipped_activities';
 import {
     failActivityRow, finishActivity, reaskActivity, retryActivity, reviewActivities, startActivities, startActivity,
     waitActivity,
@@ -106,6 +107,8 @@ const EVENT_HANDLERS = {
     activity_retry_wait: waitActivity,
     // One part of an activity is asked again: its row says which part and which attempt.
     activity_reask: reaskActivity,
+    // The person chose to go on without an activity given up: its row and the thread say it will be left out.
+    activity_skipped: skipActivity,
     // A step of the run that is not an activity is tried again: the line under the phase counts its wait down.
     step_retry: (data) => {
         showStepRetry(data);

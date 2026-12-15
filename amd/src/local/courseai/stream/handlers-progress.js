@@ -27,6 +27,7 @@
 
 import {setTrackerFlatStatus} from 'local_coursegen/local/courseai/stream/tracker';
 import {clearActivityLabel} from 'local_coursegen/local/courseai/stream/handlers-retry';
+import {tellGenerated} from 'local_coursegen/local/courseai/stream/given-up-notes';
 
 /**
  * When every activity's CONTENT has been generated, the graph still runs the tail
@@ -92,6 +93,8 @@ export const handleActivityProgressStart = (data, ctx) => {
  */
 export const handleActivityProgressDone = (data, ctx) => {
     clearActivityLabel(ctx.state, Number(data.index));
+    // An activity given up before and generated now: its message in the thread says it was generated.
+    tellGenerated(Number(data.index), ctx).catch(() => undefined);
     setTrackerFlatStatus(ctx.state, Number(data.index), 'done');
     ctx.state.activityProgressDone = (ctx.state.activityProgressDone || 0) + 1;
     ctx.updateProgress();

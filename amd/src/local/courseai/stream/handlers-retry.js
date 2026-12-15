@@ -19,7 +19,8 @@
  * `activity_retry` and `activity_retry_wait` put the card of the activity in the retrying state with its attempt and
  * the wait counted down; `activity_progress_failed` puts it in the not generated state: it is not done and is not
  * counted, the run then ends with a retryable `failed` and its Retry button makes what is missing. `activity_reask` puts
- * on the card which part of the activity is asked again; `step_retry` puts on the status line of the thread which step
+ * on the card which part of the activity is asked again; `activity_skipped` marks one the person chose to go on
+ * without; `step_retry` puts on the status line of the thread which step
  * is tried again, with its wait counted down until the next event.
  *
  * @module     local_coursegen/local/courseai/stream/handlers-retry
@@ -30,6 +31,8 @@
 import {RetryCountdown, knownNotGeneratedText, notGeneratedText,
 } from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {reaskText, StepRetryCountdown} from 'local_coursegen/local/courseai/stream/retry-steps';
+import {getString} from 'core/str';
+import {rememberGivenUp, tellSkipped} from 'local_coursegen/local/courseai/stream/given-up-notes';
 import {showWorkingIndicator} from 'local_coursegen/local/courseai/ui/feedback-progress';
 
 /** @type {StepRetryCountdown|null} The countdown of a step tried again, at most one. */
@@ -131,6 +134,7 @@ const fillLabel = async(activity, label, sentence, ctx) => {
 export const handleActivityProgressFailed = async(data, ctx) => {
     // The thread already says this activity was not generated: the end of the run does not add a generic failure.
     ctx.state.activityGivenUp = true;
+    rememberGivenUp(data, ctx.state);
     const activity = trackedActivity(ctx.state, Number(data.index));
     if (!activity) {
         return;
@@ -144,6 +148,27 @@ export const handleActivityProgressFailed = async(data, ctx) => {
         return;
     }
     await fillLabel(activity, label, notGeneratedText(), ctx);
+};
+
+/**
+ * Handle 'activity_skipped': the person chose to go on without an activity given up. Its card reads «Se omitirá» and
+ * its one message in the thread says it will not be created.
+ *
+ * @param {Object} data {index, name, reason}
+ * @param {Object} ctx
+ * @returns {Promise<void>}
+ */
+export const handleActivitySkipped = async(data, ctx) => {
+    const told = tellSkipped(data, ctx);
+    const activity = trackedActivity(ctx.state, Number(data.index));
+    if (activity) {
+        dropLabel(activity);
+        activity.status = 'failed';
+        const label = {kind: 'skipped', text: ''};
+        activity.label = label;
+        await fillLabel(activity, label, getString('courseai_activity_skipped', 'local_coursegen'), ctx);
+    }
+    await told;
 };
 
 /**

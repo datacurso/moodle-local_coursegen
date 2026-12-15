@@ -15,8 +15,8 @@
 
 /**
  * Tells, as it happens, what the AI does with a template course: the course map and the section it is planning (status
- * bar), the plan it wrote for each activity (under the activity, in its section), and in the thread a plan or an
- * activity sent back and tried again (with why) and what could not be made.
+ * bar), the plan it wrote for each activity (under the activity, in its section), and in the thread a plan sent back
+ * and tried again (with why) or one that could not be written. What happens to each activity is told by activity_notes.
  * Nothing the AI does is kept from the person: a retry or a failure is a turn of the thread, never only a log line.
  *
  * The service sends stable fields, never sentences; every sentence here is a language string.
@@ -44,24 +44,6 @@ const SECTION_STRINGS = {
     failed: 'courseai_template_section_plan_failed',
 };
 
-/** Why an activity failed, by the code the service sends; an unknown code reads as an unexpected error. */
-const REASON_STRINGS = {
-    template_source_invalid: 'courseai_template_failure_template_source_invalid',
-    no_suitable_video: 'courseai_template_failure_no_suitable_video',
-    blocked: 'courseai_template_failure_blocked',
-    provider: 'courseai_template_failure_provider',
-    invalid_answer: 'courseai_template_failure_invalid_answer',
-    unexpected: 'courseai_template_failure_unexpected',
-};
-
-/**
- * Why an activity failed, in the person's language.
- *
- * @param {Object} data An event with a failure code.
- * @returns {Promise<string>}
- */
-const reasonOf = (data) => getString(REASON_STRINGS[data.code] || REASON_STRINGS.unexpected, 'local_coursegen');
-
 /**
  * The values every sentence may use, never undefined.
  *
@@ -78,18 +60,12 @@ const values = (data, reason = '') => ({
 });
 
 /**
- * Add a note to the thread: what happened to one activity, told apart from the steps of the run.
+ * Add a note to the thread: what happened to the plan, told apart from the steps of the run.
  *
  * @param {string} kind The visual kind, as the log module names them.
  * @param {string} text
  */
 const note = (kind, text) => turn('ai', kind, text, false, Date.now(), true);
-
-/** The retry notes still shown, by activity uid: they leave the thread once that activity is made. */
-const retryNotes = new Map();
-
-/** The activities already made: a retry note told after one of them is made is never shown. */
-const madeActivities = new Set();
 
 /**
  * Say how the course map goes: it is only told when it was sent back or could not be written.
@@ -127,47 +103,4 @@ export const tellSection = async(data) => {
         return;
     }
     note(data.state === 'failed' ? 'danger' : 'info', text);
-};
-
-/**
- * Say that an attempt of one activity failed, why, and that it is tried again.
- *
- * @param {Object} data An activity_retry event: {uid, name, attempt, of, code}.
- * @returns {Promise<void>}
- */
-export const tellRetry = async(data) => {
-    const reason = await reasonOf(data);
-    const text = await getString('courseai_template_activity_retry', 'local_coursegen', values(data, reason));
-    const uid = String(data.uid);
-    if (madeActivities.has(uid)) {
-        return;
-    }
-    const entry = note('info', text);
-    if (entry) {
-        retryNotes.set(uid, [...(retryNotes.get(uid) || []), entry]);
-    }
-};
-
-/**
- * Take the retry notes of one activity out of the thread once it is made: they only tell an attempt in progress.
- * A failure note, and every other turn, stays.
- *
- * @param {string|number} uid The activity made.
- */
-export const forgetRetries = (uid) => {
-    const key = String(uid);
-    madeActivities.add(key);
-    (retryNotes.get(key) || []).forEach((entry) => entry.remove());
-    retryNotes.delete(key);
-};
-
-/**
- * Say that one activity could not be made after every attempt, and why.
- *
- * @param {Object} data An activity_progress_failed event: {uid, name, code}.
- * @returns {Promise<void>}
- */
-export const tellFailure = async(data) => {
-    const reason = await reasonOf(data);
-    note('danger', await getString('courseai_template_activity_failed', 'local_coursegen', values(data, reason)));
 };

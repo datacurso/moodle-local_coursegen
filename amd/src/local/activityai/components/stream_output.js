@@ -27,7 +27,9 @@ import {renderMarkdown} from 'local_coursegen/local/courseai/ui/markdown';
 import {regions, activityRegions} from 'local_coursegen/selectors';
 import {loadActivityaiStrings} from 'local_coursegen/local/activityai/i18n';
 import {bsClass} from 'local_coursegen/local/bootstrap_classes';
-import {addStatus} from 'local_coursegen/local/activityai/status-history';
+import {addStatus, dropStatus} from 'local_coursegen/local/activityai/status-history';
+import {RETRY_ACTION, runNoticeHtml, safeText} from 'local_coursegen/local/activityai/components/run-notice';
+import {ACTIVITY_RETRY_KEY} from 'local_coursegen/local/activityai/stream-retry';
 
 export default class extends BaseComponent {
     create() {
@@ -92,6 +94,10 @@ export default class extends BaseComponent {
         // The line is taken before waiting for the texts: by then the run may already say something else.
         const runId = element.id;
         const previousHistory = addStatus(this.statusHistoryByRunId.get(runId) || [], element.status, element.statuskey);
+        if (element.completed) {
+            // The activity was generated: the line of its retries is over and leaves the run.
+            dropStatus(previousHistory, ACTIVITY_RETRY_KEY);
+        }
         this.statusHistoryByRunId.set(runId, previousHistory);
 
         await this._ensureTexts();
@@ -122,15 +128,6 @@ export default class extends BaseComponent {
             output.appendChild(wrapper);
         }
 
-        const safeText = (value) => {
-            return String(value || '')
-                .replaceAll('&', '&amp;')
-                .replaceAll('<', '&lt;')
-                .replaceAll('>', '&gt;')
-                .replaceAll('"', '&quot;')
-                .replaceAll("'", '&#039;');
-        };
-
         const isWorking = Boolean(this.reactive.state?.session?.locked)
             && !element.error
             && !element.reviewneeded
@@ -143,21 +140,20 @@ export default class extends BaseComponent {
             let icon;
 
             if (isLast && element.error) {
-                // El último estado de un run fallido es el paso que falló: la caja de
-                // error ya muestra ese texto, así que no lo repetimos como línea.
+                // The last status of a failed run is the failed step: the notice already says it.
                 if (text === String(element.error)) {
                     return;
                 }
                 icon = '<i class="fa fa-times-circle text-danger ' + bsClass('iconspacing2') + '"></i>';
             } else if (isLast && element.reviewneeded) {
-                // Estado final de espera de revisión: icono de info, como setStatus(..., isWorking=false).
+                // Waiting for the review: an info icon.
                 icon = '<i class="fa fa-info-circle ' + bsClass('iconspacing2') + ' text-info"></i>';
             } else if (isLast && isWorking) {
-                // Estado actual mientras se está generando: spinner.
+                // The status now, while it is generating: a spinner.
                 icon = '<div class="spinner-border spinner-border-sm ' + bsClass('iconspacing2') +
                     ' text-primary" role="status"></div>';
             } else {
-                // Estados anteriores: check verde.
+                // Earlier statuses: a green check.
                 icon = '<i class="fa fa-check text-success ' + bsClass('iconspacing2') + '"></i>';
             }
 
@@ -168,8 +164,7 @@ export default class extends BaseComponent {
                     '<span>' + safeText(text) + '</span>' +
                 '</div>';
 
-            // Cuando el run ya está en modo review, el último estado ("Waiting for your review.")
-            // debe ir DESPUÉS del bloque de contenido, como en el legacy (appendAtEnd=true).
+            // At the review, its last status ("Waiting for your review.") goes after the content.
             if (isLast && element.reviewneeded) {
                 afterStatuses.push(line);
             } else {
@@ -192,42 +187,7 @@ export default class extends BaseComponent {
                 '</div>'
             : '';
 
-        let errorHtml = '';
-        if (element.error) {
-            const retriable = Boolean(element.retriable);
-            // Localized headline by error code; the backend message is shown as detail.
-            const headlineByCode = {
-                'high_demand': this.texts.activityai_error_high_demand,
-                'stream_error': this.texts.activityai_error_disconnected,
-                'activity_not_generated': this.texts.courseai_activity_not_generated,
-                'create_failed': this.texts.activityai_error_create_activity,
-            };
-            const headline = headlineByCode[element.errorCode] || this.texts.activityai_error_generation_failed;
-            const detail = String(element.error || '');
-            const showDetail = detail && detail !== headline;
-            const alertClass = retriable ? 'alert-warning' : 'alert-danger';
-            const retryButtonHtml = retriable
-                ? '<button type="button" class="btn btn-primary btn-sm mt-2" ' +
-                    'data-action="local_coursegen/activity/retry-run" data-run-id="' + safeText(runId) + '">' +
-                    '<i class="fa fa-refresh ' + bsClass('iconspacing1') + '" aria-hidden="true"></i>' +
-                    safeText(this.texts.activityai_retry_action) +
-                  '</button>'
-                : '';
-            errorHtml = '' +
-                '<div class="alert ' + alertClass + ' my-3" role="alert" ' +
-                    'data-region="local_coursegen/activity/retry-alert">' +
-                    '<div class="d-flex align-items-start">' +
-                        '<i class="fa fa-exclamation-triangle ' + bsClass('iconspacing2') + ' mt-1" aria-hidden="true"></i>' +
-                        '<div>' +
-                            '<div class="' + bsClass('fontbold') + '">' + safeText(headline) + '</div>' +
-                            (showDetail
-                                ? '<div class="small mt-1">' + safeText(detail) + '</div>'
-                                : '') +
-                            retryButtonHtml +
-                        '</div>' +
-                    '</div>' +
-                '</div>';
-        }
+        const errorHtml = runNoticeHtml(element, this.texts, runId);
 
         // Rendered through the central markdown module so the model output is
         // sanitized with the shared DOMPurify allow-list before it reaches innerHTML.
@@ -235,7 +195,7 @@ export default class extends BaseComponent {
 
         wrapper.innerHTML = promptHtml + statusBeforeHtml + markdownHtml + statusAfterHtml + errorHtml;
 
-        const retryButton = wrapper.querySelector('[data-action="local_coursegen/activity/retry-run"]');
+        const retryButton = wrapper.querySelector('[data-action="' + RETRY_ACTION + '"]');
         if (retryButton) {
             retryButton.addEventListener('click', () => {
                 this.reactive.dispatch('retryRun', {runid: runId});

@@ -16,7 +16,7 @@
 /**
  * The lines an Activity AI run has said so far. A countdown is one line that changes in place every second: each
  * sentence of it carries the same key, so it replaces the line instead of adding one; the next status is a line of
- * its own.
+ * its own. The retries of the activity carry one key for the whole run, so they are one line.
  *
  * @module     local_coursegen/local/activityai/status-history
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -24,7 +24,8 @@
  */
 
 /**
- * Add the status of a run to its lines.
+ * Add the status of a run to its lines. A status with the key of a line already said changes that line and brings it
+ * to the end, so the retries of one item are one line however many there are.
  *
  * @param {Array<{text: string, key: string}>} history The lines so far; changed in place.
  * @param {string} text The status now.
@@ -37,14 +38,31 @@ export const addStatus = (history, text, key) => {
         return history;
     }
     const linekey = String(key || '');
-    const last = history[history.length - 1];
-    if (last && linekey !== '' && last.key === linekey) {
-        last.text = status;
+    const index = linekey === '' ? -1 : history.findIndex((line) => line.key === linekey);
+    if (index >= 0) {
+        history.splice(index, 1);
+        history.push({text: status, key: linekey});
         return history;
     }
+    const last = history[history.length - 1];
     if (last && last.text === status) {
         return history;
     }
     history.push({text: status, key: linekey});
+    return history;
+};
+
+/**
+ * Take the line of a key out of the lines of a run: what it told is over.
+ *
+ * @param {Array<{text: string, key: string}>} history The lines so far; changed in place.
+ * @param {string} key
+ * @returns {Array<{text: string, key: string}>} The same lines.
+ */
+export const dropStatus = (history, key) => {
+    const index = history.findIndex((line) => line.key === key);
+    if (index >= 0) {
+        history.splice(index, 1);
+    }
     return history;
 };

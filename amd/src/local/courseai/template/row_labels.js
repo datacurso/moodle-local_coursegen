@@ -16,17 +16,17 @@
 /**
  * The label under the name of an activity row while the service tries it again ("Retrying (attempt 2 of 10)… in 18 s",
  * counting down), while it asks one part of it again ("Fixing chapter 2 (attempt 2 of 2)…") or once it gave up on it
- * ("Not generated"). Several rows can be retrying at the same time, each with
- * its own label. The labels survive the structure being drawn again and the run failing: a row that was not generated
- * says so until it is started again.
+ * ("Not generated") or the person chose to go on without it ("Will be left out"). Several rows can be retrying at
+ * the same time, each with its own label. The labels survive the structure being drawn again and the run failing: a
+ * row that was not generated says so until it is started again.
  *
  * @module     local_coursegen/local/courseai/template/row_labels
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {RetryCountdown, knownNotGeneratedText, notGeneratedText,
-} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {getString} from 'core/str';
+import {RetryCountdown, knownNotGeneratedText, notGeneratedText} from 'local_coursegen/local/courseai/stream/retry-countdown';
 import {reaskText} from 'local_coursegen/local/courseai/stream/retry-steps';
 import Selectors from 'local_coursegen/local/courseai/template/selectors';
 import {onRowsRepainted} from 'local_coursegen/local/courseai/template/row_status';
@@ -88,7 +88,7 @@ const removeLabelElement = (uid) => {
 class RowLabel {
     /**
      * @param {string} uid
-     * @param {string} kind 'retrying', 'reask' or 'failed'.
+     * @param {string} kind 'retrying', 'reask', 'failed' or 'skipped'.
      */
     constructor(uid, kind) {
         this.uid = uid;
@@ -142,7 +142,7 @@ class RowLabel {
  * Put a new label on a row, in place of the one it had.
  *
  * @param {string} uid
- * @param {string} kind 'retrying', 'reask' or 'failed'.
+ * @param {string} kind 'retrying', 'reask', 'failed' or 'skipped'.
  * @returns {RowLabel}
  */
 const replaceLabel = (uid, kind) => {
@@ -194,6 +194,18 @@ export const showRowNotGenerated = async(data) => {
         return;
     }
     const text = await notGeneratedText();
+    label.setText(text);
+};
+
+/**
+ * The row of an activity the person chose to go on without says it will be left out.
+ *
+ * @param {Object} data An activity_skipped event: {uid}.
+ * @returns {Promise<void>}
+ */
+export const showRowSkipped = async(data) => {
+    const label = replaceLabel(String(data.uid), 'skipped');
+    const text = await getString('courseai_activity_skipped', 'local_coursegen');
     label.setText(text);
 };
 

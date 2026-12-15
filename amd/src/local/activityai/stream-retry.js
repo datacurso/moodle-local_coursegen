@@ -17,7 +17,8 @@
  * The status line of an Activity AI run while the service tries the activity again: "Retrying (attempt N of 10)… in
  * S s", counted down every second; while it asks one part of the activity again: "Fixing chapter 2 (attempt 2 of
  * 2)…"; and while it tries a step of the run again: "Retrying the course plan (attempt 2 of 3)… in S s". A countdown is
- * one line that changes in place; the next event of the stream, or its end, stops it and leaves the line said once.
+ * one line that changes in place; the next event of the stream, or its end, stops it and leaves the line said once. The
+ * retries of the activity are one line however many there are, and so are those of one step or one part.
  *
  * @module     local_coursegen/local/activityai/stream-retry
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
@@ -40,8 +41,8 @@ export {isRetryEvent};
 let active = null;
 /** Grows each time what is on show is stopped: a sentence still being worded for an older event is not written. */
 let shown = 0;
-/** Counts the countdowns shown, so each one has a line of its own. */
-let serial = 0;
+/** The key of the one line of a run that tells the retries of its activity, changed in place. */
+export const ACTIVITY_RETRY_KEY = 'activity-retry';
 
 /**
  * Write one sentence on the status line of a run, when it still exists.
@@ -49,9 +50,9 @@ let serial = 0;
  * @param {StateManager} stateManager
  * @param {number} runid
  * @param {string} text
- * @param {string} [key] The key of the line that changes in place, or '' for a line of its own.
+ * @param {string} key The key of the line that changes in place.
  */
-const writeStatus = (stateManager, runid, text, key = '') => {
+const writeStatus = (stateManager, runid, text, key) => {
     const run = stateManager.state.runs.get(runid);
     if (!run) {
         return;
@@ -81,16 +82,16 @@ export const stopRetry = () => {
 };
 
 /**
- * Show a countdown on the status line of a run, one line that changes every second.
+ * Show a countdown on the status line of a run, one line that changes every second. A later countdown with the same
+ * key changes the same line: the retries of the activity, or of one step, are one line however many there are.
  *
  * @param {StateManager} stateManager
  * @param {number} runid
+ * @param {string} key The key of the line.
  * @param {Function} makeCountdown Builds the countdown from the function that receives each sentence.
  */
-const showCountdown = (stateManager, runid, makeCountdown) => {
+const showCountdown = (stateManager, runid, key, makeCountdown) => {
     stopRetry();
-    serial++;
-    const key = 'retry-' + serial;
     const entry = {stateManager, runid, key, last: ''};
     entry.countdown = makeCountdown((text) => writeStatus(stateManager, runid, text, key));
     active = entry;
@@ -110,11 +111,12 @@ const showCountdown = (stateManager, runid, makeCountdown) => {
  * @param {Object} data An activity_retry or activity_retry_wait event: {attempt, of, seconds}.
  */
 export const showRetry = (stateManager, runid, data) => {
-    showCountdown(stateManager, runid, (onText) => new RetryCountdown(data, onText));
+    showCountdown(stateManager, runid, ACTIVITY_RETRY_KEY, (onText) => new RetryCountdown(data, onText));
 };
 
 /**
- * The service asks one part of the activity again: its status line says which part and which attempt.
+ * The service asks one part of the activity again: its status line says which part and which attempt, one line per
+ * part changed in place.
  *
  * @param {StateManager} stateManager
  * @param {number} runid
@@ -126,7 +128,7 @@ export const showReask = async(stateManager, runid, data) => {
     const current = shown;
     const text = await reaskText(data);
     if (current === shown) {
-        writeStatus(stateManager, runid, text);
+        writeStatus(stateManager, runid, text, 'reask-' + String(data.part || '') + '-' + String(data.number || ''));
     }
 };
 
@@ -139,7 +141,7 @@ export const showReask = async(stateManager, runid, data) => {
  * @param {Object} data A step_retry event: {step, attempt, of, seconds}.
  */
 export const showStepRetry = (stateManager, runid, data) => {
-    showCountdown(stateManager, runid, (onText) => new StepRetryCountdown(data, onText));
+    showCountdown(stateManager, runid, 'step-' + String(data.step || ''), (onText) => new StepRetryCountdown(data, onText));
 };
 
 /**

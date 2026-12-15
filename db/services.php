@@ -274,6 +274,14 @@ $functions = [
         'capabilities' => 'local/coursegen:createtemplatecoursewithai',
         'loginrequired' => true,
     ],
+    'local_coursegen_skip_failed_activities' => [
+        'classname' => 'local_coursegen\\external\\skip_failed_activities',
+        'methodname' => 'execute',
+        'description' => 'Let a run go on without the activities it gave up on after their retries',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
     'local_coursegen_answer_template_questions' => [
         'classname' => 'local_coursegen\\external\\answer_template_questions',
         'methodname' => 'execute',

@@ -43,7 +43,6 @@
  */
 
 import {getStrings} from 'core/str';
-import {askForDecision} from 'local_coursegen/local/courseai/template/generation_review';
 import {
     announceTemplate,
     milestone,
@@ -56,6 +55,7 @@ import {refreshPreviewLinks} from 'local_coursegen/local/courseai/template/previ
 import {
     answerTemplateQuestions,
     retryTemplateGeneration,
+    skipFailedActivities,
     sendTemplateReviewFeedback,
     stopTemplateGeneration,
 } from 'local_coursegen/local/courseai/template/repository';
@@ -67,7 +67,10 @@ import {
     createRunControl,
     renderControl,
 } from 'local_coursegen/local/courseai/template/generation_control';
-import {askToRetry} from 'local_coursegen/local/courseai/template/generation_retry';
+import {askAfterFailure, askToRetry, tellManualRetry} from 'local_coursegen/local/courseai/template/generation_retry';
+import {
+    RETRY_SKIPPED, askForReviewDecision, skippedOf,
+} from 'local_coursegen/local/courseai/template/skipped_activities';
 import {retriesOver} from 'local_coursegen/local/courseai/template/auto_retry';
 import {retryByItself} from 'local_coursegen/local/courseai/template/self_retry';
 import {resetStatus} from 'local_coursegen/local/courseai/template/generation_status';
@@ -288,6 +291,33 @@ export const abortGenerationView = (message) => {
 };
 
 /**
+ * Ask the service to go on as the person chose: without the activities given up, or trying them again.
+ *
+ * @param {string} choice 'skip' or 'retry'.
+ * @param {number} sessionId
+ * @returns {Promise<Object>}
+ */
+const goOn = (choice, sessionId) => {
+    if (choice === 'skip') {
+        return skipFailedActivities(sessionId, 'template');
+    }
+    return retryTemplateGeneration(sessionId);
+};
+
+/**
+ * Try again, at the review, the activities the person had chosen to go on without: it counts as a manual retry.
+ * When the service refuses, the stream that opens again says where the run is.
+ *
+ * @param {number} sessionId
+ * @returns {Promise<void>}
+ */
+const retryLeftOut = async(sessionId) => {
+    await tellManualRetry();
+    await paintStage('activities');
+    await retryTemplateGeneration(sessionId).catch(() => undefined);
+};
+
+/**
  * The run was stopped: tell the service to stop for certain, say so in the thread, and wait for Resume.
  *
  * The stream is already closed. Closing it is not enough on its own, so the service is also told, and it answers
@@ -479,7 +509,8 @@ const runPasses = async(streamUrl, buildCourse, sessionId, control, reopened = f
             // person decides. While it retries by itself the title does not say it is stopped, the card says it retries.
             await paintStage('paused');
             const why = outcome || error;
-            if (!await askToRetry(why.code, why.message, why.names)) {
+            const choice = await askAfterFailure(why);
+            if (choice === 'close') {
                 closeView(why.message);
                 throw new GenerationStopped(why.message);
             }
@@ -488,7 +519,8 @@ const runPasses = async(streamUrl, buildCourse, sessionId, control, reopened = f
             await paintStage('resuming');
             resetStatus();
             try {
-                await retryTemplateGeneration(sessionId);
+                // Going on without the activities given up, or trying them again: either way the stream opens again.
+                await goOn(choice, sessionId);
             } catch (retryError) {
                 // The retry itself failed: the same offer is made again, with the page stopped as before.
                 document.body.classList.add(PAUSED_CLASS);
@@ -543,10 +575,16 @@ const runPasses = async(streamUrl, buildCourse, sessionId, control, reopened = f
         // Waiting for the professor is not work in progress: nothing turns until the answer.
         document.body.classList.add(PAUSED_CLASS);
         // eslint-disable-next-line no-await-in-loop
-        const decision = await askForDecision(data.generated_activities || []);
+        const decision = await askForReviewDecision(data.generated_activities || [], skippedOf(data));
         document.body.classList.remove(PAUSED_CLASS);
         showGeneratingHeader((await getLabels()).title);
         control.begin();
+
+        if (decision.action === RETRY_SKIPPED) {
+            // The activities left out are tried again: a manual retry, and the stream opens again.
+            await retryLeftOut(sessionId);
+            continue;
+        }
 
         if (decision.action === 'accept') {
             milestone('courseai_template_log_approved', 'user', 'success');

@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * SSE lifecycle event handlers: status, error, review_needed, completed, failed.
+ * SSE lifecycle event handlers: status, review_needed, completed; error and failed live in handlers-failure.
  *
  * Each handler signature: (data, ctx) => void | Promise<void>
  *
@@ -26,7 +26,6 @@
 import {
     hideFeedbackThinking,
     showWorkingIndicator,
-    leftHasRealContent,
 } from 'local_coursegen/local/courseai/ui/feedback-progress';
 import {
     transcriptHasContent,
@@ -37,6 +36,9 @@ import {finalizeRegen} from 'local_coursegen/local/courseai/ui/regen-block';
 import {rebuildRegenFromPlan} from 'local_coursegen/local/courseai/ui/regen-block-reload';
 import {addedActivityTurn} from 'local_coursegen/local/courseai/ui/added-turn';
 import {getDecisionOverlay} from 'local_coursegen/local/courseai/ui/decision-overlay';
+import {skippedOf} from 'local_coursegen/local/courseai/stream/given-up-notes';
+
+export {handleError, handleFailed} from 'local_coursegen/local/courseai/stream/handlers-failure';
 
 /**
  * Handle 'status' event: localize message, update UI text, advance heuristic progress.
@@ -109,42 +111,6 @@ export const handleStatus = async(data, ctx) => {
         state.contentGenerationCurrent = (state.contentGenerationCurrent || 0) + 1;
         const completeProgress = 30 + Math.min(60, (state.contentGenerationCurrent / totalActivities) * 60);
         stepsUi.setProgress(Math.round(completeProgress));
-    }
-};
-
-/**
- * Handle 'error' event: non-fatal; show localized message in header and progress card.
- *
- * @param {Object} data
- * @param {Object} ctx
- * @returns {Promise<void>}
- */
-export const handleError = async(data, ctx) => {
-    const errorText = await ctx.localizeMessage(data.message);
-    // 'error' is NON-FATAL and can arrive mid-early-phase before any section has
-    // landed. Clearing the live working indicator here used to leave the LEFT
-    // panel blank for a long stretch until the next status/section. Instead, keep
-    // the single live indicator visible and track the error text on it — but only
-    // while the LEFT still has no real content (checklist/structure). Once real
-    // content exists, the indicator is no longer the left's only signal, so drop
-    // it as before (a terminal lifecycle event will manage it from there).
-    if (leftHasRealContent()) {
-        hideFeedbackThinking();
-    } else if (errorText) {
-        showWorkingIndicator(ctx.texts, errorText);
-    }
-    if (ctx.prvHeaderSub && errorText) {
-        ctx.prvHeaderSub.textContent = errorText;
-    }
-    if (ctx.pcSubtitle && errorText) {
-        ctx.pcSubtitle.textContent = errorText;
-    }
-    // Nothing the server streams is silent: surface the error as a turn. 'error'
-    // is non-fatal and may repeat within a round, so dedup consecutive identical
-    // messages to avoid stacking the same turn.
-    if (typeof ctx.emitLog === 'function' && errorText && ctx.state.lastErrorLogged !== errorText) {
-        ctx.state.lastErrorLogged = errorText;
-        ctx.emitLog({actor: 'ai', kind: 'danger', message: errorText});
     }
 };
 
@@ -383,86 +349,6 @@ export const handleCompleted = async(data, ctx) => {
     if (typeof ctx.onStreamEnd === 'function') {
         ctx.onStreamEnd();
     }
-    await createCourseFromSession();
-};
-
-/**
- * Handle 'failed' event: mark stream done, show error state, re-enable chat.
- *
- * @param {Object} data
- * @param {Object} ctx
- * @returns {Promise<void>}
- */
-export const handleFailed = async(data, ctx) => {
-    const {
-        state, stepsUi, detailedUi, texts, streamMode, emitLog,
-        markAllDone, closeStream, setCompactChatState, deps,
-        localizeMessage, planningSpinner, pcStep, pcSubtitle, hideStreamBar,
-    } = ctx;
-    state.isStreaming = false;
-    hideFeedbackThinking();
-    // A failed replan must not leave the regen scope set (a later reorder/accept
-    // would be misrouted) — drop the half-built block and clear the flag.
-    finalizeRegen();
-    state.regenScope = null;
-    state.addScope = null;
-    if (typeof ctx.onStreamEnd === 'function') {
-        ctx.onStreamEnd();
-    }
-    // Localize once and reuse for both the chat turn and the subtitle.
-    let failedText = data.message
-        ? await localizeMessage(data.message)
-        : (texts && texts.courseai_error_generic) || 'Generation failed';
-    if (data.detail) {
-        failedText += '\n' + String(data.detail);
-    }
-    // A run stopped because an activity was given up already said so in the thread: the generic failure (no message,
-    // or the service's generic «course failed») is not drawn again under it. A failure with its own message is.
-    const generic = !data.message || (data.message && data.message.string_id === 'course_failed');
-    const toldByActivity = Boolean(state.activityGivenUp) && generic;
-    state.activityGivenUp = false;
-    // Meaningful (fatal) milestone: surface failure as a permanent error turn.
-    if (typeof emitLog === 'function' && !toldByActivity) {
-        emitLog({actor: 'ai', kind: 'danger', message: failedText});
-    }
-    state.currentStage = 'failed';
-    // Retryable failure (the model gave up after exhausting its automatic
-    // retries): offer a manual "Retry" button that re-opens the stream so the
-    // graph re-runs the failed step — a fresh run restarts the retry counter.
-    if (data && data.retryable && state.streamingurl && typeof ctx.openSSEStream === 'function') {
-        const feed = document.getElementById('cgLogAfter') || document.getElementById('cgLog');
-        if (feed && !feed.querySelector('.cg-retry-btn')) {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.className = 'cg-retry-btn btn btn-warning btn-sm mt-2';
-            btn.textContent = texts.courseai_retry || 'Retry';
-            btn.addEventListener('click', () => {
-                btn.remove();
-                state.isStreaming = true;
-                ctx.openSSEStream(state.streamingurl, 0, streamMode, true);
-            });
-            feed.appendChild(btn);
-        }
-    }
-    if (typeof hideStreamBar === 'function') {
-        hideStreamBar();
-    }
-    if (streamMode === 'generating') {
-        markAllDone();
-    }
-    stepsUi.setStepState('planning', 'active');
-    closeStream();
-    if (planningSpinner) {
-        planningSpinner.classList.add('done');
-    }
-    if (pcStep) {
-        pcStep.textContent = texts.courseai_state_error;
-    }
-    if (pcSubtitle) {
-        pcSubtitle.textContent = failedText;
-    }
-    if (typeof detailedUi.enableAllActionControls === 'function') {
-        detailedUi.enableAllActionControls();
-    }
-    setCompactChatState(deps, 'enabled');
+    // The activities the person chose to go on without are listed before the course is created without them.
+    await createCourseFromSession(skippedOf(data));
 };
