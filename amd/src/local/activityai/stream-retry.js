@@ -15,19 +15,22 @@
 
 /**
  * The status line of an Activity AI run while the service tries the activity again: "Retrying (attempt N of 10)… in
- * S s", counted down every second; while it asks one part of the activity again: "Fixing chapter 2 (attempt 2 of
- * 2)…"; and while it tries a step of the run again: "Retrying the course plan (attempt 2 of 3)… in S s". A countdown is
- * one line that changes in place; the next event of the stream, or its end, stops it and leaves the line said once. The
- * retries of the activity are one line however many there are, and so are those of one step or one part.
+ * S s", counted down every second, and a wait of the AI service inside it as a detail of that attempt; while it asks
+ * one part of the activity again: "Fixing chapter 2…", or, once the activity was retried, "Retrying (attempt 4 of 10)
+ * · fixing chapter 2…" on the line of its retries; and while it tries a step of the run again: "Retrying the course
+ * plan (attempt 2 of 3)… in S s". A countdown is one line that changes in place; the next event of the stream, or its
+ * end, stops it and leaves the line said once. The retries of the activity are one line however many there are, and
+ * so are those of one step or one part.
  *
  * @module     local_coursegen/local/activityai/stream-retry
  * @copyright  2026 Wilber Narvaez <https://datacurso.com>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {RetryCountdown, isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {isRetryEvent} from 'local_coursegen/local/courseai/stream/retry-countdown';
+import {activityCountdown} from 'local_coursegen/local/courseai/stream/wait-countdown';
 import {
-    isReaskEvent, isStepRetryEvent, reaskText, StepRetryCountdown,
+    activityAttemptOf, isActivityRetryEvent, isReaskEvent, isStepRetryEvent, reaskText, StepRetryCountdown,
 } from 'local_coursegen/local/courseai/stream/retry-steps';
 
 export {isRetryEvent};
@@ -43,6 +46,8 @@ let active = null;
 let shown = 0;
 /** The key of the one line of a run that tells the retries of its activity, changed in place. */
 export const ACTIVITY_RETRY_KEY = 'activity-retry';
+/** @type {Map<number, {attempt: number, of: number}>} The attempt the retries of the activity of each run reached. */
+const attempts = new Map();
 
 /**
  * Write one sentence on the status line of a run, when it still exists.
@@ -104,18 +109,25 @@ const showCountdown = (stateManager, runid, key, makeCountdown) => {
 };
 
 /**
- * The service tries the activity again: its status line says which attempt and counts the wait down.
+ * The service tries the activity again: its status line says which attempt and counts the wait down. A retry of the
+ * activity (not a wait of the AI service inside it) is the attempt its parts asked again and its waits are told in; a
+ * wait has no counter of its own.
  *
  * @param {StateManager} stateManager
  * @param {number} runid
- * @param {Object} data An activity_retry or activity_retry_wait event: {attempt, of, seconds}.
+ * @param {Object} data An activity_retry or activity_retry_wait event: {type, attempt, of, seconds}.
  */
 export const showRetry = (stateManager, runid, data) => {
-    showCountdown(stateManager, runid, ACTIVITY_RETRY_KEY, (onText) => new RetryCountdown(data, onText));
+    if (isActivityRetryEvent(data)) {
+        attempts.set(runid, activityAttemptOf(data));
+    }
+    const attempt = attempts.get(runid) || null;
+    showCountdown(stateManager, runid, ACTIVITY_RETRY_KEY, (onText) => activityCountdown(data, onText, attempt));
 };
 
 /**
- * The service asks one part of the activity again: its status line says which part and which attempt, one line per
+ * The service asks one part of the activity again: its status line says which part, with no counter of its own.
+ * Once the activity was retried it is told inside that attempt, on the line of its retries; before, one line per
  * part changed in place.
  *
  * @param {StateManager} stateManager
@@ -126,9 +138,11 @@ export const showRetry = (stateManager, runid, data) => {
 export const showReask = async(stateManager, runid, data) => {
     stopRetry();
     const current = shown;
-    const text = await reaskText(data);
+    const attempt = attempts.get(runid) || null;
+    const text = await reaskText(data, attempt);
+    const key = attempt ? ACTIVITY_RETRY_KEY : 'reask-' + String(data.part || '') + '-' + String(data.number || '');
     if (current === shown) {
-        writeStatus(stateManager, runid, text, 'reask-' + String(data.part || '') + '-' + String(data.number || ''));
+        writeStatus(stateManager, runid, text, key);
     }
 };
 

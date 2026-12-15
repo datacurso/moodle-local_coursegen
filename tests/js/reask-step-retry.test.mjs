@@ -19,7 +19,7 @@ import {
     isReaskEvent, isStepRetryEvent, reaskWording, stepNameKey, stepRetryWording,
 } from '../../amd/src/local/courseai/stream/retry-steps.js';
 
-const REASK_CHAPTER = 'local_coursegen:courseai_activity_reask_chapter_number:';
+const FIXING = 'local_coursegen:courseai_activity_fixing:';
 const STEP_RETRYING = 'local_coursegen:courseai_step_retrying:';
 const STEP_RETRYING_NOW = 'local_coursegen:courseai_step_retrying_now:';
 const ROW_LABEL = '[data-region="local_coursegen/template/row-generation-label"]';
@@ -87,12 +87,12 @@ const activityRun = () => {
 };
 
 test('wording: a part asked again names it with its number, or without one, and an unknown part reads generic', () => {
-    assert.deepEqual(reaskWording({part: 'chapter', number: 2, attempt: 2, of: 2}),
-        {key: 'courseai_activity_reask_chapter_number', param: {attempt: 2, of: 2, number: 2}});
-    assert.deepEqual(reaskWording({part: 'rubric', number: null, attempt: 1, of: 2}),
-        {key: 'courseai_activity_reask_rubric', param: {attempt: 1, of: 2}});
-    assert.equal(reaskWording({part: 'something_new', number: 4}).key, 'courseai_activity_reask_other_number');
-    assert.equal(reaskWording({part: undefined}).key, 'courseai_activity_reask_other');
+    assert.deepEqual(reaskWording({part: 'chapter', number: 2, attempt: 2, of: 2}).part,
+        {key: 'courseai_activity_part_chapter_number', param: 2});
+    assert.deepEqual(reaskWording({part: 'rubric', number: null, attempt: 1, of: 2}).part,
+        {key: 'courseai_activity_part_rubric', param: undefined});
+    assert.equal(reaskWording({part: 'something_new', number: 4}).part.key, 'courseai_activity_part_other_number');
+    assert.equal(reaskWording({part: undefined}).part.key, 'courseai_activity_part_other');
     assert.ok(isReaskEvent({type: 'activity_reask'}));
     assert.ok(!isReaskEvent({type: 'activity_retry'}));
 });
@@ -117,7 +117,7 @@ test('template: a part asked again reads on its row, each row its own, and leave
     assert.equal(rows.get('a').className, 'cg-gen-retrying');
     assert.equal(rowLabelOf('a').kind, 'reask');
     const label = regions.get('a').querySelector(ROW_LABEL);
-    assert.ok(label.textContent.startsWith(REASK_CHAPTER), label.textContent);
+    assert.ok(label.textContent.startsWith(FIXING), label.textContent);
     assert.equal(label.className, 'cg-gen-row-label is-reask');
     assert.equal(rowLabelOf('b').kind, 'retrying', 'another row keeps its own label');
 
@@ -152,7 +152,7 @@ test('free course: a part asked again reads on its card and leaves when the card
 
     assert.equal(state.generationTracker.flat[0].status, 'retrying');
     const label = cards.get('x').querySelector(CARD_LABEL);
-    assert.ok(label.textContent.startsWith(REASK_CHAPTER), label.textContent);
+    assert.ok(label.textContent.startsWith(FIXING), label.textContent);
     assert.equal(label.className, 'cg-gen-row-label is-reask');
     assert.ok(cards.get('y').querySelector(CARD_LABEL), 'the other card keeps its own label');
 
@@ -196,7 +196,7 @@ test('activity mode: a part asked again and a step tried again read on the statu
     const {run, stateManager} = activityRun();
     assert.ok(showRetryEvent(stateManager, 3, {type: 'activity_reask', part: 'question', number: 4, attempt: 1, of: 2}));
     await settle();
-    assert.ok(run.status.startsWith('local_coursegen:courseai_activity_reask_question_number:'), run.status);
+    assert.ok(run.status.startsWith(FIXING), run.status);
 
     assert.ok(showRetryEvent(stateManager, 3, {type: 'step_retry', step: 'language', attempt: 2, of: 2, seconds: 0}));
     await settle();

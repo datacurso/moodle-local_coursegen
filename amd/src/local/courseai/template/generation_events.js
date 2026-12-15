@@ -38,9 +38,9 @@ import {tellMap, tellSection} from 'local_coursegen/local/courseai/template/gene
 import {resetPlanList, showPlan} from 'local_coursegen/local/courseai/template/plan_list';
 import {skipActivity} from 'local_coursegen/local/courseai/template/skipped_activities';
 import {
-    failActivityRow, finishActivity, reaskActivity, retryActivity, reviewActivities, startActivities, startActivity,
-    waitActivity,
+    failActivityRow, finishActivity, reviewActivities, startActivities, startActivity,
 } from 'local_coursegen/local/courseai/template/activity_rows';
+import {reaskActivity, retryActivity, waitActivity} from 'local_coursegen/local/courseai/template/activity_retries';
 
 export {STATUS_CLASS, ALL_STATUS_CLASSES, markRow};
 
