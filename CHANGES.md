@@ -2,6 +2,8 @@
 
 ## Fixed
 
+- **A start refused by the site limit, the signature check or the unavailable request counter shows the provider message**
+  `\local_coursegen\external\start_course_planning` and `\local_coursegen\external\create_mod_stream` also catch `\aiprovider_datacurso\local\service_refusal_error` (`request_site_limit_reached`, `request_signature_invalid`) and `\aiprovider_datacurso\local\request_limit_unavailable` and return their message, instead of the generic start error. Tests: `tests/request_limit_flow_test.php`
 - **A refused flow start shows the limit message with the retry time (MindFree report 5)**
   The Datacurso AI provider now counts only the start of a flow: `POST /course/init` (5 per day, counter `local_coursegen`) and `POST /activity/init` (20 per hour, counter `local_coursegen_activity`). When it refuses a start, `\local_coursegen\external\start_course_planning` (course wizard) and `\local_coursegen\external\create_mod_stream` (activity creation) catch `\aiprovider_datacurso\local\request_limit_exceeded` and return its message, which says when the user may try again, instead of the generic start error. The inner calls of a started flow (plan, state, result, feedback, uploads) are never counted. The browser stream (EventSource) opens only the GET stream URL of a thread the service created at the counted start, so it cannot start a new flow. Needs the provider version that includes the request limit by default. Tests: `tests/request_limit_flow_test.php`
 

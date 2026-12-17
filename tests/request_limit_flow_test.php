@@ -130,6 +130,90 @@ final class request_limit_flow_test extends \advanced_testcase {
     }
 
     /**
+     * Refusals of the provider that are not the request limit, as the exceptions it raises.
+     *
+     * @return array
+     */
+    public static function provider_refusals_provider(): array {
+        return [
+            'site limit reached' => ['request_site_limit_reached'],
+            'signature invalid' => ['request_signature_invalid'],
+            'counter unavailable' => ['request_limit_unavailable'],
+        ];
+    }
+
+    /**
+     * Build the exception the provider raises for a refusal.
+     *
+     * @param string $reason Error code of the refusal.
+     * @return \moodle_exception
+     */
+    private function refusal(string $reason): \moodle_exception {
+        if ($reason === 'request_limit_unavailable') {
+            return new \aiprovider_datacurso\local\request_limit_unavailable(
+                get_string($reason, 'aiprovider_datacurso')
+            );
+        }
+        return new \aiprovider_datacurso\local\service_refusal_error($reason, get_string($reason, 'aiprovider_datacurso'));
+    }
+
+    /**
+     * A course start refused by the site limit, the signature or the unavailable counter shows the provider message.
+     *
+     * @dataProvider provider_refusals_provider
+     * @param string $reason Error code of the refusal.
+     */
+    public function test_refused_course_start_shows_provider_refusal_message(string $reason): void {
+        $this->require_request_limit();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $client = $this->getMockBuilder(ai_course_api::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['request'])
+            ->getMock();
+        $client->expects($this->once())->method('request')
+            ->willThrowException($this->refusal($reason));
+        api_client_factory::set_test_client($client);
+
+        $result = start_course_planning::execute('Create a short course about volcanoes', 'en');
+
+        $this->assertFalse($result['success']);
+        $this->assertSame(get_string($reason, 'aiprovider_datacurso'), $result['message']);
+        $this->assertDebuggingNotCalled();
+    }
+
+    /**
+     * An activity start refused by the site limit, the signature or the unavailable counter shows the provider message.
+     *
+     * @dataProvider provider_refusals_provider
+     * @param string $reason Error code of the refusal.
+     */
+    public function test_refused_activity_start_shows_provider_refusal_message(string $reason): void {
+        global $DB;
+
+        $this->require_request_limit();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $course = $this->getDataGenerator()->create_course();
+        $service = $this->getMockBuilder(ai_course_api_service::class)
+            ->disableOriginalConstructor()
+            ->onlyMethods(['start_activity'])
+            ->getMock();
+        $service->expects($this->once())->method('start_activity')
+            ->willThrowException($this->refusal($reason));
+        testable_create_mod_stream::$mockservice = $service;
+
+        $result = testable_create_mod_stream::execute($course->id, 1, 'Create a page about volcanoes', 0, null, 'en');
+
+        $this->assertFalse($result['ok']);
+        $this->assertSame(get_string($reason, 'aiprovider_datacurso'), $result['message']);
+        $this->assertSame(0, $DB->count_records('local_coursegen_module_jobs'));
+        $this->resetDebugging();
+    }
+
+    /**
      * The inner calls of a started flow never go through the limit: feedback, state and results are plain requests.
      */
     public function test_inner_calls_of_a_started_flow_are_not_limited(): void {
