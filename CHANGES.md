@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+
+## [2.0.20] - 2026-12-18
+
+Request limit v2, privacy fixes and clearer messages when the AI usage limit is reached. The AI provider now words the refusals in plain language and tells the moment to try again as "today at 9:03 PM", "tomorrow at 8:00 AM" or "on Monday 21 December at 8:00 AM", in the time zone and language of the user, without the year.
+
 ## Added
 
 - **Receipt and verification of the erasure at the course service (Mindfree, LCG-PRIV-005)**
