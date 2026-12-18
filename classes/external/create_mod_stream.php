@@ -17,6 +17,9 @@
 namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
+use aiprovider_datacurso\local\request_limit_exceeded;
+use aiprovider_datacurso\local\request_limit_unavailable;
+use aiprovider_datacurso\local\service_refusal_error;
 use context_course;
 use core_external\external_api;
 use core_external\external_function_parameters;
@@ -225,6 +228,14 @@ class create_mod_stream extends external_api {
                 'context' => isset($context) ? $context : \context_system::instance(),
                 'other' => ['capability' => is_string($e->a ?? null) ? $e->a : ''],
             ])->trigger();
+            return [
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ];
+        } catch (request_limit_exceeded | request_limit_unavailable | service_refusal_error $e) {
+            // The provider refused to start a new activity flow before anything was sent: show the limit
+            // message of the provider (retry time, site limit, signature or unavailable counter) instead of the
+            // generic error.
             return [
                 'ok' => false,
                 'message' => $e->getMessage(),

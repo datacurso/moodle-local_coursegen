@@ -292,6 +292,15 @@ Off by default (*Allow importing into an existing course*, `local_coursegen/enab
 - **AI course creator** (`editingteachercoursegenai`), assignable on the site, carries the right to create courses with AI.
 - **AI course creator and importer** (`editingteachercoursegenimportai`) is only created once the import is enabled. It adds the user data backup and restore rights and is assignable on categories and courses, never on the whole site: assign it on the category that holds the target courses, together with the creator role on the site.
 
+## Request limit
+
+Each user can start a limited number of AI flows. The Datacurso AI provider counts only the start of a flow, never the calls inside an already started one:
+
+- Starting a course (`/course/init`): 5 per day by default.
+- Starting an activity (`/activity/init`): 20 per hour by default, with its own counter.
+
+Planning, progress checks, feedback, file uploads and the live stream of a flow already started do not consume the limit and are not refused by it. The live stream runs in the browser and does not go through the provider; it is covered because it can only open the stream of a thread created by a counted start. When the limit refuses a start, the course wizard and the activity creation show the message with the time to try again. The administrator can change the values, or turn the limit off, in the provider settings (Datacurso AI provider, request limit of Course Creator AI).
+
 ## License
 
 2025 Data Curso LLC <https://datacurso.com>
