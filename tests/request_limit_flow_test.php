@@ -92,7 +92,7 @@ final class request_limit_flow_test extends \advanced_testcase {
         $this->assertSame(0, $result['sessionid']);
         $this->assertSame('', $result['threadid']);
         $this->assertSame('', $result['streamingurl']);
-        $this->assertStringContainsString(userdate($resetat, get_string('strftimedatetime', 'langconfig')), $result['message']);
+        $this->assertStringContainsString(userdate($resetat, get_string('strftimetime12', 'langconfig')), $result['message']);
         $this->assertNotSame(get_string('error_starting_course_planning', 'local_coursegen'), $result['message']);
         $this->assertDebuggingNotCalled();
     }
@@ -121,7 +121,7 @@ final class request_limit_flow_test extends \advanced_testcase {
         $result = testable_create_mod_stream::execute($course->id, 1, 'Create a page about volcanoes', 0, null, 'en');
 
         $this->assertFalse($result['ok']);
-        $this->assertStringContainsString(userdate($resetat, get_string('strftimedatetime', 'langconfig')), $result['message']);
+        $this->assertStringContainsString(userdate($resetat, get_string('strftimetime12', 'langconfig')), $result['message']);
         $this->assertNotSame(get_string('error_generating_resource', 'local_coursegen'), $result['message']);
         $this->assertArrayNotHasKey('job_id', $result);
         $this->assertSame(0, $DB->count_records('local_coursegen_module_jobs'));
