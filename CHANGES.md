@@ -1,3 +1,29 @@
+## [Unreleased]
+
+
+## [2.0.20] - 2026-12-18
+
+Request limit v2, privacy fixes and clearer messages when the AI usage limit is reached. The AI provider now words the refusals in plain language and tells the moment to try again as "today at 9:03 PM", "tomorrow at 8:00 AM" or "on Monday 21 December at 8:00 AM", in the time zone and language of the user, without the year.
+
+## Added
+
+- **Receipt and verification of the erasure at the course service (Mindfree, LCG-PRIV-005)**
+  After the service confirms an erasure, `\local_coursegen\task\erase_remote_data` asks it for an export to check that nothing of the erased threads is left, and logs the new event `\local_coursegen\event\remote_erasure_completed` for each person (related user, with the requested, erased and remaining counts and the status): the standard log is the receipt. Tests: `tests/task/erase_remote_data_receipt_test.php`
+- **A notice that the free text is sent to the AI service**
+  The prompt boxes of the course planner and of the activity chat now say that what the teacher writes goes to the Datacurso AI service and that personal data must not be included. Test: `tests/courseai_page_template_test.php`
+
+## Changed
+
+- **An erasure the service refuses, or that leaves data, is no longer closed**
+  A refusal, or data still shown by the verification export, logs the new event `\local_coursegen\event\remote_erasure_pending` and fails the task, so it stays queued, shows as a failed task in the site administration and is retried. Zero threads cleared with nothing left (already purged by the service) is complete. This replaces the 2.0.17 behaviour of logging a rejected request and ending the task. Tests: `tests/task/erase_remote_data_test.php`, `tests/task/erase_remote_data_receipt_test.php`
+
+## Fixed
+
+- **A start refused by the site limit, the signature check or the unavailable request counter shows the provider message**
+  `\local_coursegen\external\start_course_planning` and `\local_coursegen\external\create_mod_stream` also catch `\aiprovider_datacurso\local\service_refusal_error` (`request_site_limit_reached`, `request_signature_invalid`) and `\aiprovider_datacurso\local\request_limit_unavailable` and return their message, instead of the generic start error. Tests: `tests/request_limit_flow_test.php`
+- **A refused flow start shows the limit message with the retry time (MindFree report 5)**
+  The Datacurso AI provider now counts only the start of a flow: `POST /course/init` (5 per day, counter `local_coursegen`) and `POST /activity/init` (20 per hour, counter `local_coursegen_activity`). When it refuses a start, `\local_coursegen\external\start_course_planning` (course wizard) and `\local_coursegen\external\create_mod_stream` (activity creation) catch `\aiprovider_datacurso\local\request_limit_exceeded` and return its message, which says when the user may try again, instead of the generic start error. The inner calls of a started flow (plan, state, result, feedback, uploads) are never counted. The browser stream (EventSource) opens only the GET stream URL of a thread the service created at the counted start, so it cannot start a new flow. Needs the provider version that includes the request limit by default. Tests: `tests/request_limit_flow_test.php`
+
 ## [2.0.19] - 2026-12-11
 
 **Compatibility note:** This version is compatible only with **Moodle 4.5**.
