@@ -112,7 +112,8 @@ class module_job_service {
      * Reopen a job whose apply was left half-way by a dead request.
      *
      * A job still applying after state_claim::STALE_AFTER seconds goes back to no status,
-     * so it can be claimed again. It is read again under its lock: of two requests
+     * so it can be claimed again. Nothing was created for it: a module is committed together
+     * with the consumed status of its job. It is read again under its lock: of two requests
      * recovering it, the second finds it open or freshly claimed and changes nothing.
      *
      * @param module_job $job Job as just read.
@@ -126,6 +127,8 @@ class module_job_service {
         return state_claim::run('job_' . $id, function () use ($id): module_job {
             if (self::is_stale_claim(new module_job($id))) {
                 self::update_status($id, null);
+                // The dead request may have left the module it rolled back in the course cache.
+                rebuild_course_cache((int)(new module_job($id))->get('courseid'), true);
             }
             return new module_job($id);
         });

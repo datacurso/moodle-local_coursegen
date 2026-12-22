@@ -20,6 +20,8 @@ use local_coursegen\local\models\course_session;
 use local_coursegen\local\models\module_job;
 use local_coursegen\local\service\course_import_service;
 use local_coursegen\local\service\course_session_service;
+use local_coursegen\local\service\create_course_service;
+use local_coursegen\local\service\create_mod_service;
 use local_coursegen\local\service\module_job_service;
 
 /**
@@ -353,6 +355,120 @@ final class state_claim_test extends \advanced_testcase {
 
             $this->assertSame($status, (int)$found->get('status'));
         }
+    }
+
+    /**
+     * Create a page from a fake AI result, running the given step as part of the creation.
+     *
+     * @param \stdClass $course Course.
+     * @param callable $record Step that records the created module.
+     * @return void
+     */
+    private function create_page(\stdClass $course, callable $record): void {
+        global $PAGE;
+        $PAGE->set_course($course);
+        $editor = ['text' => '<p>Page</p>', 'format' => FORMAT_HTML, 'itemid' => 0];
+        create_mod_service::create_from_ai_result(['resource_type' => 'page', 'parameters' => [
+            'modulename' => 'page', 'name' => 'Page', 'introeditor' => $editor, 'page' => $editor, 'visible' => 1,
+            'cmidnumber' => '', 'mod_settings' => [], 'display' => 5, 'printintro' => 0, 'printlastmodified' => 1,
+            'popupwidth' => 620, 'popupheight' => 450,
+        ]], $course, 1, null, $record);
+    }
+
+    /**
+     * A module whose record cannot be completed is not kept: the module and the record of it are one step,
+     * so a request that stops between them, by an error or by dying, leaves neither.
+     */
+    public function test_a_module_is_not_kept_without_its_record(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course(['numsections' => 1]);
+
+        try {
+            $this->create_page($course, function (): void {
+                throw new \RuntimeException('stopped before the job was consumed');
+            });
+            $this->fail('The creation should not have finished.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('stopped before the job was consumed', $e->getMessage());
+        }
+
+        $this->assertFalse($DB->is_transaction_started());
+        $this->assertSame(0, $DB->count_records('course_modules', ['course' => $course->id]));
+        $this->assertSame(0, $DB->count_records('page', ['course' => $course->id]));
+        $this->assertCount(0, get_fast_modinfo($course->id)->get_cms());
+
+        // A record that succeeds keeps the module, and receives its id.
+        $recorded = 0;
+        $this->create_page($course, function (int $cmid) use (&$recorded): void {
+            $recorded = $cmid;
+        });
+        $this->assertTrue($DB->record_exists('course_modules', ['id' => $recorded, 'course' => $course->id]));
+    }
+
+    /**
+     * The course of a session is committed together with the record of it in the session.
+     */
+    public function test_a_course_is_created_and_recorded_as_one_step(): void {
+        global $DB;
+        $this->preventResetByRollback();
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $session = $this->create_session(course_session::STATUS_PENDING);
+        $intransaction = null;
+        \core\event\manager::phpunit_replace_observers([[
+            'eventname' => '\core\event\course_created',
+            'callback' => function () use (&$intransaction, $DB): void {
+                $intransaction = $DB->is_transaction_started();
+            },
+        ]]);
+
+        $outcome = create_course_service::create_course($session, []);
+        $this->resetDebugging();
+
+        $this->assertTrue($intransaction);
+        $stored = new course_session((int)$session->get('id'));
+        $data = json_decode($stored->get('coursedata'), true);
+        $this->assertSame((int)$outcome['courseid'], $data['createdcourseid']);
+    }
+
+    /**
+     * A creation that died after its course was recorded is finished with that course, not repeated.
+     */
+    public function test_dead_creation_with_a_course_is_finished_not_repeated(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $session = $this->create_session(course_session::STATUS_PENDING);
+        $id = (int)$session->get('id');
+        course_session_service::claim_for_creation($id);
+        course_session_service::record_created_course($id, (int)$course->id);
+        $this->age_record(course_session::TABLE, $id, HOURSECS + 1);
+
+        $found = course_session_service::get_user_session($id, (int)$session->get('userid'));
+
+        $this->assertSame(course_session::STATUS_CREATED, (int)$found->get('status'));
+        $this->assertSame((int)$course->id, (int)$found->get('courseid'));
+        $this->assert_refused('error_session_not_open', fn() => course_session_service::claim_for_creation($id));
+    }
+
+    /**
+     * A course recorded by an earlier attempt does not count for a later claim that died.
+     */
+    public function test_course_of_an_earlier_attempt_does_not_close_a_later_claim(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $session = $this->create_session(course_session::STATUS_PENDING);
+        $id = (int)$session->get('id');
+        course_session_service::record_created_course($id, (int)$course->id);
+        course_session_service::update_status($id, course_session::STATUS_FAILED);
+        course_session_service::claim_for_creation($id);
+        $this->age_record(course_session::TABLE, $id, HOURSECS + 1);
+
+        $found = course_session_service::get_user_session($id, (int)$session->get('userid'));
+
+        $this->assertSame(course_session::STATUS_FAILED, (int)$found->get('status'));
     }
 
     /**
