@@ -153,7 +153,43 @@ class course_session_service {
             throw new \moodle_exception('error_no_session_found', 'local_coursegen');
         }
 
-        return $session;
+        return self::recover_stale_claim($session);
+    }
+
+    /**
+     * Mark failed a session whose creation was left half-way by a dead request.
+     *
+     * A session still creating after state_claim::STALE_AFTER seconds is marked failed, as
+     * a creation that raised an error is, so the user can retry; a course that creation had
+     * already started stays for the user to review. It is read again under its lock: of two
+     * requests recovering it, the second changes nothing. Interrupted imports have their own
+     * recovery (course_import_service::recover_interrupted_imports()).
+     *
+     * @param course_session $session Session as just read.
+     * @return course_session The session as it is now.
+     */
+    private static function recover_stale_claim(course_session $session): course_session {
+        if (!self::is_stale_claim($session)) {
+            return $session;
+        }
+        $id = (int)$session->get('id');
+        return state_claim::run('session_' . $id, function () use ($id): course_session {
+            if (self::is_stale_claim(new course_session($id))) {
+                self::update_status($id, course_session::STATUS_FAILED);
+            }
+            return new course_session($id);
+        });
+    }
+
+    /**
+     * Whether a session holds a creation claim that expired.
+     *
+     * @param course_session $session Session to check.
+     * @return bool
+     */
+    private static function is_stale_claim(course_session $session): bool {
+        return (int)$session->get('status') === course_session::STATUS_CREATING
+            && state_claim::is_stale((int)$session->get('timemodified'));
     }
 
     /**

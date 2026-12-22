@@ -244,6 +244,118 @@ final class state_claim_test extends \advanced_testcase {
     }
 
     /**
+     * Move the last change of a record into the past, as if its request had died long ago.
+     *
+     * @param string $table Table name.
+     * @param int $id Record id.
+     * @param int $age Seconds ago.
+     * @return void
+     */
+    private function age_record(string $table, int $id, int $age): void {
+        global $DB;
+        $DB->set_field($table, 'timemodified', time() - $age, ['id' => $id]);
+    }
+
+    /**
+     * A job claim left half-way by a dead request is recovered after the timeout, once.
+     */
+    public function test_job_claim_left_by_a_dead_request_is_recovered(): void {
+        $this->resetAfterTest();
+        $job = $this->create_job('completed');
+        $id = (int)$job->get('id');
+        // The request claims the job and dies: it neither consumes nor releases it.
+        module_job_service::claim_for_apply($id);
+        $this->age_record(module_job::TABLE, $id, HOURSECS + 1);
+
+        $found = module_job_service::get_user_job(
+            (string)$job->get('job_id'),
+            (int)$job->get('courseid'),
+            (int)$job->get('userid')
+        );
+
+        $this->assertTrue(module_job_service::is_open($found));
+        $this->assertNull(module_job_service::claim_for_apply($id));
+        $this->assert_refused('error_job_already_used', fn() => module_job_service::claim_for_apply($id));
+    }
+
+    /**
+     * A job claim still within the timeout may belong to a running request: it is left alone.
+     */
+    public function test_recent_job_claim_is_not_recovered(): void {
+        $this->resetAfterTest();
+        $job = $this->create_job('completed');
+        $id = (int)$job->get('id');
+        module_job_service::claim_for_apply($id);
+        $this->age_record(module_job::TABLE, $id, HOURSECS - MINSECS);
+
+        $found = module_job_service::get_user_job(
+            (string)$job->get('job_id'),
+            (int)$job->get('courseid'),
+            (int)$job->get('userid')
+        );
+
+        $this->assertSame(module_job_service::STATUS_APPLYING, $found->get('status'));
+        $this->assert_refused('error_job_already_used', fn() => module_job_service::claim_for_apply($id));
+    }
+
+    /**
+     * A consumed job is never recovered, however old it is.
+     */
+    public function test_old_consumed_job_is_not_recovered(): void {
+        $this->resetAfterTest();
+        $job = $this->create_job(module_job_service::STATUS_CONSUMED);
+        $id = (int)$job->get('id');
+        $this->age_record(module_job::TABLE, $id, WEEKSECS);
+
+        $found = module_job_service::get_user_job(
+            (string)$job->get('job_id'),
+            (int)$job->get('courseid'),
+            (int)$job->get('userid')
+        );
+
+        $this->assertSame(module_job_service::STATUS_CONSUMED, $found->get('status'));
+    }
+
+    /**
+     * A creation claim left half-way by a dead request is recovered as failed, so it can be retried once.
+     */
+    public function test_session_claim_left_by_a_dead_request_is_recovered(): void {
+        $this->resetAfterTest();
+        $session = $this->create_session(course_session::STATUS_PENDING);
+        $id = (int)$session->get('id');
+        course_session_service::claim_for_creation($id);
+        $this->age_record(course_session::TABLE, $id, HOURSECS + 1);
+
+        $found = course_session_service::get_user_session($id, (int)$session->get('userid'));
+
+        $this->assertSame(course_session::STATUS_FAILED, (int)$found->get('status'));
+        $this->assertSame(course_session::STATUS_FAILED, course_session_service::claim_for_creation($id));
+        $this->assert_refused('error_session_not_open', fn() => course_session_service::claim_for_creation($id));
+    }
+
+    /**
+     * A creation claim within the timeout, and an old created or importing session, are left alone.
+     */
+    public function test_only_an_expired_creation_claim_is_recovered(): void {
+        $this->resetAfterTest();
+        $cases = [
+            [course_session::STATUS_CREATING, HOURSECS - MINSECS],
+            [course_session::STATUS_CREATED, WEEKSECS],
+            // An interrupted import is rolled back by its own scheduled task.
+            [course_session::STATUS_IMPORTING, WEEKSECS],
+        ];
+        foreach ($cases as [$status, $age]) {
+            $session = $this->create_session($status);
+            $id = (int)$session->get('id');
+            $this->age_record(course_session::TABLE, $id, $age);
+
+            $found = course_session_service::get_user_session($id, (int)$session->get('userid'));
+
+            $this->assertSame($status, (int)$found->get('status'));
+        }
+    }
+
+    /**
      * A session held by another process is not claimed: the request is refused and nothing changes.
      *
      * The other process is a second, independent database connection, as a second PHP process

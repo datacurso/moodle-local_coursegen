@@ -276,6 +276,7 @@ Once the Datacurso context is set at the course level, it will be automatically 
 
 ### IMPORTANT!
 - Do not close the modal window until the process has fully completed to avoid issues with activity creation.
+- If the server stops a course or activity creation half-way (fatal error or restart), it can be tried again one hour later. Check the course first: what the stopped creation had already created is not removed.
 
 ## Import into an existing course
 
