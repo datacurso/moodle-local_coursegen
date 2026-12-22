@@ -112,9 +112,30 @@ class course_session_service {
             $session = new course_session($id);
             self::require_open($session);
             $previous = (int)$session->get('status');
+            // The course of an earlier attempt must not count for this claim.
+            self::record_created_course($id, null);
             self::update_status($id, course_session::STATUS_CREATING);
             return $previous;
         });
+    }
+
+    /**
+     * Record the course the current creation of a session has made.
+     *
+     * @param int $id Session record ID.
+     * @param int|null $courseid Course created, or null to forget the one of an earlier attempt.
+     * @return void
+     */
+    public static function record_created_course(int $id, ?int $courseid): void {
+        $session = new course_session($id);
+        $data = json_decode((string)$session->get('coursedata'), true) ?: [];
+        unset($data['createdcourseid']);
+        if ($courseid !== null) {
+            $data['createdcourseid'] = $courseid;
+            $session->set('courseid', $courseid);
+        }
+        $session->set('coursedata', json_encode($data, JSON_UNESCAPED_UNICODE));
+        $session->update();
     }
 
     /**
@@ -153,7 +174,58 @@ class course_session_service {
             throw new \moodle_exception('error_no_session_found', 'local_coursegen');
         }
 
-        return $session;
+        return self::recover_stale_claim($session);
+    }
+
+    /**
+     * Close a session whose creation was left half-way by a dead request.
+     *
+     * A session still creating after state_claim::STALE_AFTER seconds is marked created when
+     * that creation had recorded its course, whose content may be incomplete, and failed, so
+     * the user can retry, when it had not. It is read again under its lock: of two
+     * requests recovering it, the second changes nothing. Interrupted imports have their own
+     * recovery (course_import_service::recover_interrupted_imports()).
+     *
+     * @param course_session $session Session as just read.
+     * @return course_session The session as it is now.
+     */
+    private static function recover_stale_claim(course_session $session): course_session {
+        if (!self::is_stale_claim($session)) {
+            return $session;
+        }
+        $id = (int)$session->get('id');
+        return state_claim::run('session_' . $id, function () use ($id): course_session {
+            $current = new course_session($id);
+            if (self::is_stale_claim($current)) {
+                self::update_status($id, self::has_created_course($current)
+                    ? course_session::STATUS_CREATED : course_session::STATUS_FAILED);
+            }
+            return new course_session($id);
+        });
+    }
+
+    /**
+     * Whether the last creation of a session recorded a course that still exists.
+     *
+     * @param course_session $session Session to check.
+     * @return bool
+     */
+    private static function has_created_course(course_session $session): bool {
+        global $DB;
+        $data = json_decode((string)$session->get('coursedata'), true);
+        $courseid = (int)($data['createdcourseid'] ?? 0);
+        return $courseid > 0 && $DB->record_exists('course', ['id' => $courseid]);
+    }
+
+    /**
+     * Whether a session holds a creation claim that expired.
+     *
+     * @param course_session $session Session to check.
+     * @return bool
+     */
+    private static function is_stale_claim(course_session $session): bool {
+        return (int)$session->get('status') === course_session::STATUS_CREATING
+            && state_claim::is_stale((int)$session->get('timemodified'));
     }
 
     /**

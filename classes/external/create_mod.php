@@ -116,15 +116,22 @@ class create_mod extends external_api {
                 $apiservice = static::get_api_service();
                 $result = $apiservice->get_activity_result($jobid);
 
-                $newcm = create_mod_service::create_from_ai_result($result, $course, $sectionnum, $beforemod);
+                // The job is consumed in the same transaction that creates the module, so it is
+                // never left open with its module already created.
+                $newcm = create_mod_service::create_from_ai_result(
+                    $result,
+                    $course,
+                    $sectionnum,
+                    $beforemod,
+                    function () use ($jobrecordid): void {
+                        module_job_service::update_status($jobrecordid, module_job_service::STATUS_CONSUMED);
+                    }
+                );
             } catch (\Throwable $e) {
                 // Nothing was applied: give the job back so the user can retry.
                 module_job_service::release_claim($jobrecordid, $previousstatus);
                 throw $e;
             }
-
-            // Mark the job consumed so its result cannot be applied twice.
-            module_job_service::update_status($jobrecordid, module_job_service::STATUS_CONSUMED);
 
             generation_result_applied::create([
                 'context' => $context,

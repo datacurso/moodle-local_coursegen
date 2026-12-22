@@ -1,5 +1,10 @@
 ## [Unreleased]
 
+## Fixed
+
+- **A claim left half-way by a fatal error is recovered (Mindfree, LCG-SEC-009, LCG-SEC-010)**
+  A request that died while creating a course or applying an activity left its session in *creating*, or its job in *applying*, for good. One hour after the claim (`\local_coursegen\local\state_claim::STALE_AFTER`), the next request that reads it recovers it under the same lock: a job is reopened and a session without a course is marked failed, so the user can retry. A module is created in the same transaction that consumes its job, and a course in the same one that records it in its session, so neither is created twice: a session that already has its course is marked created, and that course may be incomplete. Tests: `tests/local/state_claim_test.php`
+
 
 ## [2.0.20] - 2026-12-18
 

@@ -30,6 +30,13 @@ namespace local_coursegen\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class state_claim {
+    /**
+     * @var int Seconds after which a claimed session or job counts as left half-way by a
+     * dead request (fatal error, killed process) and may be taken again. Far longer than
+     * any creation or apply at work.
+     */
+    const STALE_AFTER = 3600;
+
     /** @var string Lock type of the claims. */
     private const LOCK_TYPE = 'local_coursegen_state';
 
@@ -65,6 +72,16 @@ class state_claim {
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Whether a claim last changed at the given moment is too old to still be at work.
+     *
+     * @param int $timemodified Last change of the claimed record.
+     * @return bool
+     */
+    public static function is_stale(int $timemodified): bool {
+        return $timemodified < time() - self::STALE_AFTER;
     }
 
     /**

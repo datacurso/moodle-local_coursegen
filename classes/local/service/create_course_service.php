@@ -89,21 +89,13 @@ class create_course_service {
 
             $coursedata = self::ensure_unique_course_fields($coursedata);
 
-            // Create the Moodle course from stored form data.
-            $course = create_course($coursedata);
+            $sessionid = (int)$session->get('id');
+            $course = self::create_recorded_course($coursedata, $sessionid);
 
             generation_result_applied::create([
                 'context' => \context_course::instance($course->id),
                 'other' => ['courseid' => (int)$course->id],
             ])->trigger();
-
-            // Persist course id in the session record and mark as creating (2).
-            $sessionid = (int)$session->get('id');
-            $sessionpersistent = new course_session($sessionid);
-            $sessionpersistent->set('courseid', $course->id);
-            $sessionpersistent->set('timemodified', time());
-            $sessionpersistent->update();
-            course_session_service::update_status($sessionid, course_session::STATUS_CREATING);
 
             // Process sections if provided in the response.
             if (!empty($resultdata['sections_info'])) {
@@ -209,6 +201,31 @@ class create_course_service {
                 'warningscount' => 0,
             ];
         }
+    }
+
+    /**
+     * Create the course and record it in its session in one transaction.
+     *
+     * A request that dies here keeps neither, and one that dies later leaves a session that
+     * names its course, so recovery never creates a second one.
+     *
+     * @param \stdClass $coursedata Course to create.
+     * @param int $sessionid Planning session record id.
+     * @return \stdClass The course.
+     */
+    private static function create_recorded_course(\stdClass $coursedata, int $sessionid): \stdClass {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $course = create_course($coursedata);
+            course_session_service::record_created_course($sessionid, (int)$course->id);
+            course_session_service::update_status($sessionid, course_session::STATUS_CREATING);
+            $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            $transaction->rollback($e);
+        }
+        return $course;
     }
 
     /**
