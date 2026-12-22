@@ -366,7 +366,9 @@ final class state_claim_test extends \advanced_testcase {
      */
     private function create_page(\stdClass $course, callable $record): void {
         global $PAGE;
-        $PAGE->set_course($course);
+        if ((int)$PAGE->course->id !== (int)$course->id) {
+            $PAGE->set_course($course);
+        }
         $editor = ['text' => '<p>Page</p>', 'format' => FORMAT_HTML, 'itemid' => 0];
         create_mod_service::create_from_ai_result(['resource_type' => 'page', 'parameters' => [
             'modulename' => 'page', 'name' => 'Page', 'introeditor' => $editor, 'page' => $editor, 'visible' => 1,
