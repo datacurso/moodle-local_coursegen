@@ -1,12 +1,4 @@
-## [Unreleased]
-
-## Fixed
-
-- **A claim left half-way by a fatal error is recovered (Mindfree, LCG-SEC-009, LCG-SEC-010)**
-  A request that died while creating a course or applying an activity left its session in *creating*, or its job in *applying*, for good. One hour after the claim (`\local_coursegen\local\state_claim::STALE_AFTER`), the next request that reads it recovers it under the same lock: a job is reopened and a session without a course is marked failed, so the user can retry. A module is created in the same transaction that consumes its job, and a course in the same one that records it in its session, so neither is created twice: a session that already has its course is marked created, and that course may be incomplete. Tests: `tests/local/state_claim_test.php`
-
-
-## [2.0.19] - 2026-12-18
+## [2.0.19] - 2026-12-23
 
 **Compatibility note:** This version is compatible only with **Moodle 4.5**.
 
@@ -39,6 +31,8 @@ Request limit v2, privacy fixes and clearer messages when the AI usage limit is 
 
 ## Fixed
 
+- **A claim left half-way by a fatal error is recovered (Mindfree, LCG-SEC-009, LCG-SEC-010)**
+  A request that died while creating a course or applying an activity left its session in *creating*, or its job in *applying*, for good. One hour after the claim (`\local_coursegen\local\state_claim::STALE_AFTER`), the next request that reads it recovers it under the same lock: a job is reopened and a session without a course is marked failed, so the user can retry. A module is created in the same transaction that consumes its job, and a course in the same one that records it in its session, so neither is created twice: a session that already has its course is marked created, and that course may be incomplete. Tests: `tests/local/state_claim_test.php`
 - **A start refused by the site limit, the signature check or the unavailable request counter shows the provider message**
   `\local_coursegen\external\start_course_planning` and `\local_coursegen\external\create_mod_stream` also catch `\aiprovider_datacurso\local\service_refusal_error` (`request_site_limit_reached`, `request_signature_invalid`) and `\aiprovider_datacurso\local\request_limit_unavailable` and return their message, instead of the generic start error. Tests: `tests/request_limit_flow_test.php`
 - **A refused flow start shows the limit message with the retry time (MindFree report 5)**
