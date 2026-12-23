@@ -68,6 +68,21 @@ final class courseai_page_template_test extends \advanced_testcase {
     }
 
     /**
+     * Both prompt boxes warn the teacher that what they write is sent to the AI service (LCG-PRIV-005).
+     *
+     * @return void
+     */
+    public function test_free_text_notice_is_shown_next_to_the_prompts(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+
+        $html = $this->render(false);
+
+        $notice = get_string('freetextnotice', 'local_coursegen');
+        $this->assertSame(2, substr_count($html, $notice));
+    }
+
+    /**
      * The review panel carries the target-mode select and the import fields only when the setting is on.
      *
      * @return void

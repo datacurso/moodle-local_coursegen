@@ -17,6 +17,9 @@
 namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
+use aiprovider_datacurso\local\request_limit_exceeded;
+use aiprovider_datacurso\local\request_limit_unavailable;
+use aiprovider_datacurso\local\service_refusal_error;
 use context_system;
 use core_external\external_api;
 use core_external\external_function_parameters;
@@ -26,6 +29,7 @@ use local_coursegen\event\generation_failed;
 use local_coursegen\event\generation_job_started;
 use local_coursegen\local\service\course_planning_service;
 use local_coursegen\local\service\creation_permissions;
+use local_coursegen\local\too_many_requests;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -117,7 +121,23 @@ class start_course_planning extends external_api {
             }
 
             return $outcome;
+        } catch (request_limit_exceeded | request_limit_unavailable | service_refusal_error $e) {
+            // The provider refused to start a new course flow before anything was sent: show the limit
+            // message of the provider (retry time, site limit, signature or unavailable counter) instead of the
+            // generic error. Not a failure of the service.
+            return [
+                'success' => false,
+                'sessionid' => 0,
+                'threadid' => '',
+                'streamingurl' => '',
+                'message' => $e->getMessage(),
+            ];
         } catch (\Exception $e) {
+            $limit = too_many_requests::message($e);
+            if ($limit !== null) {
+                // The same refusal, from a provider release that raises it as a plain HTTP error.
+                return ['success' => false, 'sessionid' => 0, 'threadid' => '', 'streamingurl' => '', 'message' => $limit];
+            }
             // Keep the technical detail in developer debugging only: the client
             // receives a localized message without internal information.
             debugging('Unexpected error while starting course planning: ' . $e->getMessage());

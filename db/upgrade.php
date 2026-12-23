@@ -329,5 +329,18 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026111001, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026121100) {
+        // A module job sends at most one file to the AI service (Mindfree LCG-SEC-012).
+        $table = new xmldb_table('local_coursegen_module_jobs');
+        $field = new xmldb_field('files_sent', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'beforemod');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Coursegen savepoint reached.
+        upgrade_plugin_savepoint(true, 2026121100, 'local', 'coursegen');
+    }
+
     return true;
 }
