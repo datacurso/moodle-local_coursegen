@@ -27,10 +27,11 @@ namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
 use context_course;
-use external_api;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
+use local_coursegen\local\source_file_policy;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -39,6 +40,10 @@ require_once($CFG->dirroot . '/repository/lib.php');
 
 /**
  * External API to initialise a filepicker (draft area) for AI activity uploads.
+ *
+ * No audit event is emitted: this call only allocates an unused draft item id
+ * and returns filepicker options, it modifies no state and transfers nothing.
+ * The transfer that may follow is audited by activity_file_upload.
  */
 class activity_filepicker_init extends external_api {
     /**
@@ -83,12 +88,13 @@ class activity_filepicker_init extends external_api {
 
         $args = (object) [
             'context' => $context,
-            'accepted_types' => '*',
+            // The same rules the upload applies on the server (Mindfree LCG-SEC-012).
+            'accepted_types' => source_file_policy::accepted_filepicker_types(),
             'return_types' => FILE_INTERNAL,
             'env' => 'filepicker',
             'client_id' => $clientid,
             'itemid' => $draftitemid,
-            'maxbytes' => 0,
+            'maxbytes' => source_file_policy::MAX_BYTES,
             'maxfiles' => 1,
             'subdirs' => 0,
         ];

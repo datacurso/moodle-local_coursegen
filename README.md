@@ -102,7 +102,7 @@ This version of the plugin runs only on Moodle Workplace 4.5 and is aware of Wor
 
 ### Each tenant is fully independent
 
-- Every tenant has its own plugin configuration: the AI service URLs, the subsections option, every image generation setting and its system instructions. There is no site-wide layer: a value a tenant has not set uses the plugin default.
+- Every tenant has its own plugin configuration: the AI service URLs, the subsections option, the import into an existing course, every image generation setting and its system instructions. There is no site-wide layer: a value a tenant has not set uses the plugin default.
 - The course planning flow, the activity generation flow and the image policy sent to the AI service always use the values of the current user's tenant.
 - Every configuration page (`General settings`, `Development settings`, `Manage image generation`, `Manage system instructions`) shows a notice at the top with the tenant the values apply to, for example: *These settings only apply to the tenant "Tenant A"*. There is no tenant selector.
 
@@ -113,7 +113,7 @@ This version of the plugin runs only on Moodle Workplace 4.5 and is aware of Wor
 | General settings / Development settings | `local/coursegen:managetenantsettings` | Tenant they are currently in | Own tenant only |
 | Manage image generation | `local/coursegen:manageimagegeneration` | Tenant they are currently in | Own tenant only |
 | Manage system instructions | `local/coursegen:managesysteminstructions` | Tenant they are currently in | Own tenant only |
-| Create a new course with AI | `local/coursegen:createcoursewithai` plus `moodle/course:create` in a category | Yes | Yes, in the tenant category |
+| Create a new course with AI | `moodle/course:create`, `moodle/course:view`, `local/coursegen:createcoursewithai` and `local/coursegen:createactivitywithai` in a category | Yes | Yes, in the tenant category |
 
 The plugin capabilities are granted to the Workplace `Tenant administrator` role on install and upgrade, so tenant administrators find these pages under the plugin category of the Workplace admin tree. Pages and web services never accept a tenant parameter: they always work on the tenant of the current user. To configure another tenant, a site administrator first switches to it with the Workplace tenant switcher.
 
@@ -307,6 +307,31 @@ Once the Datacurso context is set at the course level, it will be automatically 
 
 ### IMPORTANT!
 - Do not close the modal window until the process has fully completed to avoid issues with activity creation.
+- If the server stops a course or activity creation half-way (fatal error or restart), it can be tried again one hour later. A course that had already been created is not created again: open it and check it, as its content may be incomplete.
+
+## Import into an existing course
+
+Off by default (*Allow importing into an existing course*, in the general settings of each tenant). When enabled, a generated course can be imported into a course that already exists instead of creating a new one:
+
+- The target course is copied with its settings, participants, roles, groups and grades, and the generated content is imported into the copy (replacing or adding to its content, per *Import content mode*).
+- **The copy is a new course with a new id.** It takes the names and the idnumber of the original, so whatever identifies the course by idnumber (an enrolment sync, for example) follows the course in use. Whatever refers to the original by its id (logs, badges, certificates, reports, integrations keyed by course id) stays with the original, which is renamed, hidden and kept as a backup.
+- Only one import runs on a course at a time; a second one is refused without changing anything.
+- If the process running an import dies (time or memory limit, a restart of the service), the import is rolled back from what it recorded: the scheduled task *Roll back interrupted imports into existing courses* runs every 15 minutes, and a new import on the same course rolls it back first. The original gets its names, visibility and idnumber back and the generated course is kept.
+- The user needs, on the target course, the right to back it up and restore it with user data, to change its visibility, to update it and to change its short and full names; on its category, the right to create courses and to restore user data.
+
+### Recommended roles
+
+- **AI course creator** (`editingteachercoursegenai`), assignable on the site, carries the right to create courses with AI.
+- **AI course creator and importer** (`editingteachercoursegenimportai`) is only created once the import is enabled. It adds the user data backup and restore rights and is assignable on categories and courses, never on the whole site: assign it on the category that holds the target courses, together with the creator role on the site.
+
+## Request limit
+
+Each user can start a limited number of AI flows. The Datacurso AI service counts only the start of a flow, never the calls inside an already started one:
+
+- Starting a course (`/course/init`): 5 per day by default.
+- Starting an activity (`/activity/init`): 20 per hour by default, with its own counter.
+
+Planning, progress checks, feedback, file uploads and the live stream of a flow already started do not consume the limit and are not refused by it. The live stream runs in the browser and does not go through the provider; it is covered because it can only open the stream of a thread created by a counted start. When the limit refuses a start, the course wizard and the activity creation show the message with the time to try again. The value can be lowered for each tenant in the provider settings (Datacurso AI provider, request limit of Course Creator AI); tenants that share one licence share the strictest of their limits. The AI service enforces the default as a maximum: a higher value, or the limit switched off in Moodle, has no effect, and only DataCurso support can raise it for a site. What can be switched off there is the "one request at a time" rule.
 
 ## License
 

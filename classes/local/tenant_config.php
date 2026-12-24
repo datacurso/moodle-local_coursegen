@@ -113,6 +113,21 @@ class tenant_config {
     }
 
     /**
+     * Whether a yes/no setting is on in at least one tenant.
+     *
+     * For what the site holds once for every tenant, such as roles.
+     *
+     * @param string $name Setting name.
+     * @return bool
+     */
+    public static function is_enabled_in_any_tenant(string $name): bool {
+        global $DB;
+
+        $select = 'name = :name AND ' . $DB->sql_compare_text('value') . ' = :value';
+        return $DB->record_exists_select(self::TABLE, $select, ['name' => $name, 'value' => '1']);
+    }
+
+    /**
      * Deletes every value of a tenant.
      *
      * @param int $tenantid Tenant id.

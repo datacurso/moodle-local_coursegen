@@ -17,7 +17,6 @@
 namespace local_coursegen\hook;
 
 use core\hook\output\before_footer_html_generation;
-use local_coursegen\local\permission;
 use local_coursegen\local\provider_state;
 
 /**
@@ -100,6 +99,7 @@ class chat_hook {
                 self::is_moodle_45(),
                 $languageoptions,
                 self::get_default_language_code($languageoptions),
+                \local_coursegen\local\bootstrap_classes::get(),
             ]);
         }
     }
@@ -180,6 +180,6 @@ class chat_hook {
             return false;
         }
 
-        return permission::can_create_course_with_ai();
+        return \local_coursegen\local\service\creation_permissions::can_create_anywhere();
     }
 }

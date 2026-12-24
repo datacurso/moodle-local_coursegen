@@ -42,6 +42,7 @@ namespace local_coursegen\external;
  * @covers     \local_coursegen\external\create_mod_stream
  * @covers     \local_coursegen\external\get_course_session_state
  * @covers     \local_coursegen\external\get_course_settings
+ * @covers     \local_coursegen\external\search_target_courses
  * @covers     \local_coursegen\external\start_course_planning
  * @runTestsInSeparateProcesses
  */
@@ -71,13 +72,12 @@ final class plugin_disabled_external_test extends \advanced_testcase {
         parent::setUp();
         $this->resetAfterTest();
         require_once($CFG->libdir . '/externallib.php');
-        $this->setUser($this->getDataGenerator()->create_user());
-        // The service URL is a per-tenant setting on Workplace.
         \local_coursegen\local\tenant_config::set(
             'datacurso_service_url',
             'https://invalid.invalid',
             \local_coursegen\local\tenancy::get_tenant_id()
         );
+        $this->setUser($this->getDataGenerator()->create_user());
     }
 
     /**
@@ -149,7 +149,7 @@ final class plugin_disabled_external_test extends \advanced_testcase {
         \aiprovider_datacurso\local\plugin_settings::set_enabled('local_coursegen', false);
 
         $classes = $this->declared_classes(false);
-        $this->assertCount(12, $classes);
+        $this->assertCount(13, $classes);
         foreach ($classes as $name => $classname) {
             $this->assertSame('plugindisabled', $this->failure_of($classname), $name);
         }

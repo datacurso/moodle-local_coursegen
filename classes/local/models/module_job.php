@@ -78,6 +78,11 @@ class module_job extends persistent {
                 'null' => NULL_ALLOWED,
                 'default' => null,
             ],
+            'files_sent' => [
+                'type' => PARAM_INT,
+                'null' => NULL_NOT_ALLOWED,
+                'default' => 0,
+            ],
             'timecreated' => [
                 'type' => PARAM_INT,
                 'null' => NULL_NOT_ALLOWED,

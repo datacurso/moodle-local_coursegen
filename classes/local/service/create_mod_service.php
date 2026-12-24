@@ -39,10 +39,13 @@ class create_mod_service {
      * @param object $course Course object
      * @param int $sectionnum Section number where the module will be created
      * @param int|null $beforemod Before module id where the module will be created
+     * @param callable|null $record Optional step that records the new module, given its cm id. The module
+     *     and that record are then committed together: an error, or a process that dies, keeps neither.
      *
      * @return object New course module.
      */
-    public static function create_from_ai_result($resultinfo, $course, $sectionnum, $beforemod = null) {
+    public static function create_from_ai_result($resultinfo, $course, $sectionnum, $beforemod = null, ?callable $record = null) {
+        global $DB;
 
         self::validate_resultinfo($resultinfo);
 
@@ -60,11 +63,30 @@ class create_mod_service {
 
         $parameters = self::prepare_parameters($modname, $resultinfo['parameters'], $sectionnum, $beforemod, $module->id);
 
-        $newcm = add_moduleinfo($parameters, $course, $mform);
+        $transaction = $record === null ? null : $DB->start_delegated_transaction();
+        try {
+            $newcm = add_moduleinfo($parameters, $course, $mform);
 
-        $modsettings = $parameters->mod_settings;
+            // The service leaves mod_settings out for the types that need none (a page, for instance).
+            $modsettings = $parameters->mod_settings ?? null;
 
-        self::apply_mod_settings($modname, $newcm, $modsettings);
+            self::apply_mod_settings($modname, $newcm, $modsettings);
+
+            if ($transaction !== null) {
+                $record((int)$newcm->coursemodule);
+                $transaction->allow_commit();
+            }
+        } catch (\Throwable $e) {
+            if ($transaction === null) {
+                throw $e;
+            }
+            // The course cache may already list the module that is being undone.
+            try {
+                $transaction->rollback($e);
+            } finally {
+                rebuild_course_cache($course->id, true);
+            }
+        }
 
         return $newcm;
     }

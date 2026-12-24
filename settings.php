@@ -32,7 +32,7 @@ $pluginname = 'local_coursegen';
 // The "Create a new course with AI" page is also used by Workplace tenant
 // administrators, who have no site configuration rights: it is registered outside the
 // $hassiteconfig block with its own access check, which accepts system-level
-// and category-level course creators alike (see \local_coursegen\local\permission).
+// and category-level course creators alike (see \local_coursegen\local\service\creation_permissions).
 // The "Restore course" sibling only exists for users holding moodle/site:config.
 // The external pages are built by \local_coursegen\admin\external_page, which
 // falls back to core admin pages gated by the capability on plain Moodle LMS.
@@ -43,8 +43,8 @@ if (class_exists(plugin_settings::class) && plugin_settings::is_enabled('local_c
         'local_coursegen_addnewcourseai',
         get_string('courseai_admin_addnewcourse', 'local_coursegen'),
         (new moodle_url('/local/coursegen/aicoursecreation.php'))->out(false),
-        \local_coursegen\local\permission::CAP_CREATE_WITH_AI,
-        static fn(): bool => \local_coursegen\local\permission::can_create_course_with_ai()
+        'local/coursegen:createcoursewithai',
+        static fn(): bool => \local_coursegen\local\service\creation_permissions::can_create_anywhere()
     ), $ADMIN->locate('restorecourse') ? 'restorecourse' : null);
 }
 
@@ -77,6 +77,48 @@ $settings->add(new \local_coursegen\admin\setting_enablesubsections(
     get_string('enablesubsections_desc', 'local_coursegen'),
     0
 ));
+
+// Off by default: importing into an existing course copies and replaces
+// the target, so each tenant must opt in explicitly (ticket #9539).
+$enableimportexisting = new \local_coursegen\admin\setting_tenant_checkbox(
+    'local_coursegen/enableimportexisting',
+    get_string('setting_enableimportexisting', 'local_coursegen'),
+    get_string('setting_enableimportexisting_desc', 'local_coursegen'),
+    0
+);
+// The importer role is only created once a tenant enables the feature.
+$enableimportexisting->set_updatedcallback('local_coursegen\\local\\role_installer::install_missing_roles');
+$settings->add($enableimportexisting);
+
+// Only meaningful while the import is enabled: "replace" deletes the copy
+// content before importing the generated course, "add" keeps the existing
+// sections and activities and merges the generated ones on top.
+$settings->add(new \local_coursegen\admin\setting_tenant_select(
+    'local_coursegen/importcontentmode',
+    get_string('setting_importcontentmode', 'local_coursegen'),
+    get_string('setting_importcontentmode_desc', 'local_coursegen'),
+    'replace',
+    [
+        'replace' => get_string('importcontentmode_replace', 'local_coursegen'),
+        'add' => get_string('importcontentmode_add', 'local_coursegen'),
+    ]
+));
+$settings->hide_if('local_coursegen/importcontentmode', 'local_coursegen/enableimportexisting', 'notchecked');
+
+// Only meaningful while the import is enabled: "adhoc" queues a cron task
+// and the page polls until it ends, "sync" runs the copy and the import
+// inside the create_course request.
+$settings->add(new \local_coursegen\admin\setting_tenant_select(
+    'local_coursegen/importexecution',
+    get_string('setting_importexecution', 'local_coursegen'),
+    get_string('setting_importexecution_desc', 'local_coursegen'),
+    'adhoc',
+    [
+        'adhoc' => get_string('importexecution_adhoc', 'local_coursegen'),
+        'sync' => get_string('importexecution_sync', 'local_coursegen'),
+    ]
+));
+$settings->hide_if('local_coursegen/importexecution', 'local_coursegen/enableimportexisting', 'notchecked');
 
 $ADMIN->add($pluginname, $settings);
 

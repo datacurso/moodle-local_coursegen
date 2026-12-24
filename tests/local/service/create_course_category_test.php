@@ -1,5 +1,5 @@
 <?php
-// This file is part of Moodle - https://moodle.org/
+// This file is part of Moodle - http://moodle.org/
 //
 // Moodle is free software: you can redistribute it and/or modify
 // it under the terms of the GNU General Public License as published by
@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 namespace local_coursegen\local\service;
 
@@ -29,6 +29,7 @@ use local_coursegen\local\models\course_session;
  * @copyright  2026 Datacurso
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \local_coursegen\local\service\create_course_service
+ * @covers     \local_coursegen\local\service\creation_permissions
  */
 final class create_course_category_test extends \advanced_testcase {
     use \local_coursegen\tests\requires_workplace;
@@ -74,18 +75,20 @@ final class create_course_category_test extends \advanced_testcase {
     }
 
     /**
-     * Create a user who may create courses in one category only.
+     * Create a user holding the full creation set in one category only.
      *
      * @param \core_course_category $category Category where the user may create courses.
      * @return \stdClass The user.
      */
     private function create_category_creator(\core_course_category $category): \stdClass {
-        $user = $this->getDataGenerator()->create_user();
-        $roleid = create_role('Category course creator', 'categorycoursecreator', '');
-        set_role_contextlevels($roleid, [CONTEXT_COURSECAT]);
-        $categorycontext = \context_coursecat::instance($category->id);
-        assign_capability('moodle/course:create', CAP_ALLOW, $roleid, $categorycontext->id, true);
-        role_assign($roleid, $user->id, $categorycontext->id);
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $systemroleid = create_role('AI course creator', 'aicoursecreator', '');
+        $systemcontext = \context_system::instance();
+        assign_capability('local/coursegen:createcoursewithai', CAP_ALLOW, $systemroleid, $systemcontext->id, true);
+        role_assign($systemroleid, $user->id, $systemcontext->id);
+        $categoryroleid = $generator->get_plugin_generator('local_coursegen')->create_course_creator_role();
+        role_assign($categoryroleid, $user->id, \context_coursecat::instance($category->id)->id);
         return $user;
     }
 
@@ -196,15 +199,15 @@ final class create_course_category_test extends \advanced_testcase {
     }
 
     /**
-     * Without any category where the user may create courses there is no first allowed category.
+     * Without any category where the user holds the creation set there is no first allowed category.
      */
     public function test_first_allowed_category_is_zero_without_permissions(): void {
         $this->resetAfterTest();
         $allowed = \core_course_category::create(['name' => 'Allowed category']);
         $this->setUser($this->getDataGenerator()->create_user());
-        $this->assertSame(0, create_course_service::first_allowed_category());
+        $this->assertSame(0, creation_permissions::first_allowed_category());
 
         $this->setUser($this->create_category_creator($allowed));
-        $this->assertSame((int) $allowed->id, create_course_service::first_allowed_category());
+        $this->assertSame((int) $allowed->id, creation_permissions::first_allowed_category());
     }
 }

@@ -117,7 +117,7 @@ function local_coursegen_theme_workplace_menu_items(): array {
         return [];
     }
 
-    if (!\local_coursegen\local\permission::can_create_course_with_ai()) {
+    if (!\local_coursegen\local\service\creation_permissions::can_create_anywhere()) {
         return [];
     }
 
