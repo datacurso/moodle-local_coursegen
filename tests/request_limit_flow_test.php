@@ -249,7 +249,7 @@ final class request_limit_flow_test extends \advanced_testcase {
     public function test_plain_429_shows_the_limit_message(): void {
         global $DB;
 
-        if (!class_exists(ai_course_api::class)) {
+        if (!class_exists(\aiprovider_datacurso\local\plugin_settings::class)) {
             $this->markTestSkipped('aiprovider_datacurso is not installed.');
         }
         $this->resetAfterTest();
