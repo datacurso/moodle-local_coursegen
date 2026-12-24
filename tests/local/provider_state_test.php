@@ -93,6 +93,7 @@ final class provider_state_test extends \advanced_testcase {
             'footer hook' => ['classes/hook/chat_hook.php'],
             'header hook' => ['classes/hook/mycourses_header_hook.php'],
             'file serving and Workplace launcher' => ['lib.php'],
+            'import task' => ['classes/task/import_generated_course_task.php'],
         ];
     }
 }

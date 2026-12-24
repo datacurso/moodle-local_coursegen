@@ -50,11 +50,12 @@ class create_course_service {
         global $CFG;
 
         // Resolve the effective category (user override → usable AI value → usable
-        // default category → first usable category) and require course creation
-        // permission in that exact category before any creation work happens. Thrown
-        // (not returned) so callers surface it as a proper permission error.
+        // default category → first usable category) and require the full creation set in
+        // that exact category before any creation work happens (ticket #9539). Thrown
+        // (not returned) so callers surface it as a proper permission error naming the
+        // missing capability.
         $effectivecategoryid = self::resolve_effective_category($resultdata, $overrides);
-        require_capability('moodle/course:create', \context_coursecat::instance($effectivecategoryid));
+        creation_permissions::require_for_category($effectivecategoryid);
 
         try {
             // This request may take a long time depending on the complexity of the prompt that the AI has to resolve.
@@ -65,8 +66,15 @@ class create_course_service {
 
             require_once($CFG->dirroot . '/course/lib.php');
 
+            // Keep section 0 as the course's general section.
+            $resultdata = self::move_plan_out_of_general_section($resultdata);
+
             // Build course data entirely from the API response.
             $coursedata = self::build_course_data_from_api($resultdata);
+            $lang = self::resolve_course_language($session);
+            if ($lang !== '') {
+                $coursedata->lang = $lang;
+            }
 
             // Apply user overrides (from the review modal) on top of AI-generated data.
             // These take precedence over the API response values.
@@ -76,27 +84,19 @@ class create_course_service {
             if (!empty($overrides['shortname'])) {
                 $coursedata->shortname = (string)\core_text::substr(trim($overrides['shortname']), 0, 100);
             }
-            // The course goes where the permission was checked, never to a category
+            // The course goes where the permissions were checked, never to a category
             // proposed by the AI service that this site does not have.
             $coursedata->category = $effectivecategoryid;
 
             $coursedata = self::ensure_unique_course_fields($coursedata);
 
-            // Create the Moodle course from stored form data.
-            $course = create_course($coursedata);
+            $sessionid = (int)$session->get('id');
+            $course = self::create_recorded_course($coursedata, $sessionid);
 
             generation_result_applied::create([
                 'context' => \context_course::instance($course->id),
                 'other' => ['courseid' => (int)$course->id],
             ])->trigger();
-
-            // Persist course id in the session record and mark as creating (2).
-            $sessionid = (int)$session->get('id');
-            $sessionpersistent = new course_session($sessionid);
-            $sessionpersistent->set('courseid', $course->id);
-            $sessionpersistent->set('timemodified', time());
-            $sessionpersistent->update();
-            course_session_service::update_status($sessionid, course_session::STATUS_CREATING);
 
             // Process sections if provided in the response.
             if (!empty($resultdata['sections_info'])) {
@@ -205,15 +205,40 @@ class create_course_service {
     }
 
     /**
+     * Create the course and record it in its session in one transaction.
+     *
+     * A request that dies here keeps neither, and one that dies later leaves a session that
+     * names its course, so recovery never creates a second one.
+     *
+     * @param \stdClass $coursedata Course to create.
+     * @param int $sessionid Planning session record id.
+     * @return \stdClass The course.
+     */
+    private static function create_recorded_course(\stdClass $coursedata, int $sessionid): \stdClass {
+        global $DB;
+
+        $transaction = $DB->start_delegated_transaction();
+        try {
+            $course = create_course($coursedata);
+            course_session_service::record_created_course($sessionid, (int)$course->id);
+            course_session_service::update_status($sessionid, course_session::STATUS_CREATING);
+            $transaction->allow_commit();
+        } catch (\Throwable $e) {
+            $transaction->rollback($e);
+        }
+        return $course;
+    }
+
+    /**
      * Resolve the category the course will effectively be created in.
      *
      * A category the user picked in the review panel is kept: it must still exist, and the
      * permission check that follows refuses it when the user cannot create courses there.
      * The category proposed by the AI service is only a suggestion, made without knowing the
-     * categories of this site, so it is used only when it exists and the user may create
-     * courses in it. Otherwise the default category (the category of the user's tenant, else
-     * the site default), and then the first category where the user may create courses, take
-     * its place.
+     * categories of this site, so it is used only when it exists and the user holds the
+     * creation set there. Otherwise the default category (the category of the user's tenant,
+     * else the site default), and then the first category where the user holds the creation
+     * set, take its place.
      *
      * @param array $resultdata Result data from the Datacurso API.
      * @param array $overrides Optional user overrides for course fields.
@@ -236,12 +261,12 @@ class create_course_service {
         }
         $candidates[] = self::get_default_categoryid();
         foreach ($candidates as $categoryid) {
-            if (self::category_exists($categoryid) && self::can_create_in($categoryid)) {
+            if (self::category_exists($categoryid) && creation_permissions::can_create_in($categoryid)) {
                 return $categoryid;
             }
         }
 
-        $firstallowed = self::first_allowed_category();
+        $firstallowed = creation_permissions::first_allowed_category();
         if ($firstallowed > 0) {
             return $firstallowed;
         }
@@ -257,29 +282,6 @@ class create_course_service {
     private static function category_exists(int $categoryid): bool {
         global $DB;
         return $categoryid > 0 && $DB->record_exists('course_categories', ['id' => $categoryid]);
-    }
-
-    /**
-     * Whether the current user may create courses in an existing category.
-     *
-     * @param int $categoryid Existing category id.
-     * @return bool
-     */
-    private static function can_create_in(int $categoryid): bool {
-        return has_capability('moodle/course:create', \context_coursecat::instance($categoryid));
-    }
-
-    /**
-     * The first category, in category sort order, where the current user may create courses.
-     *
-     * Same list the review panel offers (get_course_settings external function), so the
-     * fallback never lands outside what the user is shown, for instance in another tenant.
-     *
-     * @return int Category id, or 0 when there is none.
-     */
-    public static function first_allowed_category(): int {
-        $categories = core_course_category::make_categories_list('moodle/course:create');
-        return $categories ? (int)array_key_first($categories) : 0;
     }
 
     /**
@@ -334,6 +336,12 @@ class create_course_service {
         }
 
         $coursedata->category = (int)($config['category'] ?? $defaultcategoryid);
+
+        $description = trim((string)($config['description'] ?? ''));
+        if ($description !== '') {
+            $coursedata->summary = self::description_to_html($description);
+            $coursedata->summaryformat = FORMAT_HTML;
+        }
 
         return $coursedata;
     }
@@ -468,14 +476,21 @@ class create_course_service {
         foreach ($sectionsinfo as $sectioninfo) {
             $sectionnumber = (int)$sectioninfo['section'];
             $sectionname = $sectioninfo['name'] ?? '';
+            $description = trim((string)($sectioninfo['description'] ?? ''));
+            $summary = $description !== '' ? self::description_to_html($description) : '';
 
             if (isset($existingsections[$sectionnumber])) {
-                // Update existing section name.
+                // Update the existing section with the planned name and summary.
+                $update = ['id' => $existingsections[$sectionnumber]->id];
                 if (!empty($sectionname) && $existingsections[$sectionnumber]->name !== $sectionname) {
-                    $DB->update_record('course_sections', [
-                        'id' => $existingsections[$sectionnumber]->id,
-                        'name' => $sectionname,
-                    ]);
+                    $update['name'] = $sectionname;
+                }
+                if ($summary !== '') {
+                    $update['summary'] = $summary;
+                    $update['summaryformat'] = FORMAT_HTML;
+                }
+                if (count($update) > 1) {
+                    $DB->update_record('course_sections', $update);
                 }
             } else {
                 // Create new section.
@@ -483,7 +498,7 @@ class create_course_service {
                 $sectiondata->course = $courseid;
                 $sectiondata->section = $sectionnumber;
                 $sectiondata->name = $sectionname;
-                $sectiondata->summary = '';
+                $sectiondata->summary = $summary;
                 $sectiondata->summaryformat = FORMAT_HTML;
                 $sectiondata->sequence = '';
                 $sectiondata->visible = 1;
@@ -506,6 +521,72 @@ class create_course_service {
 
         // Rebuild course cache.
         rebuild_course_cache($courseid, true);
+    }
+
+    /**
+     * Shift a plan that starts at section 0 one position down.
+     *
+     * The service numbers the planned sections from 0, which would turn the first
+     * unit into the course's general section and leave the course without one.
+     * Sections, the top-level section of each activity and the parent of each
+     * subsection move together, so the structure is kept.
+     *
+     * @param array $resultdata Result data from the Datacurso API.
+     * @return array The same data, with section numbers starting at 1.
+     */
+    private static function move_plan_out_of_general_section(array $resultdata): array {
+        $sections = $resultdata['sections_info'] ?? null;
+        if (!is_array($sections) || $sections === []) {
+            return $resultdata;
+        }
+        $numbers = array_map(fn($section) => (int)($section['section'] ?? 0), array_filter($sections, 'is_array'));
+        if ($numbers === [] || min($numbers) !== 0) {
+            return $resultdata;
+        }
+
+        foreach ($resultdata['sections_info'] as $key => $section) {
+            if (is_array($section)) {
+                $resultdata['sections_info'][$key]['section'] = (int)($section['section'] ?? 0) + 1;
+            }
+        }
+        foreach ($resultdata['generated_activities'] ?? [] as $key => $activity) {
+            if (is_array($activity)) {
+                $current = (int)($activity['parameters']['section'] ?? 0);
+                $resultdata['generated_activities'][$key]['parameters']['section'] = $current + 1;
+            }
+        }
+        foreach ($resultdata['subsections_info'] ?? [] as $key => $subsection) {
+            if (is_array($subsection)) {
+                $resultdata['subsections_info'][$key]['parent_section'] = (int)($subsection['parent_section'] ?? 0) + 1;
+            }
+        }
+        return $resultdata;
+    }
+
+    /**
+     * Language chosen in the assistant, when its language pack is installed.
+     *
+     * @param course_session $session Planning session persistent.
+     * @return string Language code, or '' to keep the site default.
+     */
+    private static function resolve_course_language(course_session $session): string {
+        $coursedata = json_decode((string)$session->get('coursedata'), true);
+        $lang = clean_param((string)($coursedata['local_coursegen_lang'] ?? ''), PARAM_LANG);
+        if ($lang === '' || !get_string_manager()->translation_exists($lang, false)) {
+            return '';
+        }
+        return $lang;
+    }
+
+    /**
+     * Turn a plain-text description from the service into summary HTML.
+     *
+     * @param string $description Plain text, one paragraph per line.
+     * @return string
+     */
+    private static function description_to_html(string $description): string {
+        $paragraphs = preg_split('/\R+/u', $description, -1, PREG_SPLIT_NO_EMPTY);
+        return implode('', array_map(fn($paragraph) => \html_writer::tag('p', s(trim($paragraph))), $paragraphs));
     }
 
     /**

@@ -28,12 +28,14 @@ namespace local_coursegen\external;
 use aiprovider_datacurso\local\plugin_settings;
 use context_course;
 use context_user;
-use external_api;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
+use local_coursegen\event\external_transfer_initiated;
 use local_coursegen\local\service\ai_course_api_service;
 use local_coursegen\local\service\module_job_service;
+use local_coursegen\local\source_file_policy;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -89,6 +91,8 @@ class activity_file_upload extends external_api {
         require_capability('local/coursegen:createactivitywithai', $context);
 
         $job = module_job_service::get_user_job($jobid, $courseid, $USER->id);
+        // A job whose result was applied takes no more files (Mindfree LCG-SEC-015).
+        module_job_service::require_open($job);
         $threadid = $job->get('job_id');
 
         if (!$threadid) {
@@ -111,19 +115,54 @@ class activity_file_upload extends external_api {
             throw new \moodle_exception('nofile', 'error');
         }
 
+        // The draft area may hold more than the filepicker allowed: only one file is ever sent.
+        if (count($files) > module_job_service::MAX_FILES_PER_JOB) {
+            throw new \moodle_exception('error_activity_file_limit', 'local_coursegen');
+        }
+
         $file = reset($files);
         if (!$file instanceof \stored_file) {
             throw new \moodle_exception('nofile', 'error');
         }
+
+        // Never trust the filepicker: its accepted_types and maxbytes only constrain
+        // the browser. The type, the content and the size are checked here, before a
+        // byte leaves the site (Mindfree LCG-SEC-012).
+        $rejection = source_file_policy::rejection_reason($file);
+        if ($rejection === source_file_policy::REJECT_SIZE) {
+            throw new \moodle_exception('error_activity_file_too_large', 'local_coursegen');
+        }
+        if ($rejection !== null) {
+            throw new \moodle_exception('error_activity_file_invalid_type', 'local_coursegen');
+        }
+
+        // The AI service keeps one file per job: a second one is refused.
+        $jobrecordid = (int)$job->get('id');
+        module_job_service::claim_file_slot($jobrecordid);
 
         $apiservice = new ai_course_api_service();
 
         try {
             $apiservice->upload_activity_file($threadid, $file);
         } catch (\moodle_exception $e) {
-            $details = $e->debuginfo ?: $e->getMessage();
-            throw new \moodle_exception('error_sending_activity_file', 'local_coursegen', '', $details);
+            // The file did not reach the service: the job may send it again.
+            module_job_service::release_file_slot($jobrecordid);
+            // Keep the technical detail in developer debugging only: the client
+            // receives a localized message without internal information.
+            debugging('Unexpected error while uploading an activity file: ' . ($e->debuginfo ?: $e->getMessage()));
+            throw new \moodle_exception('error_sending_activity_file', 'local_coursegen');
         }
+
+        // Audit the external transfer with non-identifying metadata only: the
+        // original file name is personal data and must not reach the log.
+        external_transfer_initiated::create([
+            'context' => $context,
+            'other' => [
+                'fileextension' => source_file_policy::file_extension($file->get_filename()),
+                'filesize' => (int)$file->get_filesize(),
+                'threadid' => $threadid,
+            ],
+        ])->trigger();
 
         return [
             'success' => true,

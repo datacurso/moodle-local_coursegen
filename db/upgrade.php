@@ -380,5 +380,27 @@ function xmldb_local_coursegen_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026110400, 'local', 'coursegen');
     }
 
+    if ($oldversion < 2026122300) {
+        // Changes of the Moodle LMS releases 2.0.7 to 2.0.19. Their own steps carry earlier dates than
+        // the Workplace releases already installed, so they run here. All of them can be repeated.
+
+        // The recommended AI course creator role, unless a role with its shortname already exists.
+        \local_coursegen\local\role_installer::install_missing_roles();
+
+        // The importer role is not assignable on the whole site (Mindfree, observation 2).
+        \local_coursegen\local\role_installer::restrict_importer_context_levels();
+
+        // A module job sends at most one file to the AI service (Mindfree LCG-SEC-012).
+        $table = new xmldb_table('local_coursegen_module_jobs');
+        $field = new xmldb_field('files_sent', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0', 'beforemod');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Coursegen savepoint reached.
+        upgrade_plugin_savepoint(true, 2026122300, 'local', 'coursegen');
+    }
+
     return true;
 }

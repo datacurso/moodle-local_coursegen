@@ -17,16 +17,21 @@
 namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
+use aiprovider_datacurso\local\request_limit_exceeded;
+use aiprovider_datacurso\local\request_limit_unavailable;
+use aiprovider_datacurso\local\service_refusal_error;
 use context_system;
-use external_api;
-use external_function_parameters;
-use external_single_structure;
-use external_value;
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_single_structure;
+use core_external\external_value;
 use local_coursegen\event\generation_failed;
-use local_coursegen\local\permission;
+use local_coursegen\event\generation_job_started;
 use local_coursegen\local\service\course_planning_service;
+use local_coursegen\local\service\creation_permissions;
 use local_coursegen\local\service\system_instruction_service;
 use local_coursegen\local\tenancy;
+use local_coursegen\local\too_many_requests;
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -92,7 +97,7 @@ class start_course_planning extends external_api {
 
         $context = context_system::instance();
         self::validate_context($context);
-        permission::require_create_course_with_ai();
+        creation_permissions::require_anywhere();
 
         // A tenant may only plan with its own instructions or the site ones.
         if ((int) $params['systeminstructionid'] > 0) {
@@ -100,7 +105,7 @@ class start_course_planning extends external_api {
         }
 
         try {
-            return course_planning_service::start_course_planning(
+            $outcome = course_planning_service::start_course_planning(
                 $params['prompt'],
                 $params['lang'],
                 (bool)$params['withimages'],
@@ -108,7 +113,38 @@ class start_course_planning extends external_api {
                 (int)$USER->id,
                 (bool)$params['withsubsections']
             );
+
+            // Audit the started job. The prompt is personal content and never
+            // travels in the event payload.
+            if (!empty($outcome['success'])) {
+                generation_job_started::create([
+                    'context' => $context,
+                    'other' => [
+                        'job_id' => (string)($outcome['threadid'] ?? ''),
+                        'session_id' => (int)($outcome['sessionid'] ?? 0),
+                        'generate_images' => (int)$params['withimages'],
+                    ],
+                ])->trigger();
+            }
+
+            return $outcome;
+        } catch (request_limit_exceeded | request_limit_unavailable | service_refusal_error $e) {
+            // The provider refused to start a new course flow before anything was sent: show the limit
+            // message of the provider (retry time, site limit, signature or unavailable counter) instead of the
+            // generic error. Not a failure of the service.
+            return [
+                'success' => false,
+                'sessionid' => 0,
+                'threadid' => '',
+                'streamingurl' => '',
+                'message' => $e->getMessage(),
+            ];
         } catch (\Exception $e) {
+            $limit = too_many_requests::message($e);
+            if ($limit !== null) {
+                // The same refusal, from a provider release that raises it as a plain HTTP error.
+                return ['success' => false, 'sessionid' => 0, 'threadid' => '', 'streamingurl' => '', 'message' => $limit];
+            }
             // Keep the technical detail in developer debugging only: the client
             // receives a localized message without internal information.
             debugging('Unexpected error while starting course planning: ' . $e->getMessage());

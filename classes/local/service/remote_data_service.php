@@ -139,6 +139,31 @@ class remote_data_service {
     }
 
     /**
+     * How many entries the service still shows after an erasure.
+     *
+     * Asks for an export of the person and counts what it holds: all of it when no threads are
+     * named, only the entries of the named threads otherwise (the person may have other threads).
+     *
+     * @param int $userid
+     * @param string[]|null $threadids Threads that must be gone, or null for everything of the person.
+     * @return int Entries left.
+     * @throws \moodle_exception When the service does not answer with an export.
+     */
+    public function remaining_after_erase(int $userid, ?array $threadids = null): int {
+        $data = $this->export_user($userid);
+        $left = 0;
+        foreach (['requests', 'token_usage', 'threads'] as $list) {
+            foreach ((array)($data[$list] ?? []) as $entry) {
+                $thread = is_array($entry) ? (string)($entry['thread_id'] ?? '') : '';
+                if ($threadids === null || in_array($thread, $threadids, true)) {
+                    $left++;
+                }
+            }
+        }
+        return $left;
+    }
+
+    /**
      * Erase at the service everything of a person, plus the named threads of that person.
      *
      * The user scope reaches the threads the service recorded for the person; naming the threads
