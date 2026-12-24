@@ -39,7 +39,7 @@ All plugins in this suite are powered by the **Datacurso AI Provider**.
 
 ## Pre-requisites
 
-1. Moodle 4.5
+1. Moodle 5.0 to 5.3 (Moodle 4.5 sites use the `MOODLE_405_STABLE` branch)
 2. Install the Moodle AI provider **DataCurso AI Provider**. Download it for free from [https://moodle.org/plugins/aiprovider_datacurso/versions](https://moodle.org/plugins/aiprovider_datacurso/versions).
 3. In the DataCurso AI Provider settings, configure a valid license key as documented at [https://docs.datacurso.com/index.php?title=Datacurso_AI_Provider#Getting_license_keys](https://docs.datacurso.com/index.php?title=Datacurso_AI_Provider#Getting_license_keys).
 
@@ -276,6 +276,7 @@ Once the Datacurso context is set at the course level, it will be automatically 
 
 ### IMPORTANT!
 - Do not close the modal window until the process has fully completed to avoid issues with activity creation.
+- If the server stops a course or activity creation half-way (fatal error or restart), it can be tried again one hour later. A course that had already been created is not created again: open it and check it, as its content may be incomplete.
 
 ## Import into an existing course
 
@@ -291,6 +292,15 @@ Off by default (*Allow importing into an existing course*, `local_coursegen/enab
 
 - **AI course creator** (`editingteachercoursegenai`), assignable on the site, carries the right to create courses with AI.
 - **AI course creator and importer** (`editingteachercoursegenimportai`) is only created once the import is enabled. It adds the user data backup and restore rights and is assignable on categories and courses, never on the whole site: assign it on the category that holds the target courses, together with the creator role on the site.
+
+## Request limit
+
+Each user can start a limited number of AI flows. The Datacurso AI service counts only the start of a flow, never the calls inside an already started one:
+
+- Starting a course (`/course/init`): 5 per day by default.
+- Starting an activity (`/activity/init`): 20 per hour by default, with its own counter.
+
+Planning, progress checks, feedback, file uploads and the live stream of a flow already started do not consume the limit and are not refused by it. The live stream runs in the browser and does not go through the provider; it is covered because it can only open the stream of a thread created by a counted start. When the limit refuses a start, the course wizard and the activity creation show the message with the time to try again. The administrator can lower the value in the provider settings (Datacurso AI provider, request limit of Course Creator AI). The AI service enforces the default as a maximum: a higher value, or the limit switched off in Moodle, has no effect, and only DataCurso support can raise it for a site. What the administrator can switch off there is the "one request at a time" rule.
 
 ## License
 

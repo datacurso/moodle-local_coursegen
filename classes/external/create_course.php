@@ -30,6 +30,7 @@ use core_external\external_function_parameters;
 use core_external\external_value;
 use core_external\external_single_structure;
 use local_coursegen\event\generation_result_applied;
+use local_coursegen\local\models\course_session;
 use local_coursegen\local\service\ai_course_api_service;
 use local_coursegen\local\service\course_import_service;
 use local_coursegen\local\service\course_session_service;
@@ -147,10 +148,26 @@ class create_course extends external_api {
             $target = self::require_import_target((int)$params['targetcourseid']);
         }
 
-        // Fetch the AI-generated result data from the Datacurso API.
-        $apiservice = static::get_api_service();
-        $result = $apiservice->get_course_result((string)$session->get('session_id'));
-        $resultdata = $result['result'] ?? [];
+        // A session is turned into a course once: it is claimed before its result is
+        // fetched, so a second request, at the same time or later, is refused before it
+        // creates a course or a staging course, or queues an import (Mindfree
+        // LCG-SEC-010, LCG-SEC-011). Checking the session first gives a request on a
+        // closed session its error without waiting for the claim.
+        course_session_service::require_open($session);
+        $sessionrecordid = (int)$session->get('id');
+        $previousstatus = course_session_service::claim_for_creation($sessionrecordid);
+        $session = new course_session($sessionrecordid);
+
+        try {
+            // Fetch the AI-generated result data from the Datacurso API.
+            $apiservice = static::get_api_service();
+            $result = $apiservice->get_course_result((string)$session->get('session_id'));
+            $resultdata = $result['result'] ?? [];
+        } catch (\Throwable $e) {
+            // Nothing was created: give the session back so the user can retry.
+            course_session_service::release_claim($sessionrecordid, $previousstatus);
+            throw $e;
+        }
 
         // Build overrides from user-provided params (non-empty values only).
         $overrides = [];
@@ -172,7 +189,14 @@ class create_course extends external_api {
             $overrides['category'] = (int)$target->category;
         }
 
-        $outcome = create_course_service::create_course($session, $resultdata, $overrides);
+        try {
+            // The service records its own outcome (created or failed); it only throws when
+            // the category is refused, before anything is created.
+            $outcome = create_course_service::create_course($session, $resultdata, $overrides);
+        } catch (\Throwable $e) {
+            course_session_service::release_claim($sessionrecordid, $previousstatus);
+            throw $e;
+        }
         $outcome['importqueued'] = false;
         $outcome['targetcourseid'] = 0;
         $outcome['importstate'] = '';
@@ -187,7 +211,13 @@ class create_course extends external_api {
                 // the session failed and reports it in its result.
                 $importservice = static::get_import_service();
                 $importservice::mark_queued($sessionid, $stagingid, (int)$target->id);
-                $import = $importservice::import_into_existing($sessionid, $stagingid, (int)$target->id, (int)$USER->id);
+                $import = $importservice::import_into_existing(
+                    $sessionid,
+                    $stagingid,
+                    (int)$target->id,
+                    (int)$USER->id,
+                    true
+                );
                 $outcome['importstate'] = !empty($import['success'])
                     ? course_import_service::STATE_DONE
                     : course_import_service::STATE_FAILED;

@@ -17,6 +17,9 @@
 namespace local_coursegen\external;
 
 use aiprovider_datacurso\local\plugin_settings;
+use aiprovider_datacurso\local\request_limit_exceeded;
+use aiprovider_datacurso\local\request_limit_unavailable;
+use aiprovider_datacurso\local\service_refusal_error;
 use context_course;
 use core_external\external_api;
 use core_external\external_function_parameters;
@@ -32,6 +35,7 @@ use local_coursegen\local\service\course_context_service;
 use local_coursegen\local\service\course_planning_service;
 use local_coursegen\local\service\filetype_catalog_service;
 use local_coursegen\local\service\module_job_service;
+use local_coursegen\local\too_many_requests;
 
 defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/externallib.php');
@@ -229,7 +233,20 @@ class create_mod_stream extends external_api {
                 'ok' => false,
                 'message' => $e->getMessage(),
             ];
+        } catch (request_limit_exceeded | request_limit_unavailable | service_refusal_error $e) {
+            // The provider refused to start a new activity flow before anything was sent: show the limit
+            // message of the provider (retry time, site limit, signature or unavailable counter) instead of the
+            // generic error.
+            return [
+                'ok' => false,
+                'message' => $e->getMessage(),
+            ];
         } catch (\Exception $e) {
+            $limit = too_many_requests::message($e);
+            if ($limit !== null) {
+                // The same refusal, from a provider release that raises it as a plain HTTP error.
+                return ['ok' => false, 'message' => $limit];
+            }
             // Keep the technical detail in developer debugging only: the client
             // receives a localized message without internal information.
             debugging('Unexpected error while starting resource generation (stream): ' . $e->getMessage());

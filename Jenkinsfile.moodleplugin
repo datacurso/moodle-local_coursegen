@@ -1,4 +1,7 @@
 @Library('moodle-ci') _
+// Supports Moodle 5.0 to 5.3; Moodle 4.5 lives in MOODLE_405_STABLE. MariaDB only: the PostgreSQL of the CI is older than they require.
 moodlePluginCI(moodleVersions: [
+  [version: 'MOODLE_500_STABLE', dbs: ['mariadb']],
+  [version: 'MOODLE_502_STABLE', dbs: ['mariadb']],
   [version: 'MOODLE_503_STABLE', dbs: ['mariadb']],
 ])
