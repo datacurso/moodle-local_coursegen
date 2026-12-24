@@ -2,7 +2,7 @@
 
 **Compatibility note:** This version is compatible from **Moodle 5.0** to **Moodle 5.3**.
 
-Requires `aiprovider_datacurso` 2.2.0 (2026110900) or later. Brings the changes of 2.0.19 (Moodle 4.5) to Moodle 5.x; what differs is listed under *Changed*.
+Requires `aiprovider_datacurso` 2.5.1 (2026121801) or later, the first one for Moodle 5.x that signs its requests, knows the refusals of the request limit and erases the data the services keep. Brings the changes of 2.0.19 (Moodle 4.5) to Moodle 5.x; what differs is listed under *Changed*.
 
 ## Security
 
@@ -26,8 +26,7 @@ Requires `aiprovider_datacurso` 2.2.0 (2026110900) or later. Brings the changes 
 
 ## Changed
 
-- The refusals of the request limit are explained with the providers of Moodle 5.x that raise them as a plain HTTP error (up to 2.5.0): the start of a course and of an activity show "You have reached the limit of AI requests, or another request of yours is still running" instead of "HTTP error 429". New string `error_ai_request_limit`, in every language (`tests/request_limit_flow_test.php`)
-- Known limitation: the course service only accepts a signed erasure or export of the data of a user, and the provider of Moodle 5.x (up to 2.5.0) does not sign. The task `\local_coursegen\task\erase_remote_data` stays queued and is retried until a provider that signs is installed; the service deletes that data by itself at the end of its retention period
+- A request over the limit that the service answers with a plain HTTP 429, without a reason the AI provider knows, is explained too: the start of a course and of an activity show "You have reached the limit of AI requests, or another request of yours is still running" instead of "HTTP error 429". New string `error_ai_request_limit`, in every language (`request_limit_flow_test::test_plain_429_shows_the_limit_message`)
 - **An erasure the service refuses, or that leaves data, is no longer closed**
   A refusal, or data still shown by the verification export, logs the new event `\local_coursegen\event\remote_erasure_pending` and fails the task, so it stays queued, shows as a failed task in the site administration and is retried. Zero threads cleared with nothing left (already purged by the service) is complete. This replaces the 2.0.17 behaviour of logging a rejected request and ending the task. Tests: `tests/task/erase_remote_data_test.php`, `tests/task/erase_remote_data_receipt_test.php`
 
