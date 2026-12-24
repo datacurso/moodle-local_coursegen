@@ -331,7 +331,7 @@ Each user can start a limited number of AI flows. The Datacurso AI service count
 - Starting a course (`/course/init`): 5 per day by default.
 - Starting an activity (`/activity/init`): 20 per hour by default, with its own counter.
 
-Planning, progress checks, feedback, file uploads and the live stream of a flow already started do not consume the limit and are not refused by it. The live stream runs in the browser and does not go through the provider; it is covered because it can only open the stream of a thread created by a counted start. When the limit refuses a start, the course wizard and the activity creation say so. The value cannot be changed from Moodle with the AI provider of Moodle Workplace (up to 1.10.1-wp); DataCurso support can raise it for a site.
+Planning, progress checks, feedback, file uploads and the live stream of a flow already started do not consume the limit and are not refused by it. The live stream runs in the browser and does not go through the provider; it is covered because it can only open the stream of a thread created by a counted start. When the limit refuses a start, the course wizard and the activity creation show the message with the time to try again. The value can be lowered for each tenant in the provider settings (Datacurso AI provider, request limit of Course Creator AI); tenants that share one licence share the strictest of their limits. The AI service enforces the default as a maximum: a higher value, or the limit switched off in Moodle, has no effect, and only DataCurso support can raise it for a site. What can be switched off there is the "one request at a time" rule.
 
 ## License
 

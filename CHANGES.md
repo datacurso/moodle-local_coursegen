@@ -13,8 +13,9 @@ Brings the releases 2.0.7 to 2.0.19 of the Moodle 4.5 branch that Moodle Workpla
 ## Changed
 
 - **The permission to create a course with AI is the full creation set in one category** (`moodle/course:create`, `moodle/course:view`, `local/coursegen:createcoursewithai` and `local/coursegen:createactivitywithai`), as in Moodle 4.5. On Workplace `local/coursegen:createcoursewithai` also counts when it is held only in the category, as before. A role that had only `moodle/course:create` and `local/coursegen:createcoursewithai` no longer sees the button: add the other two. Tests: `creation_permissions_test`
-- The AI provider of Moodle Workplace (up to 1.10.1-wp) does not know the refusals of the request limit nor signs the requests, so a planning or an activity over the limit is told with a message of this plugin (`error_ai_request_limit`, in every language) instead of a generic error, without the time to try again. Test: `request_limit_flow_test`
-- An erasure at the course service is verified and leaves a receipt for each person, with the licence and the service of their tenant. The AI service only accepts these requests signed, so with the AI provider of Workplace up to 1.10.1-wp they stay pending and are listed as failed tasks
+- Requires `aiprovider_datacurso` 2026121802 (1.10.3-wp), the first Workplace release that signs the requests, words the refusals of the request limit and erases what the services keep
+- A planning or an activity over the limit is told in the words of the provider, with the time to try again. An answer the provider does not recognise is still told with a message of this plugin (`error_ai_request_limit`, in every language) instead of "HTTP error 429". Test: `request_limit_flow_test`
+- An erasure at the course service is signed, verified and leaves a receipt for each person, with the licence and the service of their tenant
 
 ## Fixed
 

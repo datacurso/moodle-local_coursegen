@@ -31,7 +31,7 @@ $plugin->requires = 2024100700; // Moodle 4.5.
 $plugin->maturity = MATURITY_STABLE;
 $plugin->supported = [405, 405]; // Moodle Workplace 4.5 only.
 $plugin->dependencies = [
-    'aiprovider_datacurso' => 2026110901,
+    'aiprovider_datacurso' => 2026121802,
     'tool_tenant' => 2024110500,
     'tool_wp' => 2024110500,
 ];
