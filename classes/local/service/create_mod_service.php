@@ -67,7 +67,8 @@ class create_mod_service {
         try {
             $newcm = add_moduleinfo($parameters, $course, $mform);
 
-            $modsettings = $parameters->mod_settings;
+            // The service leaves mod_settings out for the types that need none (a page, for instance).
+            $modsettings = $parameters->mod_settings ?? null;
 
             self::apply_mod_settings($modname, $newcm, $modsettings);
 

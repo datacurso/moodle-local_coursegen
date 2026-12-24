@@ -20,6 +20,7 @@ Brings the releases 2.0.7 to 2.0.19 of the Moodle 4.5 branch that Moodle Workpla
 ## Fixed
 
 - The privacy declaration of the course service now names `tenant_id`, the tenant of the user, which the AI provider of Moodle Workplace adds to every request. Test: `privacy_outbound_payload_test`
+- An activity that the AI service returns without `mod_settings`, such as a page, no longer writes a PHP warning when it is created. Test: `create_mod_without_settings_test`
 
 ## Upgrade
 
